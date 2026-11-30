@@ -15,7 +15,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android --org com.aihealthcare .
+      - run: flutter create --platforms=android --org com.diems --project-name aih .
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
