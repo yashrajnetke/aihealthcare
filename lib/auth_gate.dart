@@ -51,8 +51,19 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         await backend.login(email.text, password.text);
       }
-    } on FirebaseAuthException {
-      if (mounted) setState(() => message = 'Authentication failed. Check your details or try again later.');
+    } on FirebaseAuthException catch (e) {
+      final detail = switch (e.code) {
+        'network-request-failed' => 'Check your internet connection.',
+        'operation-not-allowed' => 'Email/password authentication is not enabled.',
+        'invalid-api-key' => 'Firebase API key is invalid.',
+        'app-not-authorized' => 'This Android build is not authorized by Firebase.',
+        'weak-password' => 'Choose a stronger password (at least six characters).',
+        'email-already-in-use' => 'Account creation failed. Try signing in or resetting your password.',
+        'invalid-credential' => 'Check your email and password.',
+        'too-many-requests' => 'Too many attempts. Try again later.',
+        _ => 'Firebase rejected the request.',
+      };
+      if (mounted) setState(() => message = '$detail (${e.code})');
     } catch (_) {
       if (mounted) setState(() => message = 'Service unavailable. Please try again.');
     } finally {
@@ -71,6 +82,6 @@ class _LoginScreenState extends State<LoginScreen> {
       OutlinedButton(onPressed: busy ? null : () => submit('register'), child: const Text('Create account')),
       TextButton(onPressed: busy ? null : () => submit('reset'), child: const Text('Forgot password?')),
       if (busy) const LinearProgressIndicator(),
-      Text(message),
+      Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
     ]));
 }
