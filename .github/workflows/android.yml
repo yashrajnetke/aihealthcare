@@ -1,4 +1,4 @@
-name: Android prototype
+name: Android integration
 on:
   push:
     branches: [feature/initial-flutter-app]
@@ -15,11 +15,20 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android --org com.diems --project-name aih .
+      - run: flutter create --platforms=android --org com.diems .
+      - run: |
+          sed -i 's/applicationId = "com.diems.aihealthcare"/applicationId = "com.diems.aih"/' android/app/build.gradle.kts
+          grep -q 'applicationId = "com.diems.aih"' android/app/build.gradle.kts
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: Build Firebase-configured APK
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          test -n "$FIREBASE_API_KEY" || { echo 'Missing FIREBASE_API_KEY repository secret'; exit 1; }
+          flutter build apk --debug --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: aihealthcare-debug
