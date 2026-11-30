@@ -1,7 +1,22 @@
 # Production development status
 
-- Existing Firebase project: aihc-81ac1; package com.diems.aih.
-- Firebase dependencies and email authentication service committed. Auth gate and login UI implemented but not yet wired into main entry point or tested.
-- Firebase API key build injection still required; do not publish credentials in repository. Existing Firestore schema and deployed rules must be reviewed before data writes.
-- Latest verified successful APK is an offline prototype; newer builds pending. Do not present as production-ready.
-- Next: wire auth gate, logout, update widget tests, configure build input, verify live login on device. Then implement real donor and emergency features with consent and security.
+## Verified 2026-11-30
+- Firebase project aihc-81ac1; Android package com.diems.aih. Email authentication SDK, auth gate, sign out and build-time API key injection are wired.
+- CI run [46460771935](https://github.com/yashrajnetke/aihealthcare/actions/runs/46460771935) succeeded at commit 8306996. Debug APK only; live authentication remains unverified and reported broken.
+- Existing Firestore schema and deployed rules must be verified before writes. No production data changes authorized by this status update.
+- Current home, donors, request, AI and profile screens remain incomplete; no live donor matching, alerts or AI verified.
+
+## Official design
+- [Figma design](https://www.figma.com/design/odk7YpOSj2OTSQFTp0A9nE)
+- [Prototype](https://www.figma.com/proto/odk7YpOSj2OTSQFTp0A9nE/gdsc-2?node-id=1-2&starting-point-node-id=1%3A148)
+- Verified design nodes: intro 1:148, splash 1:2 and 1:150, login 1:203, registration 1:175, emergency 759:540 and consent 759:549, language 762:541, guidance 762:587, smartwatch 767:597.
+- Inspect each node's high-fidelity design context and assets before implementation. Do not embed whole screen screenshots or temporary asset URLs. Email OTP in design requires a real supported verification service; do not fake OTP. Sample smartwatch values must never be shown as real readings.
+
+## Proposed milestones (December 2026)
+- 1–4: design assets, onboarding, authentication and runtime verification.
+- 4–7: profile, schema verification, home and navigation.
+- 7–12: donor matching, emergency consent and notifications, maps.
+- 12–14: Gemini and donation history.
+- 14–17: smartwatch, languages and guidance.
+- 17–20: security, device testing and release verification.
+Dates are targets, not guarantees. Preserve existing backend and avoid duplicate work. Production release requires verified real functionality and security.
