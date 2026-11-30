@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'backend.dart';
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key, required this.child});
+  final Widget child;
+  @override State<AuthGate> createState() => _AuthGateState();
+}
+class _AuthGateState extends State<AuthGate> {
+  late Future<void> initialization = HealthBackend.initialize();
+  @override Widget build(BuildContext context) => FutureBuilder<void>(
+    future: initialization,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return Scaffold(body: Center(child: Column(
+        mainAxisSize: MainAxisSize.min, children: [
+          const Text('Unable to connect to Firebase. Check configuration and connection.'),
+          FilledButton(onPressed: () => setState(() { initialization = HealthBackend.initialize(); }), child: const Text('Retry')),
+        ])));
+      if (snapshot.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return StreamBuilder<User?>(stream: HealthBackend().session, builder: (context, session) {
+        if (session.hasError) return const Scaffold(body: Center(child: Text('Authentication unavailable')));
+        if (session.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return session.data == null ? const LoginScreen() : widget.child;
+      });
+    });
+}
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+  @override State<LoginScreen> createState() => _LoginScreenState();
+}
+class _LoginScreenState extends State<LoginScreen> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool busy = false;
+  String message = '';
+  @override void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  Future<void> submit(String action) async {
+    if (busy) return;
+    if (!email.text.contains('@') || (action != 'reset' && password.text.isEmpty)) {
+      setState(() => message = 'Enter a valid email and password if required.'); return;
+    }
+    setState(() { busy = true; message = ''; });
+    try {
+      final backend = HealthBackend();
+      if (action == 'reset') {
+        await backend.reset(email.text);
+        if (mounted) setState(() => message = 'If the account exists, check your email for reset instructions.');
+      } else if (action == 'register') {
+        await backend.register(email.text, password.text);
+      } else {
+        await backend.login(email.text, password.text);
+      }
+    } on FirebaseAuthException {
+      if (mounted) setState(() => message = 'Authentication failed. Check your details or try again later.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Service unavailable. Please try again.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('AI Health Care')),
+    body: ListView(padding: const EdgeInsets.all(24), children: [
+      const Icon(Icons.favorite, size: 72, color: Colors.pink),
+      const Text('Welcome', style: TextStyle(fontSize: 28)),
+      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
+      TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+      const SizedBox(height: 20),
+      FilledButton(onPressed: busy ? null : () => submit('login'), child: const Text('Sign in')),
+      OutlinedButton(onPressed: busy ? null : () => submit('register'), child: const Text('Create account')),
+      TextButton(onPressed: busy ? null : () => submit('reset'), child: const Text('Forgot password?')),
+      if (busy) const LinearProgressIndicator(),
+      Text(message),
+    ]));
+}
