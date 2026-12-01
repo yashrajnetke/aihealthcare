@@ -8,7 +8,10 @@ void main(){
   await t.pumpWidget(const MaterialApp(home: Shell()));
   expect(find.text('Every drop matters'), findsOneWidget);
   final facilities = find.text('Blood banks and hospitals');
+  await t.drag(find.byType(ListView).first, const Offset(0, -350));
+  await t.pumpAndSettle();
   await t.ensureVisible(facilities);
+  await t.pumpAndSettle();
   await t.tap(facilities);
   await t.pumpAndSettle();
   expect(find.byType(BloodBankFinder), findsOneWidget);
@@ -23,14 +26,22 @@ void main(){
  });
  testWidgets('Registration rejects malformed email and weak password locally', (t) async {
   await t.pumpWidget(const MaterialApp(home:LoginScreen()));
+  await t.binding.setSurfaceSize(const Size(800, 1000));
+  addTearDown(() => t.binding.setSurfaceSize(null));
+  await t.tap(find.text('Create account'));
+  await t.pumpAndSettle();
+  expect(find.text('Create your account'), findsOneWidget);
   final fields = find.byType(TextField);
   await t.enterText(fields.at(0), 'invalid@example');
   await t.enterText(fields.at(1), '123');
-  await t.tap(find.text('Create account'));
+  await t.enterText(fields.at(2), '123');
+  await t.ensureVisible(find.text('Register'));
+  await t.pumpAndSettle();
+  await t.tap(find.text('Register'));
   await t.pumpAndSettle();
   expect(find.text('Enter a valid email and password if required.'),findsOneWidget);
   await t.enterText(fields.at(0), 'test@example.com');
-  await t.tap(find.text('Create account'));
+  await t.tap(find.text('Register'));
   await t.pumpAndSettle();
   expect(find.text('Choose a password of at least six characters.'),findsOneWidget);
  });
