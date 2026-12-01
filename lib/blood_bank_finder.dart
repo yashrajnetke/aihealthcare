@@ -11,8 +11,12 @@ Uri bloodBankMapUri(String city, {bool hospitals = false}) {
   });
 }
 
+Future<bool> _openExternalMap(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+
 class BloodBankFinder extends StatefulWidget {
-  const BloodBankFinder({super.key});
+  const BloodBankFinder({super.key, this.openExternal = _openExternalMap});
+
+  final Future<bool> Function(Uri) openExternal;
 
   @override
   State<BloodBankFinder> createState() => _BloodBankFinderState();
@@ -47,7 +51,7 @@ class _BloodBankFinderState extends State<BloodBankFinder> {
     });
     var launched = false;
     try {
-      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      launched = await widget.openExternal(uri).timeout(const Duration(seconds: 10));
     } catch (_) {
       // Some platforms throw when no application can handle the Maps URL.
     } finally {
