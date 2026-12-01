@@ -9,6 +9,7 @@ import 'donors.dart';
 import 'blood_requests.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
+import 'health_tracker.dart';
 
 void main() => runApp(const HealthApp());
 
@@ -90,6 +91,7 @@ class _ShellState extends State<Shell> {
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Health and account', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
