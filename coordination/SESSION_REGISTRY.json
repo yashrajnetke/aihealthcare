@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:27:00Z",
+  "lastUpdated": "2026-12-01T17:28:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -124,27 +124,21 @@
       }
     },
     "08": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "health-20261201-1715-4fa82",
-        "taskId": "HT-001",
-        "branch": "feature/aihc-testing-HT-001-4fa82",
-        "ownedFiles": [
-          "lib/health_tracker.dart",
-          "test/health_tracker_test.dart"
-        ],
-        "startingCommit": "9fcb35f498ec0c44db63f7dbdb8ce18187bc20e7",
-        "currentCommit": "e8bc30bb54fc72153d30cacbbe04ef06be0813cd",
-        "lastCheckpoint": "2026-12-01T17:16:00Z",
-        "leaseExpires": "2026-12-01T17:16:00Z",
-        "dependencies": [],
-        "testResults": "Three Dart regression tests authored; local Flutter/Dart SDK absent; exact two-file PR comparison confirmed. CI [{\"id\":46700953876,\"status\":\"in_progress\",\"conclusion\":null}]",
-        "blockers": [
-          "Exact PR Flutter analysis and tests required before merge.",
-          "Live Health Connect data/permissions and physical Android device not verified."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "health-20261201-1728-9d4f",
+      "taskId": "HT-002",
+      "branch": "feature/aihc-health-HT-002-9d4f",
+      "ownedFiles": [
+        "lib/health_reminders.dart",
+        "test/health_reminder_recovery_test.dart"
+      ],
+      "startingCommit": "402f28094b996b83e91a9c1ba71e059e5f4d1701",
+      "currentCommit": "402f28094b996b83e91a9c1ba71e059e5f4d1701",
+      "lastCheckpoint": "2026-12-01T17:28:00Z",
+      "leaseExpires": "2026-12-01T17:58:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
