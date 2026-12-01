@@ -2,35 +2,23 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:47:30Z",
+  "lastUpdated": "2026-12-01T15:49:00Z",
   "roles": {
     "01": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "lead-20261201-154346-8f2c",
-        "taskId": "INT-001",
-        "branch": "feature/aihc-leadership-INT-001-8f2c",
-        "ownedFiles": [
-          "DEVELOPMENT_STATUS.md",
-          "coordination/SESSION_REGISTRY.json",
-          "coordination/TASK_REGISTRY.json",
-          "coordination/FILE_OWNERSHIP.json",
-          "coordination/ARCHITECTURE_CONTRACTS.md",
-          "coordination/INTEGRATION_QUEUE.json",
-          "coordination/TEST_RESULTS.md",
-          "coordination/BUILD_HISTORY.md"
-        ],
-        "startingCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
-        "currentCommit": "de98b720277a6a280ddf07904a63911b6aae9ef5",
-        "lastCheckpoint": "2026-12-01T15:46:35Z",
-        "leaseExpires": "2026-12-01T15:46:35Z",
-        "dependencies": [],
-        "testResults": "PR4 emulator suites and PR5 Flutter passed; merged",
-        "blockers": [
-          "Combined post-merge CI pending. PR1/2 overlap requires review."
-        ]
-      }
+      "status": "CLAIMED",
+      "executionId": "lead-20261201-154900-2ad8",
+      "taskId": "INT-002",
+      "branch": "feature/aihc-leadership-INT-002-2ad8",
+      "ownedFiles": [
+        ".github/workflows/android.yml"
+      ],
+      "startingCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
+      "currentCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
+      "lastCheckpoint": "2026-12-01T15:49:00Z",
+      "leaseExpires": "2026-12-01T16:19:00Z",
+      "dependencies": [],
+      "testResults": "Pending",
+      "blockers": []
     },
     "02": {
       "status": "AVAILABLE",
