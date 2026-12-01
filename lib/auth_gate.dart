@@ -64,61 +64,157 @@ String authFailureMessage(String code) => switch (code) {
   _ => 'Firebase rejected the request.',
 };
 
+enum _AuthPage { login, register, reset }
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override State<LoginScreen> createState() => _LoginScreenState();
 }
+
 class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
-  bool busy = false;
-  bool showPassword = false;
+  final confirmation = TextEditingController();
+  _AuthPage page = _AuthPage.login;
+  bool busy = false, showPassword = false;
   String message = '';
-  @override void dispose() { email.dispose(); password.dispose(); super.dispose(); }
-  Future<void> submit(String action) async {
+  bool success = false;
+
+  @override void dispose() {
+    email.dispose(); password.dispose(); confirmation.dispose(); super.dispose();
+  }
+
+  void changePage(_AuthPage next) {
     if (busy) return;
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.text.trim()) || (action != 'reset' && password.text.isEmpty)) {
-      setState(() => message = 'Enter a valid email and password if required.'); return;
+    FocusScope.of(context).unfocus();
+    password.clear();
+    confirmation.clear();
+    setState(() {
+      page = next; message = ''; success = false; showPassword = false;
+    });
+  }
+
+  Future<void> submit() async {
+    if (busy) return;
+    final action = page;
+    final address = email.text.trim();
+    final secret = password.text;
+    String? validation;
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(address) ||
+        (action != _AuthPage.reset && secret.isEmpty)) {
+      validation = 'Enter a valid email and password if required.';
+    } else if (action == _AuthPage.register && secret.length < 6) {
+      validation = 'Choose a password of at least six characters.';
+    } else if (action == _AuthPage.register && secret != confirmation.text) {
+      validation = 'Passwords do not match.';
     }
-    if (action == 'register' && password.text.length < 6) {
-      setState(() => message = 'Choose a password of at least six characters.'); return;
+    if (validation != null) {
+      setState(() { message = validation!; success = false; });
+      return;
     }
     FocusScope.of(context).unfocus();
-    setState(() { busy = true; message = ''; });
+    setState(() { busy = true; message = ''; success = false; });
+    const resetMessage = 'If the account exists, check your email for reset instructions.';
     try {
       final backend = HealthBackend();
-      if (action == 'reset') {
-        await backend.reset(email.text);
-        if (mounted) setState(() => message = 'If the account exists, check your email for reset instructions.');
-      } else if (action == 'register') {
-        await backend.register(email.text, password.text);
-      } else {
-        await backend.login(email.text, password.text);
+      switch (action) {
+        case _AuthPage.reset:
+          await backend.reset(address);
+          if (mounted) setState(() { message = resetMessage; success = true; });
+          break;
+        case _AuthPage.register:
+          await backend.register(address, secret);
+          break;
+        case _AuthPage.login:
+          await backend.login(address, secret);
+          break;
       }
     } on FirebaseAuthException catch (e) {
-      if (action == 'reset' && e.code == 'user-not-found') {
-        if (mounted) setState(() => message = 'If the account exists, check your email for reset instructions.');
-        return;
+      if (!mounted) return;
+      if (action == _AuthPage.reset && e.code == 'user-not-found') {
+        setState(() { message = resetMessage; success = true; });
+      } else {
+        setState(() => message = authFailureMessage(e.code));
       }
-      if (mounted) setState(() => message = authFailureMessage(e.code));
     } catch (_) {
       if (mounted) setState(() => message = 'Service unavailable. Please try again.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AI Health Care')),
-    body: ListView(padding: const EdgeInsets.all(24), children: [
-      const Icon(Icons.favorite, size: 72, color: Colors.pink),
-      const Text('Welcome', style: TextStyle(fontSize: 28)),
-      TextField(controller: email, enabled: !busy, keyboardType: TextInputType.emailAddress, autocorrect: false, autofillHints: const [AutofillHints.email], decoration: const InputDecoration(labelText: 'Email')),
-      TextField(controller: password, enabled: !busy, obscureText: !showPassword, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(tooltip: showPassword ? 'Hide password' : 'Show password', onPressed: busy ? null : () => setState(() => showPassword = !showPassword), icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility)))),
-      const SizedBox(height: 20),
-      FilledButton(onPressed: busy ? null : () => submit('login'), child: const Text('Sign in')),
-      OutlinedButton(onPressed: busy ? null : () => submit('register'), child: const Text('Create account')),
-      TextButton(onPressed: busy ? null : () => submit('reset'), child: const Text('Forgot password?')),
-      if (busy) const LinearProgressIndicator(),
-      Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ]));
+
+  @override Widget build(BuildContext context) {
+    final reset = page == _AuthPage.reset;
+    final register = page == _AuthPage.register;
+    final login = page == _AuthPage.login;
+    return PopScope(
+      canPop: login,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !login && !busy) changePage(_AuthPage.login);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('AI Health Care'),
+          leading: login ? null : IconButton(
+            tooltip: 'Back to sign in',
+            onPressed: busy ? null : () => changePage(_AuthPage.login),
+            icon: const Icon(Icons.arrow_back)),
+        ),
+        body: SafeArea(child: AutofillGroup(child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Icon(Icons.favorite, size: 72, color: Colors.pink),
+            const SizedBox(height: 16),
+            Text(reset ? 'Reset password' : register ? 'Create your account' : 'Welcome',
+              style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 20),
+            if (reset) const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Text('Enter your registered email address to request a reset link.')),
+            TextField(controller: email, enabled: !busy,
+              keyboardType: TextInputType.emailAddress, autocorrect: false,
+              textInputAction: reset ? TextInputAction.done : TextInputAction.next,
+              onSubmitted: reset ? (_) => submit() : null,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(labelText: 'Email')),
+            if (!reset) ...[
+              const SizedBox(height: 16),
+              TextField(controller: password, enabled: !busy,
+                obscureText: !showPassword, autocorrect: false, enableSuggestions: false,
+                textInputAction: register ? TextInputAction.next : TextInputAction.done,
+                onSubmitted: register ? null : (_) => submit(),
+                autofillHints: [register ? AutofillHints.newPassword : AutofillHints.password],
+                decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(
+                  tooltip: showPassword ? 'Hide password' : 'Show password',
+                  onPressed: busy ? null : () => setState(() => showPassword = !showPassword),
+                  icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility)))),
+            ],
+            if (register) ...[
+              const SizedBox(height: 16),
+              TextField(controller: confirmation, enabled: !busy, obscureText: !showPassword,
+                autocorrect: false, enableSuggestions: false,
+                textInputAction: TextInputAction.done, onSubmitted: (_) => submit(),
+                decoration: const InputDecoration(labelText: 'Confirm password')),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(onPressed: busy ? null : submit,
+              child: Text(reset ? 'Send reset link' : register ? 'Register' : 'Sign in')),
+            if (login) ...[
+              OutlinedButton(onPressed: busy ? null : () => changePage(_AuthPage.register),
+                child: const Text('Create account')),
+              TextButton(onPressed: busy ? null : () => changePage(_AuthPage.reset),
+                child: const Text('Forgot password?')),
+            ] else
+              TextButton(onPressed: busy ? null : () => changePage(_AuthPage.login),
+                child: const Text('Return to sign in')),
+            if (busy) const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
+            if (message.isNotEmpty) Semantics(liveRegion: true,
+              child: Text(message, style: TextStyle(color: success
+                ? Theme.of(context).colorScheme.onSurface
+                : Theme.of(context).colorScheme.error))),
+          ],
+        ))),
+      ),
+    );
+  }
 }
