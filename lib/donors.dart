@@ -93,7 +93,8 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       const Text('Exact city and blood group only. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
-      TextField(controller: searchCity, enabled: !busy, maxLength: 100, decoration: const InputDecoration(labelText: 'City')),
+      TextField(controller: searchCity, enabled: !busy, maxLength: 100,
+        onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, decoration: const InputDecoration(labelText: 'City')),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
       if (matchCount != null) Text(matchCount == 50 ? '50 or more listings returned (limited search).' : '$matchCount matching availability listings.'),

@@ -43,7 +43,7 @@ class _DonationHistoryState extends State<DonationHistory> {
   }
   Future<void> removeOwnRecord(DocumentReference<Map<String,dynamic>> ref) async {
     if (busy || uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
-    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+    final confirmed = await showDialog<bool>(context: context, useRootNavigator: false, builder: (dialogContext) => AlertDialog(
       title: const Text('Delete your donation record?'),
       content: const Text('This removes your self-reported record. Hospital records are not changed.'),
       actions: [
@@ -83,7 +83,7 @@ class _DonationHistoryState extends State<DonationHistory> {
             onChanged: busy ? null : (v) => setState(() => group = v),
             validator: (v) => v == null ? 'Select blood group' : null),
           OutlinedButton(onPressed: busy ? null : () async {
-            final picked = await showDatePicker(context: context, initialDate: date,
+            final picked = await showDatePicker(context: context, useRootNavigator: false, initialDate: date,
               firstDate: DateTime(1900), lastDate: DateTime.now());
             if (picked != null && mounted) setState(() => date = picked);
           }, child: Text(MaterialLocalizations.of(context).formatMediumDate(date))),

@@ -23,6 +23,9 @@ class _AccountVerificationState extends State<AccountVerification> {
         }
       } else {
         await user.reload();
+        final refreshed = auth.currentUser;
+        if (!mounted || refreshed == null || refreshed.uid != user.uid) return;
+        if (refreshed.emailVerified) await refreshed.getIdToken(true);
         if (mounted && auth.currentUser?.uid == user.uid) {
           setState(() => message = auth.currentUser!.emailVerified
             ? 'Email verified.' : 'Email verification is still pending.');

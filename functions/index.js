@@ -3,6 +3,7 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { validateQuestion, validModel } = require('./validation');
+const { readProviderAnswer } = require('./provider_answer');
 initializeApp();
 const apiKey = defineSecret('GEMINI_API_KEY');
 const model = defineString('GEMINI_MODEL');
@@ -51,11 +52,9 @@ exports.healthEducationV1 = onCall({
         }),
       });
     if (!res.ok) throw new Error('Provider unavailable');
-    const data = await res.json();
-    const candidate = data.candidates?.[0];
-    const answer = candidate?.content?.parts?.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim();
-    if (!answer || candidate.finishReason === 'SAFETY') throw new Error('No suitable answer');
-    return {answer: answer.slice(0, 6000)};
+    const answer = readProviderAnswer(await res.json());
+    if (!answer) throw new Error('No complete answer');
+    return {answer};
   } catch (_) {
     throw new HttpsError('unavailable', 'AI service could not return an answer. Consult a qualified clinician for medical questions.');
   }

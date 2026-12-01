@@ -2,9 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'donors.dart';
 
 bool validRequestUnits(int? units) => units != null && units >= 1 && units <= 20;
+
+String? bloodRequestMessage(Map<String, dynamic> data) {
+  final hospital = data['hospital'];
+  final city = data['cityKey'];
+  final group = data['bloodGroup'];
+  final units = data['units'];
+  if (hospital is! String || hospital.trim().isEmpty ||
+      hospital.trim().length > 150 || city is! String || !validDonorCity(city) ||
+      !donorGroups.contains(group) || units is! int || !validRequestUnits(units)) {
+    return null;
+  }
+  return 'Blood request details (unverified)\nHospital: ${hospital.trim()}'
+      '\nCity: ${city.trim()}\nBlood group: $group\nUnits: $units'
+      '\nPlease confirm directly with the treating hospital or blood bank.';
+}
+
+Uri bloodRequestSmsUri(String message) =>
+    Uri.parse('sms:?body=${Uri.encodeComponent(message)}');
+
+enum _ShareAction { copy, sms }
 
 class BloodRequests extends StatefulWidget {
   const BloodRequests({super.key});
@@ -45,41 +66,55 @@ class _BloodRequestsState extends State<BloodRequests> {
     } finally { if (mounted) setState(() => busy = false); }
   }
 
-  Future<void> copyRequest(Map<String,dynamic> data) async {
+  Future<void> shareRequest(Map<String, dynamic> data, _ShareAction action) async {
     if (!authorized || busy) return;
-    final hospitalName = data['hospital'];
-    final location = data['cityKey'];
-    final bloodGroup = data['bloodGroup'];
-    final quantity = data['units'];
-    if (hospitalName is! String || location is! String ||
-        !donorGroups.contains(bloodGroup) || quantity is! int ||
-        !validRequestUnits(quantity)) {
+    final details = bloodRequestMessage(data);
+    if (details == null) {
       setState(() => message = 'Invalid saved request details.');
       return;
     }
-    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: const Text('Copy blood request?'),
-      content: const Text('This copies hospital, city, blood group and units to your clipboard. You can paste them into a message to a trusted recipient. No alert will be sent automatically.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Copy')),
-      ],
-    ));
+    final copy = action == _ShareAction.copy;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(copy ? 'Copy blood request?' : 'Prepare a text message?'),
+        content: SingleChildScrollView(child: Text(
+          '$details\n\n${copy ? 'Copy these details to your clipboard?' : 'Your messaging app will open. Choose a trusted recipient and review the message before sending.'}',
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(copy ? 'Copy' : 'Open messages')),
+        ],
+      ),
+    );
     if (confirmed != true || !mounted || !authorized || busy) return;
+    setState(() { busy = true; message = ''; });
     try {
-      await Clipboard.setData(ClipboardData(text:
-        'Blood request details (unverified)\nHospital: $hospitalName\nCity: $location\nBlood group: $bloodGroup\nUnits: $quantity\nPlease confirm directly with the treating hospital or blood bank.'));
-      if (mounted) setState(() => message = 'Copied. Paste into your chosen message. No alert was sent.');
+      if (copy) {
+        await Clipboard.setData(ClipboardData(text: details));
+        if (mounted) setState(() => message = 'Request details copied.');
+      } else {
+        final opened = await launchUrl(bloodRequestSmsUri(details),
+          mode: LaunchMode.externalApplication);
+        if (mounted) setState(() => message = opened
+            ? 'Messaging app opened. Delivery is managed by your messaging app.'
+            : 'Unable to open messages. Use Copy request details instead.');
+      }
     } catch (_) {
-      if (mounted) setState(() => message = 'Could not copy details.');
+      if (mounted) setState(() => message = copy
+          ? 'Could not copy details.'
+          : 'Unable to open messages. Use Copy request details instead.');
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
   Future<void> remove(DocumentReference<Map<String,dynamic>> reference) async {
     if (busy || !authorized) return;
-    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+    final confirmed = await showDialog<bool>(context: context, useRootNavigator: false, builder: (dialogContext) => AlertDialog(
       title: const Text('Delete saved request?'),
-      content: const Text('This removes your private saved record. No external request was sent.'),
+      content: const Text('This removes your private saved record. Messages already shared are unaffected.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
@@ -132,11 +167,23 @@ class _BloodRequestsState extends State<BloodRequests> {
         return Column(children: [
           for (final doc in docs) ListTile(
             title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Saved request'),
-            subtitle: Text('${doc.data()['bloodGroup'] ?? ''} · ${doc.data()['units'] ?? ''} units · Not sent'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(tooltip: 'Copy request details', onPressed: busy ? null : () => copyRequest(doc.data()), icon: const Icon(Icons.copy_outlined)),
-              IconButton(tooltip: 'Delete saved request', onPressed: busy ? null : () => remove(doc.reference), icon: const Icon(Icons.delete_outline)),
-            ]),
+            subtitle: Text('${doc.data()['bloodGroup'] ?? ''} · ${doc.data()['units'] ?? ''} units · Private draft'),
+            trailing: PopupMenuButton<String>(
+              tooltip: 'Saved request actions',
+              enabled: !busy,
+              onSelected: (choice) {
+                if (choice == 'delete') {
+                  remove(doc.reference);
+                } else {
+                  shareRequest(doc.data(), choice == 'sms' ? _ShareAction.sms : _ShareAction.copy);
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'sms', child: Text('Prepare text message')),
+                PopupMenuItem(value: 'copy', child: Text('Copy request details')),
+                PopupMenuItem(value: 'delete', child: Text('Delete saved request')),
+              ],
+            ),
           )
         ]);
       }),

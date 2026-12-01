@@ -1,12 +1,20 @@
+import 'package:aihealthcare/blood_bank_finder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aihealthcare/main.dart';
 import 'package:aihealthcare/auth_gate.dart';
 void main(){
- testWidgets('Welcome opens home', (t) async {
-  await t.pumpWidget(const MaterialApp(home:Shell()));
-  await t.tap(find.text('Get started')); await t.pumpAndSettle();
-  expect(find.text('Donate blood, save lives'),findsOneWidget);
+ testWidgets('Home opens facility search and returns to dashboard', (t) async {
+  await t.pumpWidget(const MaterialApp(home: Shell()));
+  expect(find.text('Every drop matters'), findsOneWidget);
+  final facilities = find.text('Blood banks and hospitals');
+  await t.ensureVisible(facilities);
+  await t.tap(facilities);
+  await t.pumpAndSettle();
+  expect(find.byType(BloodBankFinder), findsOneWidget);
+  await t.pageBack();
+  await t.pumpAndSettle();
+  expect(find.byType(BloodBankFinder), findsNothing);
  });
  testWidgets('Login rejects missing credentials without contacting backend', (t) async {
   await t.pumpWidget(const MaterialApp(home:LoginScreen()));

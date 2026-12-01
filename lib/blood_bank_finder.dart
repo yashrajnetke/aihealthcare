@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 Uri bloodBankMapUri(String city, {bool hospitals = false}) {
@@ -12,50 +13,125 @@ Uri bloodBankMapUri(String city, {bool hospitals = false}) {
 
 class BloodBankFinder extends StatefulWidget {
   const BloodBankFinder({super.key});
-  @override State<BloodBankFinder> createState() => _BloodBankFinderState();
+
+  @override
+  State<BloodBankFinder> createState() => _BloodBankFinderState();
 }
 
 class _BloodBankFinderState extends State<BloodBankFinder> {
   final city = TextEditingController();
   bool busy = false;
-  String error = '';
-  @override void dispose() { city.dispose(); super.dispose(); }
+  String? locationError;
+  Uri? failedSearch;
+
+  @override
+  void dispose() {
+    city.dispose();
+    super.dispose();
+  }
 
   Future<void> openMap(bool hospitals) async {
     if (busy) return;
     final area = city.text.trim();
-    if (area.isEmpty || area.length > 100) {
-      setState(() => error = 'Enter a city or locality first.');
+    if (area.isEmpty) {
+      setState(() => locationError = 'Enter a city or locality first.');
       return;
     }
-    setState(() { busy = true; error = ''; });
+
+    final uri = bloodBankMapUri(area, hospitals: hospitals);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      busy = true;
+      failedSearch = null;
+      locationError = null;
+    });
+    var launched = false;
     try {
-      final launched = await launchUrl(bloodBankMapUri(area, hospitals: hospitals),
-          mode: LaunchMode.externalApplication);
-      if (!launched && mounted) setState(() => error = 'Could not open Google Maps.');
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {
-      if (mounted) setState(() => error = 'Could not open Google Maps. Check your browser or Maps app.');
-    } finally { if (mounted) setState(() => busy = false); }
+      // Some platforms throw when no application can handle the Maps URL.
+    } finally {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          failedSearch = launched ? null : uri;
+        });
+      }
+    }
   }
 
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Find blood banks and hospitals')),
-    body: ListView(padding: const EdgeInsets.all(24), children: [
-      const Icon(Icons.local_hospital_outlined, size: 64),
-      const SizedBox(height: 16),
-      const Text('Search for nearby facilities using a city or locality.'),
-      const Text('Map listings do not confirm available blood, operating hours or eligibility. Call the facility directly.'),
-      const SizedBox(height: 16),
-      TextField(controller: city, enabled: !busy, maxLength: 100,
-        decoration: const InputDecoration(labelText: 'City or locality', prefixIcon: Icon(Icons.location_city))),
-      const Text('When you open Maps, your entered location is shared with Google. No GPS permission is requested by this feature.'),
-      const SizedBox(height: 16),
-      FilledButton.icon(onPressed: busy ? null : () => openMap(false),
-        icon: const Icon(Icons.map_outlined), label: const Text('Find blood banks')),
-      OutlinedButton.icon(onPressed: busy ? null : () => openMap(true),
-        icon: const Icon(Icons.local_hospital), label: const Text('Find hospitals')),
-      if (busy) const LinearProgressIndicator(),
-      if (error.isNotEmpty) Text(error),
-    ]),
-  );
+  Future<void> copySearch(Uri uri) async {
+    String feedback;
+    try {
+      await Clipboard.setData(ClipboardData(text: uri.toString()));
+      feedback = 'Maps search link copied.';
+    } catch (_) {
+      feedback = 'Could not copy the search link.';
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(feedback)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final search = failedSearch;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Blood banks and hospitals')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          Text('Find a facility', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          const Text('Search Google Maps by city or locality. Call the facility to confirm opening hours and blood availability.'),
+          const SizedBox(height: 24),
+          TextField(
+            controller: city,
+            enabled: !busy,
+            maxLength: 100,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => openMap(false),
+            onChanged: (_) {
+              if (locationError != null || failedSearch != null) {
+                setState(() {
+                  locationError = null;
+                  failedSearch = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              labelText: 'City or locality',
+              prefixIcon: const Icon(Icons.location_city),
+              errorText: locationError,
+            ),
+          ),
+          const Text('Opening Maps shares the location you enter with Google.'),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: busy ? null : () => openMap(false),
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Find blood banks'),
+          ),
+          OutlinedButton.icon(
+            onPressed: busy ? null : () => openMap(true),
+            icon: const Icon(Icons.local_hospital),
+            label: const Text('Find hospitals'),
+          ),
+          if (busy) const LinearProgressIndicator(semanticsLabel: 'Opening Maps'),
+          if (search != null) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              liveRegion: true,
+              child: const Text('Could not open Google Maps. Copy the link and open it in a browser.'),
+            ),
+            TextButton.icon(
+              onPressed: () => copySearch(search),
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Copy search link'),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
 }

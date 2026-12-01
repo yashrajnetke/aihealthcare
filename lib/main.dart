@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'auth_gate.dart';
+import 'app_guide.dart';
 import 'backend.dart';
 import 'profile.dart';
 import 'account_verification.dart';
@@ -45,6 +46,20 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  Future<void> openGuide() async {
+    final destination = await Navigator.of(context).push<GuideDestination>(
+      MaterialPageRoute(builder: (_) => const AppGuide()),
+    );
+    if (!mounted) return;
+    switch (destination) {
+      case GuideDestination.donors: select(1);
+      case GuideDestination.requests: select(2);
+      case GuideDestination.facilities: open(const BloodBankFinder());
+      case GuideDestination.history: open(const DonationHistory());
+      case null: return;
+    }
+  }
+
   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap) =>
       Card(child: ListTile(
         leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
@@ -70,11 +85,12 @@ class _ShellState extends State<Shell> {
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
-      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and copy request details', () => select(2)),
+      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share request details', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Search facilities on Maps', () => open(const BloodBankFinder())),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Health and account', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
       const SizedBox(height: 12),

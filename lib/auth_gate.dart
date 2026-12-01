@@ -22,10 +22,34 @@ class _AuthGateState extends State<AuthGate> {
       return StreamBuilder<User?>(stream: authSession, builder: (context, session) {
         if (session.hasError) return const Scaffold(body: Center(child: Text('Authentication unavailable')));
         if (session.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        return session.data == null ? const LoginScreen() : widget.child;
+        final uid = session.data?.uid;
+        if (uid == null) return const LoginScreen();
+        return SignedInNavigation(key: ValueKey(uid), child: widget.child);
       });
     });
 }
+// Every signed-in route and its state belong to exactly one Firebase session.
+class SignedInNavigation extends StatefulWidget {
+  const SignedInNavigation({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<SignedInNavigation> createState() => _SignedInNavigationState();
+}
+
+class _SignedInNavigationState extends State<SignedInNavigation> {
+  final navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) => NavigatorPopHandler<Object?>(
+    onPopWithResult: (result) => navigator.currentState?.pop(result),
+    child: Navigator(
+      key: navigator,
+      onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => widget.child),
+    ),
+  );
+}
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override State<LoginScreen> createState() => _LoginScreenState();
@@ -58,6 +82,10 @@ class _LoginScreenState extends State<LoginScreen> {
         await backend.login(email.text, password.text);
       }
     } on FirebaseAuthException catch (e) {
+      if (action == 'reset' && e.code == 'user-not-found') {
+        if (mounted) setState(() => message = 'If the account exists, check your email for reset instructions.');
+        return;
+      }
       final detail = switch (e.code) {
         'network-request-failed' => 'Check your internet connection.',
         'operation-not-allowed' => 'Email/password authentication is not enabled.',
@@ -65,7 +93,8 @@ class _LoginScreenState extends State<LoginScreen> {
         'app-not-authorized' => 'This Android build is not authorized by Firebase.',
         'weak-password' => 'Choose a stronger password (at least six characters).',
         'email-already-in-use' => 'Account creation failed. Try signing in or resetting your password.',
-        'invalid-credential' => 'Check your email and password.',
+        'user-not-found' || 'wrong-password' || 'invalid-login-credentials' || 'invalid-credential' => 'Check your email and password.',
+        'user-disabled' => 'This account has been disabled. Contact the account administrator.',
         'too-many-requests' => 'Too many attempts. Try again later.',
         _ => 'Firebase rejected the request.',
       };
