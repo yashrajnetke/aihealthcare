@@ -5,7 +5,7 @@
       "taskId": "BE-001",
       "branch": "feature/appointment-retry-recovery",
       "pr": 1,
-      "status": "PENDING_REVIEW",
+      "status": "READY_FOR_REVIEW",
       "requires": [
         "exact revision check",
         "CI success",
@@ -37,24 +37,28 @@
     {
       "taskId": "QA-001",
       "branch": "feature/firebase-emulator-v1",
-      "pr": null,
-      "status": "PENDING_REVIEW",
+      "pr": 4,
+      "status": "MERGED",
       "requires": [
         "exact revision check",
         "CI success",
         "merge-base review"
-      ]
+      ],
+      "mergeCommit": "c2219ef35a5df4b2d79b9a87ccee72f760aea83b",
+      "testStatus": "Both Firestore emulator suites passed, run 46681826738."
     },
     {
       "taskId": "BE-003",
       "branch": "feature/verification-token-recovery",
-      "pr": null,
-      "status": "PENDING_REVIEW",
+      "pr": 5,
+      "status": "MERGED",
       "requires": [
         "exact revision check",
         "CI success",
         "merge-base review"
-      ]
+      ],
+      "mergeCommit": "a970b138deb4ae64847fae328fa46c59eea3300c",
+      "testStatus": "Independent Flutter CI passed, run 46681704879; live token refresh unverified."
     }
   ]
 }

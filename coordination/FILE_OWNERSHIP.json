@@ -1,37 +1,7 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:47:00Z",
+  "lastUpdated": "2026-12-01T15:46:35Z",
   "active": [
-    {
-      "path": "DEVELOPMENT_STATUS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/ARCHITECTURE_CONTRACTS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/INTEGRATION_QUEUE.json",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/TEST_RESULTS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/BUILD_HISTORY.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
     {
       "path": "functions/ai_input_privacy.test.js",
       "role": "04",
@@ -78,21 +48,6 @@
       "paths": [
         "functions/provider_answer.js",
         "functions/provider_answer.test.js"
-      ]
-    },
-    {
-      "taskId": "QA-001",
-      "branch": "feature/firebase-emulator-v1",
-      "paths": [
-        "emulator-tests/**",
-        ".github/workflows/firebase-emulator.yml"
-      ]
-    },
-    {
-      "taskId": "BE-003",
-      "branch": "feature/verification-token-recovery",
-      "paths": [
-        "lib/account_verification.dart"
       ]
     }
   ],
