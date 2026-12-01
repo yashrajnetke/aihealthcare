@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'auth_gate.dart';
 import 'backend.dart';
 import 'profile.dart';
+import 'donation_history.dart';
 void main()=>runApp(const HealthApp());
 class HealthApp extends StatelessWidget {
  const HealthApp({super.key});
@@ -26,7 +27,7 @@ class _ShellState extends State<Shell>{
  Column(children:[const Text('Find blood donors'),selector(),const Text('No verified donor database connected.')]),
  Form(key:form,child:Column(children:[const Text('Emergency request preview'),const Text('Contact your hospital directly in an emergency. No alerts are sent by this prototype.'),selector(),TextFormField(controller:hospital,decoration:const InputDecoration(labelText:'Hospital'),validator:(v)=>v==null||v.trim().isEmpty?'Enter hospital':null),FilledButton(onPressed:(){if(form.currentState!.validate())showDialog<void>(context:context,builder:(c)=>AlertDialog(title:const Text('Preview only'),content:Text('$group — ${hospital.text}. Not sent.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Close'))]));},child:const Text('Preview request'))])),
  const Column(children:[Icon(Icons.smart_toy,size:64),Text('AI Health Assistant'),Text('AI service not connected. Consult qualified medical professionals.')]),
- Column(children:[const Icon(Icons.person,size:64),const Text('Your profile'),const ProfileEditor(),FilledButton(onPressed:() async {try {await HealthBackend().logout();} catch (_) {if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign out failed. Try again.')));}},child:const Text('Sign out')),const ListTile(title:Text('Donation history'),subtitle:Text('Not available yet')),const ListTile(title:Text('Smartwatch'),subtitle:Text('Not available yet'))])
+ Column(children:[const Icon(Icons.person,size:64),const Text('Your profile'),const ProfileEditor(),FilledButton(onPressed:() async {try {await HealthBackend().logout();} catch (_) {if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign out failed. Try again.')));}},child:const Text('Sign out')),ListTile(title:const Text('Donation history'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const DonationHistory()))),const ListTile(title:Text('Smartwatch'),subtitle:Text('Not available yet'))])
  ];
  return Scaffold(appBar:AppBar(title:const Text('AI Health Care')),body:ListView(padding:const EdgeInsets.all(20),children:[screens[page]]),bottomNavigationBar:NavigationBar(selectedIndex:page,onDestinationSelected:(v)=>setState(()=>page=v),destinations:const [NavigationDestination(icon:Icon(Icons.home),label:'Home'),NavigationDestination(icon:Icon(Icons.bloodtype),label:'Donors'),NavigationDestination(icon:Icon(Icons.emergency),label:'Request'),NavigationDestination(icon:Icon(Icons.chat),label:'AI Chat'),NavigationDestination(icon:Icon(Icons.person),label:'Profile')]));
  }
