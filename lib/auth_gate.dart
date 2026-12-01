@@ -226,10 +226,10 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
             if (register) ...[
               const SizedBox(height: 16),
-              TextField(controller: confirmation, enabled: !busy, obscureText: !showPassword,
+              Semantics(label: 'Confirm password', child: TextField(controller: confirmation, enabled: !busy, obscureText: !showPassword,
                 autocorrect: false, enableSuggestions: false,
                 textInputAction: TextInputAction.done, onSubmitted: (_) => submit(),
-                decoration: const InputDecoration(labelText: 'Confirm password')),
+                decoration: const InputDecoration(labelText: 'Confirm password'))),
             ],
             const SizedBox(height: 20),
             FilledButton(onPressed: busy ? null : submit,
