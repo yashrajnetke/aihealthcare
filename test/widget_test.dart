@@ -45,6 +45,29 @@ void main(){
   await t.pumpAndSettle();
   expect(find.text('Choose a password of at least six characters.'),findsOneWidget);
  });
+ testWidgets('Registration requires matching passwords on a small screen', (t) async {
+  await t.binding.setSurfaceSize(const Size(360, 640));
+  addTearDown(() => t.binding.setSurfaceSize(null));
+  await t.pumpWidget(const MaterialApp(home: LoginScreen()));
+  await t.ensureVisible(find.text('Create account'));
+  await t.tap(find.text('Create account'));
+  await t.pumpAndSettle();
+  final confirmation = find.byKey(const ValueKey('registration-confirmation'));
+  expect(find.text('Confirm password'), findsOneWidget);
+  final fields = find.byType(TextField);
+  await t.ensureVisible(fields.at(0));
+  await t.enterText(fields.at(0), 'test@example.com');
+  await t.ensureVisible(fields.at(1));
+  await t.enterText(fields.at(1), 'ExamplePass123');
+  await t.ensureVisible(confirmation);
+  await t.enterText(confirmation, 'DifferentPass123');
+  await t.ensureVisible(find.text('Register'));
+  await t.pumpAndSettle();
+  await t.tap(find.text('Register'));
+  await t.pumpAndSettle();
+  await t.ensureVisible(find.text('Passwords do not match.'));
+  expect(find.text('Passwords do not match.'), findsOneWidget);
+ });
  testWidgets('Password visibility can be toggled', (t) async {
   await t.pumpWidget(const MaterialApp(home:LoginScreen()));
   expect(t.widget<TextField>(find.byType(TextField).at(1)).obscureText,isTrue);

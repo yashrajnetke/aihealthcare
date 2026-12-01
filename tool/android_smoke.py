@@ -1,5 +1,6 @@
 """Exercise the login UI of the built APK on a fresh Android emulator."""
 import re
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -75,7 +76,8 @@ def main(apk):
     tap_label("Create account", scroll=True)
     wait_for_label("Create your account")
     wait_for_label("Confirm password", scroll=True)
-    wait_for_label("Register", scroll=True)
+    tap_label("Register", scroll=True)
+    wait_for_label("Enter a valid email and password if required.", scroll=True)
     wait_for_label("Continue with Google", scroll=True)
     adb("shell", "input", "keyevent", "4")
     wait_for_label("Sign in", scroll=True)
@@ -83,5 +85,25 @@ def main(apk):
     print("Installed APK exercised sign-in, reset and registration navigation on the emulator.")
 
 
+def collect_diagnostics():
+    # Fresh emulator only; this script never submits real user credentials.
+    folder = Path("smoke-diagnostics")
+    folder.mkdir(exist_ok=True)
+    try:
+        screenshot = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
+        (folder / "failure.png").write_bytes(screenshot)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
+        (folder / "window.xml").write_text(adb("exec-out", "cat", "/sdcard/window.xml"), encoding="utf-8")
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    try:
+        main(sys.argv[1])
+    except Exception:
+        collect_diagnostics()
+        raise
