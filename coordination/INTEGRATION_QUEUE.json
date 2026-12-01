@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "taskId": "BE-001",
+      "branch": "feature/appointment-retry-recovery",
+      "pr": 1,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "BE-002",
+      "branch": "feature/appointment-consistency",
+      "pr": 2,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "AI-001",
+      "branch": "feature/ai-response-hardening",
+      "pr": 3,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "QA-001",
+      "branch": "feature/firebase-emulator-v1",
+      "pr": null,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "BE-003",
+      "branch": "feature/verification-token-recovery",
+      "pr": null,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    }
+  ]
+}

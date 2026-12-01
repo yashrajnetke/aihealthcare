@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "coordinationRef": "feature/initial-flutter-app",
+  "leaseMinutes": 30,
+  "lastUpdated": "2026-12-01T15:43:46Z",
+  "roles": {
+    "01": {
+      "status": "CLAIMED",
+      "executionId": "lead-20261201-154346-8f2c",
+      "taskId": "INT-001",
+      "branch": "feature/aihc-leadership-INT-001-8f2c",
+      "ownedFiles": [
+        "DEVELOPMENT_STATUS.md",
+        "coordination/SESSION_REGISTRY.json",
+        "coordination/TASK_REGISTRY.json",
+        "coordination/FILE_OWNERSHIP.json",
+        "coordination/ARCHITECTURE_CONTRACTS.md",
+        "coordination/INTEGRATION_QUEUE.json",
+        "coordination/TEST_RESULTS.md",
+        "coordination/BUILD_HISTORY.md"
+      ],
+      "startingCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
+      "currentCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
+      "lastCheckpoint": "2026-12-01T15:43:46Z",
+      "leaseExpires": "2026-12-01T16:13:46Z",
+      "dependencies": [],
+      "testResults": "Pending",
+      "blockers": []
+    },
+    "02": {
+      "status": "AVAILABLE"
+    },
+    "03": {
+      "status": "AVAILABLE"
+    },
+    "04": {
+      "status": "AVAILABLE"
+    },
+    "05": {
+      "status": "AVAILABLE"
+    }
+  },
+  "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
+}
