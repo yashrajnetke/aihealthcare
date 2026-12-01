@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'location_field.dart';
+import 'nearby_facility_map.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -113,6 +114,9 @@ class _BloodBankFinderState extends State<BloodBankFinder> {
             icon: const Icon(Icons.local_hospital),
             label: const Text('Find hospitals'),
           ),
+          OutlinedButton.icon(onPressed: busy ? null : () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NearbyFacilityMap())),
+            icon: const Icon(Icons.near_me_outlined), label: const Text('Nearby facilities map')),
           if (busy) const LinearProgressIndicator(semanticsLabel: 'Opening Maps'),
           if (search != null) ...[
             const SizedBox(height: 16),

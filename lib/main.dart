@@ -89,7 +89,7 @@ class _ShellState extends State<Shell> {
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share request details', () => select(2)),
-      action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Search facilities on Maps', () => open(const BloodBankFinder())),
+      action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Nearby map or search by city', () => open(const BloodBankFinder())),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Health and account', style: Theme.of(context).textTheme.titleLarge),
