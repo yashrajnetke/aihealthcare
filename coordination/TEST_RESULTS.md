@@ -1,5 +1,5 @@
 # Verified test results
 
-- Android CI run 46679202164, e357fa2: backend checks, Flutter analysis/tests, registered signed debug APK and signed-out emulator smoke passed. Live authentication not verified.
-- Appearance and inbox independent checks passed in 46679746349 and 46680006888; combined revision 1df8ff1 must be verified separately.
-- Firebase emulator run 46681826738 pending last inspection. Do not claim pass without jobs evidence.
+- GitHub Actions 46680514354, integrated commit 1df8ff1fcb6700b6690d795ed3b9f987da9c7fe4: backend-tests, build and device-smoke all successful. https://github.com/yashrajnetke/aihealthcare/actions/runs/46680514354
+- Health education backend checks 46680514443 successful at same commit.
+- Live Firebase authentication, physical device, deployed AI and rules not verified by these checks.

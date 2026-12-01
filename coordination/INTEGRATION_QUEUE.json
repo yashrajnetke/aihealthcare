@@ -1,60 +1,21 @@
 {
   "schemaVersion": 1,
-  "entries": [
+  "items": [
     {
-      "taskId": "BE-001",
-      "branch": "feature/appointment-retry-recovery",
+      "taskId": "BACKEND-001",
       "pr": 1,
-      "status": "PENDING_REVIEW",
-      "requires": [
-        "exact revision check",
-        "CI success",
-        "merge-base review"
-      ]
+      "status": "TESTING"
     },
     {
-      "taskId": "BE-002",
-      "branch": "feature/appointment-consistency",
+      "taskId": "BACKEND-002",
       "pr": 2,
-      "status": "PENDING_REVIEW",
-      "requires": [
-        "exact revision check",
-        "CI success",
-        "merge-base review"
-      ]
+      "status": "WAITING_FOR_RECONCILIATION"
     },
     {
       "taskId": "AI-001",
-      "branch": "feature/ai-response-hardening",
       "pr": 3,
-      "status": "PENDING_REVIEW",
-      "requires": [
-        "exact revision check",
-        "CI success",
-        "merge-base review"
-      ]
-    },
-    {
-      "taskId": "QA-001",
-      "branch": "feature/firebase-emulator-v1",
-      "pr": null,
-      "status": "PENDING_REVIEW",
-      "requires": [
-        "exact revision check",
-        "CI success",
-        "merge-base review"
-      ]
-    },
-    {
-      "taskId": "BE-003",
-      "branch": "feature/verification-token-recovery",
-      "pr": null,
-      "status": "PENDING_REVIEW",
-      "requires": [
-        "exact revision check",
-        "CI success",
-        "merge-base review"
-      ]
+      "status": "WAITING_FOR_CI"
     }
-  ]
+  ],
+  "notes": "Review current branch head and required checks before merge."
 }

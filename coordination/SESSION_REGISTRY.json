@@ -1,57 +1,55 @@
 {
   "schemaVersion": 1,
-  "coordinationRef": "feature/initial-flutter-app",
-  "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:45:00Z",
-  "roles": {
-    "01": {
-      "status": "CLAIMED",
-      "executionId": "lead-20261201-154346-8f2c",
-      "taskId": "INT-001",
-      "branch": "feature/aihc-leadership-INT-001-8f2c",
-      "ownedFiles": [
-        "DEVELOPMENT_STATUS.md",
-        "coordination/SESSION_REGISTRY.json",
-        "coordination/TASK_REGISTRY.json",
-        "coordination/FILE_OWNERSHIP.json",
-        "coordination/ARCHITECTURE_CONTRACTS.md",
-        "coordination/INTEGRATION_QUEUE.json",
-        "coordination/TEST_RESULTS.md",
-        "coordination/BUILD_HISTORY.md"
-      ],
-      "startingCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
-      "currentCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
-      "lastCheckpoint": "2026-12-01T15:43:46Z",
-      "leaseExpires": "2026-12-01T16:13:46Z",
-      "dependencies": [],
-      "testResults": "Pending",
-      "blockers": []
+  "canonicalBranch": "coordination/registry",
+  "revision": 1,
+  "roles": [
+    {
+      "id": "SESSION_01",
+      "name": "Technical leadership and integration",
+      "claim": {
+        "executionId": "e7e859b5-0640-454e-818c-20cdf28d4b31",
+        "taskId": "COORD-001",
+        "branch": "coordination/registry",
+        "files": [
+          "coordination/SESSION_REGISTRY.json",
+          "coordination/TASK_REGISTRY.json",
+          "coordination/FILE_OWNERSHIP.json",
+          "coordination/ARCHITECTURE_CONTRACTS.md",
+          "coordination/INTEGRATION_QUEUE.json",
+          "coordination/TEST_RESULTS.md",
+          "coordination/BUILD_HISTORY.md"
+        ],
+        "startingCommit": "2dc503dec75e19cd4cf7ffc91dc8e9fd19ac77d3",
+        "currentCommit": null,
+        "status": "IN_PROGRESS",
+        "lastCheckpoint": "2026-12-01T15:44:18Z",
+        "leaseExpiresAt": "2026-12-01T15:59:18Z",
+        "dependencies": [],
+        "testResults": [],
+        "blockers": []
+      }
     },
-    "02": {
-      "status": "AVAILABLE"
+    {
+      "id": "SESSION_02",
+      "name": "UI/UX and application features",
+      "claim": null
     },
-    "03": {
-      "status": "AVAILABLE"
+    {
+      "id": "SESSION_03",
+      "name": "Firebase and backend",
+      "claim": null
     },
-    "04": {
-      "status": "CLAIMED",
-      "executionId": "ai-20261201-154500-c83e",
-      "taskId": "AI-002",
-      "branch": "feature/aihc-ai-AI-002-c83e",
-      "ownedFiles": [
-        "functions/ai_input_privacy.test.js"
-      ],
-      "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "currentCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "lastCheckpoint": "2026-12-01T15:45:00Z",
-      "leaseExpires": "2026-12-01T16:15:00Z",
-      "dependencies": [],
-      "testResults": "Not run",
-      "blockers": []
+    {
+      "id": "SESSION_04",
+      "name": "AI and machine learning",
+      "claim": null
     },
-    "05": {
-      "status": "AVAILABLE"
+    {
+      "id": "SESSION_05",
+      "name": "Testing, security, DevOps and APK",
+      "claim": null
     }
-  },
-  "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
+  ],
+  "claimsAreAuthoritative": true,
+  "legacyWorkstreamsMustBeReconciled": true
 }

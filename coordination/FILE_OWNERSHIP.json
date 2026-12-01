@@ -1,69 +1,43 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:45:00Z",
-  "active": [
-    {
-      "path": "DEVELOPMENT_STATUS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/ARCHITECTURE_CONTRACTS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/INTEGRATION_QUEUE.json",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/TEST_RESULTS.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "coordination/BUILD_HISTORY.md",
-      "role": "01",
-      "executionId": "lead-20261201-154346-8f2c",
-      "leaseExpires": "2026-12-01T16:13:46Z"
-    },
-    {
-      "path": "functions/ai_input_privacy.test.js",
-      "role": "04",
-      "executionId": "ai-20261201-154500-c83e",
-      "leaseExpires": "2026-12-01T16:15:00Z"
-    }
-  ],
-  "coordinationTransactions": [
-    "coordination/SESSION_REGISTRY.json",
-    "coordination/TASK_REGISTRY.json",
-    "coordination/FILE_OWNERSHIP.json"
+  "authoritativeActiveClaims": "coordination/SESSION_REGISTRY.json",
+  "shared": [
+    "pubspec.yaml",
+    "lib/main.dart",
+    "firestore.rules",
+    "firebase.json",
+    ".github/workflows/*",
+    "DEVELOPMENT_STATUS.md"
   ],
   "legacyReservations": [
     {
-      "taskId": "BE-001",
+      "taskId": "BACKEND-001",
       "branch": "feature/appointment-retry-recovery",
-      "paths": [
-        "functions/appointments.js"
+      "files": [
+        "functions/appointments.js",
+        "functions/appointment_retry.js",
+        "functions/appointment_retry.test.js",
+        "functions/appointment_inbox.js",
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js",
+        "functions/APPOINTMENTS.md",
+        "lib/appointments.dart",
+        ".github/workflows/appointment-retry-validation.yml"
       ]
     },
     {
-      "taskId": "BE-002",
+      "taskId": "BACKEND-002",
       "branch": "feature/appointment-consistency",
-      "paths": [
+      "files": [
         "functions/appointments.js",
-        "functions/appointment_policy.js"
+        "functions/appointment_policy.js",
+        "functions/appointment_policy.test.js"
       ]
     },
     {
       "taskId": "AI-001",
       "branch": "feature/ai-response-hardening",
-      "paths": [
+      "files": [
         "functions/provider_answer.js",
         "functions/provider_answer.test.js"
       ]
@@ -71,25 +45,13 @@
     {
       "taskId": "QA-001",
       "branch": "feature/firebase-emulator-v1",
-      "paths": [
-        "emulator-tests/**",
-        ".github/workflows/firebase-emulator.yml"
-      ]
+      "files": []
     },
     {
-      "taskId": "BE-003",
+      "taskId": "AUTH-001",
       "branch": "feature/verification-token-recovery",
-      "paths": [
-        "lib/account_verification.dart"
-      ]
+      "files": []
     }
   ],
-  "sharedFiles": [
-    "pubspec.yaml",
-    "lib/main.dart",
-    "firebase.json",
-    "firestore.rules",
-    ".github/workflows/**",
-    "android/**"
-  ]
+  "notes": "Read open PR diffs and active branch diffs. Overlapping legacy reservations need leadership reconciliation; an empty file list is unknown, not unrestricted."
 }
