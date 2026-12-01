@@ -12,8 +12,27 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True, timeout=45).strip()
 
 
-def wait_for_label(label):
+def node_labels(node):
+    return {line.strip() for name in ("text", "content-desc", "hint")
+            for line in (node.get(name) or "").splitlines() if line.strip()}
+
+
+def swipe_form(forward):
+    sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    if not sizes:
+        raise RuntimeError("Cannot determine emulator display size")
+    width, height = map(int, sizes[-1])
+    start, end = int(height * .75), int(height * .30)
+    if not forward:
+        start, end = end, start
+    adb("shell", "input", "swipe", str(width // 2), str(start),
+        str(width // 2), str(end), "350")
+
+
+def wait_for_label(label, scroll=False):
     deadline = time.monotonic() + 90
+    attempt = 0
+    visible = set()
     while time.monotonic() < deadline:
         try:
             adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
@@ -21,16 +40,21 @@ def wait_for_label(label):
             for node in tree.iter("node"):
                 if node.get("package") != PACKAGE:
                     continue
-                if label in (node.get("text"), node.get("content-desc")):
+                labels = node_labels(node)
+                visible.update(labels)
+                if label in labels:
                     return node
-        except (subprocess.CalledProcessError, ElementTree.ParseError):
+            if scroll:
+                swipe_form((attempt // 3) % 2 == 0)
+                attempt += 1
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ElementTree.ParseError):
             pass
         time.sleep(2)
-    raise RuntimeError(f"Login UI did not display {label!r} within 90 seconds")
+    raise RuntimeError(f"Login UI did not display {label!r} within 90 seconds; observed labels: {sorted(visible)!r}")
 
 
-def tap_label(label):
-    node = wait_for_label(label)
+def tap_label(label, scroll=False):
+    node = wait_for_label(label, scroll=scroll)
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
@@ -41,18 +65,21 @@ def main(apk):
     if not component.startswith(PACKAGE + "/"):
         raise RuntimeError(f"Launcher missing for {PACKAGE}")
     print(adb("shell", "am", "start", "-W", "-n", component), flush=True)
-    tap_label("Sign in")
-    wait_for_label("Enter a valid email and password if required.")
-    tap_label("Forgot password?")
+    tap_label("Sign in", scroll=True)
+    wait_for_label("Enter a valid email and password if required.", scroll=True)
+    tap_label("Forgot password?", scroll=True)
     wait_for_label("Reset password")
-    tap_label("Send reset link")
-    wait_for_label("Enter a valid email and password if required.")
-    tap_label("Return to sign in")
-    tap_label("Create account")
+    tap_label("Send reset link", scroll=True)
+    wait_for_label("Enter a valid email and password if required.", scroll=True)
+    tap_label("Return to sign in", scroll=True)
+    tap_label("Create account", scroll=True)
     wait_for_label("Create your account")
-    wait_for_label("Confirm password")
+    wait_for_label("Confirm password", scroll=True)
+    wait_for_label("Register", scroll=True)
+    wait_for_label("Continue with Google", scroll=True)
     adb("shell", "input", "keyevent", "4")
-    wait_for_label("Sign in")
+    wait_for_label("Sign in", scroll=True)
+    wait_for_label("Continue with Google", scroll=True)
     print("Installed APK exercised sign-in, reset and registration navigation on the emulator.")
 
 
