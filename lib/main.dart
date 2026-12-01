@@ -11,6 +11,7 @@ import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
 import 'doctor_finder.dart';
+import 'health_reminders.dart';
 
 void main() => runApp(const HealthApp());
 
@@ -93,6 +94,7 @@ class _ShellState extends State<Shell> {
       const SizedBox(height: 12),
       Text('Health and account', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
+      action(Icons.notifications_outlined, 'Health reminders', 'Schedule a private reminder on this device', () => open(const HealthReminders())),
       action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),

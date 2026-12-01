@@ -1,0 +1,208 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+const reminderId = 8101;
+
+bool validReminderTime(DateTime chosen, DateTime now) =>
+    !chosen.isBefore(now.add(const Duration(minutes: 1))) &&
+    !chosen.isAfter(now.add(const Duration(days: 365)));
+
+DateTime? parseReminderPayload(String? payload) {
+  if (payload == null || !payload.startsWith('local-reminder-v1:')) return null;
+  return DateTime.tryParse(payload.substring('local-reminder-v1:'.length))?.toLocal();
+}
+
+// Generic device-level reminders contain no medicine, diagnosis, UID or patient information.
+class ReminderService {
+  final FlutterLocalNotificationsPlugin plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? initialization;
+
+  Future<void> initialize() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      throw UnsupportedError('Android reminders only');
+    }
+    try {
+      await (initialization ??= setup());
+    } catch (_) {
+      initialization = null;
+      rethrow;
+    }
+  }
+
+  Future<void> setup() async {
+    tzdata.initializeTimeZones();
+    final result = await plugin.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('ic_health_reminder')),
+    );
+    if (result != true) throw StateError('Notification initialization failed');
+  }
+
+  Future<DateTime?> pending() async {
+    await initialize();
+    final requests = await plugin.pendingNotificationRequests();
+    for (final request in requests) {
+      if (request.id == reminderId) {
+        final at = parseReminderPayload(request.payload);
+        if (at == null) throw StateError('Invalid reminder data');
+        return at;
+      }
+    }
+    return null;
+  }
+
+  Future<void> schedule(DateTime at) async {
+    await initialize();
+    if (!validReminderTime(at, DateTime.now())) throw ArgumentError('Invalid reminder time');
+    final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) throw UnsupportedError('Android notification service unavailable');
+    if (await android.areNotificationsEnabled() != true) {
+      if (await android.requestNotificationsPermission() != true ||
+          await android.areNotificationsEnabled() != true) {
+        throw StateError('Notifications not allowed');
+      }
+    }
+    if (!validReminderTime(at, DateTime.now())) throw ArgumentError('Time changed during permission request');
+    await plugin.zonedSchedule(
+      reminderId, 'Health reminder', 'You set a personal reminder. Check your plans.',
+      tz.TZDateTime.from(at, tz.UTC),
+      const NotificationDetails(android: AndroidNotificationDetails(
+        'personal_reminders_v1', 'Personal reminders',
+        channelDescription: 'User-requested reminders without medical details',
+        visibility: NotificationVisibility.private,
+      )),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'local-reminder-v1:${at.toUtc().toIso8601String()}',
+    );
+  }
+
+  Future<void> cancel() async {
+    await initialize();
+    await plugin.cancel(reminderId);
+  }
+}
+
+class HealthReminders extends StatefulWidget {
+  const HealthReminders({super.key});
+  @override
+  State<HealthReminders> createState() => _HealthRemindersState();
+}
+
+class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingObserver {
+  final service = ReminderService();
+  DateTime? selected;
+  DateTime? scheduled;
+  bool busy = false;
+  bool loaded = false;
+  String message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !busy) refresh();
+  }
+
+  Future<void> refresh() async {
+    if (busy) return;
+    setState(() { busy = true; loaded = false; message = ''; });
+    try {
+      final at = await service.pending();
+      if (mounted) setState(() { scheduled = at; loaded = true; });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Unable to read Android reminders. Retry or review device notification settings.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> chooseTime() async {
+    final now = DateTime.now();
+    final day = await showDatePicker(context: context, useRootNavigator: false,
+      initialDate: selected != null && !selected!.isBefore(now) ? selected! : now,
+      firstDate: DateUtils.dateOnly(now),
+      lastDate: DateUtils.dateOnly(now.add(const Duration(days: 365))));
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(context: context, useRootNavigator: false,
+      initialTime: TimeOfDay.fromDateTime(selected ?? now.add(const Duration(minutes: 5))));
+    if (time == null || !mounted) return;
+    final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (!validReminderTime(at, DateTime.now())) {
+      setState(() => message = 'Choose a time at least one minute ahead and within one year.');
+      return;
+    }
+    setState(() { selected = at; message = ''; });
+  }
+
+  Future<void> save() async {
+    final at = selected;
+    if (busy || !loaded || at == null) return;
+    if (!validReminderTime(at, DateTime.now())) {
+      setState(() => message = 'Choose a new future time.'); return;
+    }
+    setState(() { busy = true; message = ''; });
+    try {
+      await service.schedule(at);
+      final pending = await service.pending();
+      if (pending == null || pending.toUtc() != at.toUtc()) {
+        throw StateError('Schedule not confirmed');
+      }
+      if (mounted) setState(() { scheduled = pending; selected = null; message = 'Reminder scheduled on this device. Delivery time is approximate.'; });
+    } catch (_) {
+      if (mounted) setState(() { loaded = false; message = 'Scheduling could not be confirmed. Check notification permissions and refresh.'; });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> remove() async {
+    if (busy) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await service.cancel();
+      if (await service.pending() != null) throw StateError('Cancellation not confirmed');
+      if (mounted) setState(() { scheduled = null; loaded = true; message = 'Reminder canceled.'; });
+    } catch (_) {
+      if (mounted) setState(() { loaded = false; message = 'Cancellation could not be confirmed. Refresh to check.'; });
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  String format(DateTime value) => '${MaterialLocalizations.of(context).formatMediumDate(value)} · ${TimeOfDay.fromDateTime(value).format(context)}';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Health reminders')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
+      Text('Personal reminder', style: Theme.of(context).textTheme.headlineSmall),
+      const Text('Set one optional general reminder on this device. It may remain scheduled after sign-out. No personal medical information is stored in the notification or sent to Firebase. Android may delay delivery; do not rely on this for essential medicines or emergencies.'),
+      const SizedBox(height: 16),
+      if (loaded) Text(scheduled == null ? 'No pending reminder.' : 'Pending: ${format(scheduled!)}'),
+      if (loaded && scheduled != null) OutlinedButton(onPressed: busy ? null : remove, child: const Text('Cancel reminder')),
+      if (loaded) ...[
+        OutlinedButton.icon(onPressed: busy ? null : chooseTime, icon: const Icon(Icons.schedule),
+          label: Text(selected == null ? 'Choose date and time' : format(selected!))),
+        FilledButton(onPressed: busy || selected == null ? null : save,
+          child: Text(scheduled == null ? 'Schedule reminder' : 'Replace reminder')),
+      ],
+      if (busy) const LinearProgressIndicator(),
+      if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),
+      TextButton(onPressed: busy ? null : refresh, child: const Text('Refresh reminders')),
+      const Text('To stop notifications completely, use Android application notification settings. No emergency alerts are sent by this feature.'),
+    ])),
+  );
+}
