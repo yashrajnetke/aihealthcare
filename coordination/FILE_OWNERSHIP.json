@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T17:00:00Z",
+  "lastUpdated": "2026-12-01T17:02:00Z",
   "active": [
     {
       "taskId": "BE-005",
@@ -34,6 +34,16 @@
         "test/health_reminders_test.dart"
       ],
       "leaseExpires": "2026-12-01T17:30:00Z"
+    },
+    {
+      "executionId": "AIHC-FINAL-20261201-1656-b7e4",
+      "taskId": "QA-005",
+      "paths": [
+        "lib/nearby_facilities.dart",
+        "test/nearby_facilities_test.dart"
+      ],
+      "branch": "feature/aihc-testing-QA-005-b7e4",
+      "leaseExpires": "2026-12-01T17:32:00Z"
     }
   ],
   "coordinationTransactions": [

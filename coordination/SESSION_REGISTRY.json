@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:00:00Z",
+  "lastUpdated": "2026-12-01T17:02:00Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -78,26 +78,17 @@
       "dependencies": []
     },
     "05": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "qa-20261201-1656-9e71",
-        "taskId": "QA-004",
-        "branch": "feature/aihc-testing-QA-004-9e71",
-        "ownedFiles": [
-          "functions/appointment_notice_policy.js",
-          "functions/appointment_notice_policy.test.js"
-        ],
-        "startingCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
-        "currentCommit": "978c34c07bb61efb75afd090f7073d5ad038c59c",
-        "lastCheckpoint": "2026-12-01T17:00:00Z",
-        "leaseExpires": "2026-12-01T17:00:00Z",
-        "dependencies": [],
-        "testResults": "Node 22.16.0: before fix 3 passed, 1 failed; after fix 4 passed, 0 failed. Syntax check passed. All three source/dependency Git blob hashes verified.",
-        "blockers": [
-          "Independent PR CI and integration review pending; no live Firebase/device verification."
-        ]
-      }
+      "status": "IN_PROGRESS",
+      "executionId": "AIHC-FINAL-20261201-1656-b7e4",
+      "taskId": "QA-005",
+      "branch": "feature/aihc-testing-QA-005-b7e4",
+      "ownedFiles": [
+        "lib/nearby_facilities.dart",
+        "test/nearby_facilities_test.dart"
+      ],
+      "startingCommit": "12d1f89fc9865bd08116bf119e98edb3ada255d9",
+      "lastCheckpoint": "2026-12-01T17:02:00Z",
+      "leaseExpires": "2026-12-01T17:32:00Z"
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
