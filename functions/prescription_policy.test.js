@@ -30,3 +30,10 @@ test('public projection strips unrelated fields and rejects non-self-reported re
   assert.equal(sameRecord(data,{...data,createdAtMs:now+1}),true);
   assert.equal(sameRecord(data,{...data,title:'Changed'}),false);
 });
+test('rejects Firestore-reserved document IDs before storage access',()=>{
+  const reserved='__reserved_record_123456__';
+  assert.equal(normalizeCreate({...sample,requestId:reserved},now),null);
+  assert.equal(normalizeDelete({id:reserved,confirmed:true}),null);
+  assert.equal(ownerUid({auth:{uid:'__reserved_owner__',token:{email_verified:true}}}),null);
+  assert.equal(normalizeCreate({...sample,requestId:'normal_record_1234567890__'},now).requestId,'normal_record_1234567890__');
+});
