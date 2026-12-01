@@ -26,3 +26,11 @@ Dates are targets, not guarantees. Preserve existing backend and avoid duplicate
 - Commit 32361a1 removes raw authentication error codes from UI and unifies credential/account-status errors; configuration and network errors remain actionable.
 - Commit a238829 adds regression tests for the error mapping. Tests and APK build await CI verification.
 - No Firebase data, rules, credentials or deployed services were changed. Live authentication and physical-device validation remain open.
+
+## Functional batch — 2026-12-01
+- 06fc226: distinct registration and password reset screens, confirmation validation, Firebase SDK actions, navigation and password clearing.
+- 31fe819: widget tests for registration validation and reset navigation.
+- f3425b2: clear blood request group and form state after save; private share dialog is scoped to authenticated navigation.
+- 0d1ab92: expanded APK emulator smoke test for the three auth screens; no live accounts created by the test.
+- Figma login node 1:203 design context retrieved. Asset download failed (curl exit 6: could not resolve host www.figma.com); no design-fidelity claim. Flutter executable not available in local runtime; CI and device execution remain unverified.
+- No Firebase production writes, rules changes, or alerts performed in this development session.
