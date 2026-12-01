@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:28:00Z",
+  "lastUpdated": "2026-12-01T17:28:30Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -95,21 +95,26 @@
       }
     },
     "05": {
-      "status": "ACTIVE",
-      "executionId": "qa-20261201-1726-9d7a",
-      "taskId": "QA-008-9d7a",
-      "branch": "feature/aihc-testing-QA-008-9d7a",
-      "ownedFiles": [
-        "functions/appointment_notice_policy.js",
-        "functions/appointment_notice_policy.test.js"
-      ],
-      "startingCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
-      "currentCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
-      "lastCheckpoint": "2026-12-01T17:27:00Z",
-      "leaseExpires": "2026-12-01T17:57:00Z",
-      "dependencies": [],
-      "testResults": "Pending regression",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "qa-20261201-1726-9d7a",
+        "taskId": "QA-008-9d7a",
+        "branch": "feature/aihc-testing-QA-008-9d7a",
+        "ownedFiles": [
+          "functions/appointment_notice_policy.js",
+          "functions/appointment_notice_policy.test.js"
+        ],
+        "startingCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+        "currentCommit": "2ddfb9244a909027601cd527a4cd15f17b84167d",
+        "lastCheckpoint": "2026-12-01T17:28:30Z",
+        "leaseExpires": "2026-12-01T17:28:30Z",
+        "dependencies": [],
+        "testResults": "Node 22.16.0: before fix 4 passed/1 failed; after fix 5 passed/0 failed; both syntax checks passed; original and committed blob hashes matched local tested files.",
+        "blockers": [
+          "Independent PR CI and merge-base review required; no Firebase emulator/live or physical-device verification."
+        ]
+      }
     },
     "06": {
       "status": "AVAILABLE",

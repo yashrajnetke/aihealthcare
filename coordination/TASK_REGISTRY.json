@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T17:28:00Z",
+  "lastUpdated": "2026-12-01T17:28:30Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -887,8 +887,8 @@
       "role": "05",
       "feature": "Reject out-of-range appointment notice timestamps at backend projection",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "qa-20261201-1726-9d7a",
+      "status": "READY_FOR_REVIEW",
+      "owner": null,
       "branch": "feature/aihc-testing-QA-008-9d7a",
       "files": [
         "functions/appointment_notice_policy.js",
@@ -897,8 +897,16 @@
       "dependencies": [],
       "acceptance": "Reject milliseconds outside Firestore timestamp maximum; preserve valid and existing privacy projection tests",
       "startCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
-      "lastCheckpoint": "2026-12-01T17:27:00Z",
-      "blockers": []
+      "lastCheckpoint": "2026-12-01T17:28:30Z",
+      "blockers": [
+        "Independent PR CI and merge-base review required; no Firebase emulator/live or physical-device verification."
+      ],
+      "latestCommit": "2ddfb9244a909027601cd527a4cd15f17b84167d",
+      "pr": 28,
+      "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/28",
+      "completedBy": "qa-20261201-1726-9d7a",
+      "testStatus": "Node 22.16.0: before fix 4 passed/1 failed; after fix 5 passed/0 failed; both syntax checks passed; original and committed blob hashes matched local tested files.",
+      "nextAction": "Verify exact PR CI and integration compatibility; merge only after gates pass."
     },
     {
       "id": "HT-002",
