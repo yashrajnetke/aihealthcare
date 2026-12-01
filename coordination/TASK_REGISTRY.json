@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:47:17Z",
+  "lastUpdated": "2026-12-01T15:47:30Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -166,15 +166,44 @@
       "role": "03",
       "feature": "Verify deployed backend and authorization prerequisites without production changes",
       "priority": "P0",
-      "status": "CLAIMED",
+      "status": "BLOCKED",
       "files": [],
       "dependencies": [],
       "acceptance": "Document actual accessible deployment evidence and missing permissions; no production data changes",
-      "testStatus": "Not run",
-      "blockers": [],
-      "owner": "be-20261201-154630-91d2",
+      "testStatus": "Repository and local-emulator evidence verified; live production checks blocked",
+      "blockers": [
+        "No authorized Firebase project administration connection; cannot inspect deployed rules, callable functions, IAM, Gemini secret/model or provider registry.",
+        "Physical Google login and actual authenticated callable transport not verified."
+      ],
+      "owner": null,
       "branch": "feature/aihc-backend-BE-004-91d2",
-      "startCommit": "a970b138deb4ae64847fae328fa46c59eea3300c"
+      "startCommit": "a970b138deb4ae64847fae328fa46c59eea3300c",
+      "lastOwner": "be-20261201-154630-91d2",
+      "lastCheckpoint": "2026-12-01T15:47:30Z",
+      "latestCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+      "evidence": {
+        "reviewedCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+        "firebaseEmulator": {
+          "commit": "4d0f6097f1ec0571f68207504535dbc2f30535c1",
+          "run": 46681826738,
+          "rulesPassed": 5,
+          "appointmentPassed": 1,
+          "failed": 0,
+          "scope": "local demo Firestore; direct callable handler, not deployed HTTP transport"
+        },
+        "android": {
+          "commit": "1df8ff1fcb6700b6690d795ed3b9f987da9c7fe4",
+          "run": 46680514354,
+          "flutterPassed": 53,
+          "backend": "success",
+          "apk": "success",
+          "signedOutEmulator": "success",
+          "artifact": 15504654866,
+          "signature": "matches registered permanent SHA-1 and SHA-256"
+        },
+        "configuration": "firebase.json defines Firestore rules and health-education functions codebase; no .firebaserc at reviewed revision, explicit project required; actual deployment and Secret Manager state not accessible."
+      },
+      "nextAction": "Authorize Firebase access to aihc-81ac1 and inspect deployed configuration read-only; no deploy until rule diff and owner approval. Other roles may continue."
     },
     {
       "id": "AI-002",
