@@ -8,26 +8,117 @@ import 'donors.dart';
 import 'blood_requests.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
-void main()=>runApp(const HealthApp());
+
+void main() => runApp(const HealthApp());
+
 class HealthApp extends StatelessWidget {
- const HealthApp({super.key});
- @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care',theme:ThemeData(colorSchemeSeed:const Color(0xffd93259),useMaterial3:true),home:const AuthGate(child: Shell()));
+  const HealthApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'AI Health Care',
+    theme: ThemeData(
+      colorSchemeSeed: const Color(0xffd93259),
+      useMaterial3: true,
+      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
+    ),
+    home: const AuthGate(child: Shell()),
+  );
 }
+
 class Shell extends StatefulWidget {
- const Shell({super.key});
- @override State<Shell> createState()=>_ShellState();
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
 }
-class _ShellState extends State<Shell>{
- int page=-1;
- @override Widget build(BuildContext context){
- if(page<0)return Scaffold(body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.favorite,color:Colors.pink,size:100),const Text('AI HEALTH CARE',style:TextStyle(fontSize:30,fontWeight:FontWeight.bold)),const Text('Every drop matters'),FilledButton(onPressed:()=>setState(()=>page=0),child:const Text('Get started'))])));
- final screens=<Widget>[
- Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Donate blood, save lives',style:TextStyle(fontSize:28,fontWeight:FontWeight.bold)),const Text('Blood donation and personal health tools. Confirm availability with your hospital.'),for(final entry in ['Find donors','Emergency request','AI assistant','Profile']) Card(child:ListTile(title:Text(entry),trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>page=['Find donors','Emergency request','AI assistant','Profile'].indexOf(entry)+1))),Card(child:ListTile(leading:const Icon(Icons.map_outlined),title:const Text('Find blood banks and hospitals'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const BloodBankFinder()))))]),
- const DonorDirectory(),
- const BloodRequests(),
- const HealthChat(),
- Column(children:[const Icon(Icons.person,size:64),const Text('Your profile'),const AccountVerification(),const ProfileEditor(),FilledButton(onPressed:() async {try {await HealthBackend().logout();} catch (_) {if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign out failed. Try again.')));}},child:const Text('Sign out')),ListTile(title:const Text('Donation history'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const DonationHistory()))),const ListTile(title:Text('Smartwatch'),subtitle:Text('Not available yet'))])
- ];
- return Scaffold(appBar:AppBar(title:const Text('AI Health Care')),body:ListView(padding:const EdgeInsets.all(20),children:[screens[page]]),bottomNavigationBar:NavigationBar(selectedIndex:page,onDestinationSelected:(v)=>setState(()=>page=v),destinations:const [NavigationDestination(icon:Icon(Icons.home),label:'Home'),NavigationDestination(icon:Icon(Icons.bloodtype),label:'Donors'),NavigationDestination(icon:Icon(Icons.emergency),label:'Request'),NavigationDestination(icon:Icon(Icons.chat),label:'AI Chat'),NavigationDestination(icon:Icon(Icons.person),label:'Profile')]));
- }
+
+class _ShellState extends State<Shell> {
+  int page = 0;
+  final visited = <int>{0};
+  static const titles = ['AI Health Care', 'Donor directory', 'Blood requests', 'AI assistant', 'My account'];
+
+  void select(int index) {
+    setState(() { page = index; visited.add(index); });
+  }
+
+  void open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  Widget action(IconData icon, String title, String subtitle, VoidCallback onTap) =>
+      Card(child: ListTile(
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        title: Text(title), subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right), onTap: onTap,
+      ));
+
+  Widget dashboard() {
+    final colors = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Card(color: colors.primaryContainer, child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.favorite, color: colors.onPrimaryContainer, size: 42),
+          const SizedBox(height: 12),
+          Text('Every drop matters', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: colors.onPrimaryContainer, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Blood donation and personal health tools in one place.', style: TextStyle(color: colors.onPrimaryContainer)),
+        ]),
+      )),
+      const SizedBox(height: 12),
+      Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
+      action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
+      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and copy request details', () => select(2)),
+      action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Search facilities on Maps', () => open(const BloodBankFinder())),
+      action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
+      const SizedBox(height: 12),
+      Text('Health and account', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),
+      action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
+      const SizedBox(height: 12),
+      const Text('For urgent blood needs, contact your treating hospital directly. This app does not reserve blood or provide emergency dispatch.'),
+    ]);
+  }
+
+  Widget account() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    const Icon(Icons.person, size: 64),
+    const AccountVerification(),
+    const ProfileEditor(),
+    action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
+    OutlinedButton.icon(onPressed: () async {
+      try {
+        await HealthBackend().logout();
+      } catch (_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign out failed. Try again.')));
+      }
+    }, icon: const Icon(Icons.logout), label: const Text('Sign out')),
+  ]);
+
+  Widget screen(int index) => switch (index) {
+    0 => dashboard(),
+    1 => const DonorDirectory(),
+    2 => const BloodRequests(),
+    3 => const HealthChat(),
+    _ => account(),
+  };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(titles[page])),
+    body: SafeArea(child: IndexedStack(index: page, children: [
+      for (var index = 0; index < titles.length; index++)
+        visited.contains(index)
+          ? ListView(key: PageStorageKey<int>(index), padding: const EdgeInsets.all(20), children: [screen(index)])
+          : const SizedBox.shrink(),
+    ])),
+    bottomNavigationBar: NavigationBar(selectedIndex: page, onDestinationSelected: select, destinations: const [
+      NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+      NavigationDestination(icon: Icon(Icons.bloodtype_outlined), label: 'Donors'),
+      NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Request'),
+      NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'AI Chat'),
+      NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+    ]),
+  );
 }
