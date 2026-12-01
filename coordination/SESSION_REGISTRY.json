@@ -2,29 +2,23 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:58:00Z",
+  "lastUpdated": "2026-12-01T16:05:00Z",
   "roles": {
     "01": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "lead-20261201-1555-4fa9",
-        "taskId": "INT-003",
-        "branch": "feature/aihc-leadership-INT-003-4fa9",
-        "ownedFiles": [
-          ".github/workflows/feature-validation.yml"
-        ],
-        "startingCommit": "8adbee9160a63448a1b4e2a9255b93e265a9db5b",
-        "currentCommit": "de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32",
-        "lastCheckpoint": "2026-12-01T16:00:00Z",
-        "leaseExpires": "2026-12-01T16:00:00Z",
-        "dependencies": [],
-        "testResults": "Exact one-file PR diff verified: three added trigger lines; existing jobs and permissions unchanged. CI not yet observed.",
-        "blockers": [
-          "PR workflow execution not yet observed; verify Node and Flutter checks on actual PR merge candidate before integration.",
-          "Existing open PRs need a supported PR event after workflow integration; no automatic validation result claimed."
-        ]
-      }
+      "status": "CLAIMED",
+      "executionId": "docs-20261201-1605-76bf",
+      "taskId": "DOC-001",
+      "branch": "feature/initial-flutter-app",
+      "ownedFiles": [
+        "README.md"
+      ],
+      "startingCommit": "86e66987d140d50a027585439eb89be451520715",
+      "currentCommit": "86e66987d140d50a027585439eb89be451520715",
+      "lastCheckpoint": "2026-12-01T16:05:00Z",
+      "leaseExpires": "2026-12-01T16:35:00Z",
+      "dependencies": [],
+      "testResults": "APK metadata and source review",
+      "blockers": []
     },
     "02": {
       "status": "AVAILABLE",
