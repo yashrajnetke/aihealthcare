@@ -6,6 +6,17 @@ bool validDonationDate(DateTime date, DateTime today) =>
     !DateUtils.dateOnly(date).isAfter(DateUtils.dateOnly(today)) &&
     !date.isBefore(DateTime(1900));
 
+const donationGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+bool editableDonation(Map<String, dynamic> data, DateTime today) {
+  final hospital = data['hospital'];
+  final date = data['donationDate'];
+  return data['source'] == 'self-reported' &&
+      hospital is String && hospital.trim().isNotEmpty && hospital.trim().length <= 150 &&
+      donationGroups.contains(data['bloodGroup']) &&
+      date is Timestamp && validDonationDate(date.toDate(), today);
+}
+
 class DonationHistory extends StatefulWidget {
   const DonationHistory({super.key});
   @override State<DonationHistory> createState() => _DonationHistoryState();
@@ -13,7 +24,7 @@ class DonationHistory extends StatefulWidget {
 class _DonationHistoryState extends State<DonationHistory> {
   final hospital = TextEditingController();
   final form = GlobalKey<FormState>();
-  final groups = const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  final groups = donationGroups;
   late final String? uid = FirebaseAuth.instance.currentUser?.uid;
   late final records = FirebaseFirestore.instance.collection('users').doc(uid!).collection('donations');
   late final stream = records.snapshots();
@@ -41,18 +52,15 @@ class _DonationHistoryState extends State<DonationHistory> {
     final location = data['hospital'];
     final bloodGroup = data['bloodGroup'];
     final recorded = data['donationDate'];
-    if (data['source'] != 'self-reported' || location is! String ||
-        location.trim().isEmpty || location.trim().length > 150 ||
-        !groups.contains(bloodGroup) || recorded is! Timestamp ||
-        !validDonationDate(recorded.toDate(), DateTime.now())) {
+    if (!editableDonation(data, DateTime.now())) {
       setState(() => message = 'This record cannot be edited here.');
       return;
     }
-    hospital.text = location;
+    hospital.text = location as String;
     setState(() {
       editing = doc.reference;
       group = bloodGroup as String;
-      date = DateUtils.dateOnly(recorded.toDate());
+      date = DateUtils.dateOnly((recorded as Timestamp).toDate());
       message = 'Editing your self-reported donation. Use the form above.';
     });
   }
@@ -78,7 +86,7 @@ class _DonationHistoryState extends State<DonationHistory> {
         await FirebaseFirestore.instance.runTransaction((transaction) async {
           if (!authorized) throw StateError('Session changed');
           final existing = await transaction.get(target);
-          if (!existing.exists || existing.data()?['source'] != 'self-reported') {
+          if (!authorized || !existing.exists || existing.data()?['source'] != 'self-reported') {
             throw StateError('Record cannot be edited');
           }
           transaction.update(target, updates);
@@ -106,12 +114,15 @@ class _DonationHistoryState extends State<DonationHistory> {
     try {
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final snapshot = await transaction.get(ref);
-        if (!snapshot.exists || snapshot.data()?['source'] != 'self-reported') {
+        if (!authorized || !snapshot.exists || snapshot.data()?['source'] != 'self-reported') {
           throw StateError('Only self-reported records can be removed here');
         }
         transaction.delete(ref);
       });
-      if (mounted) setState(() => message = 'Donation record deleted.');
+      if (mounted && authorized) {
+        if (editing?.path == ref.path) clearForm();
+        setState(() => message = 'Donation record deleted.');
+      }
     } catch (_) {
       if (mounted) setState(() => message = 'Could not delete this donation record.');
     } finally { if (mounted) setState(() => busy = false); }
