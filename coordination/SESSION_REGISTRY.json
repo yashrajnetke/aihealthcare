@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:01:00Z",
+  "lastUpdated": "2026-12-01T17:02:00Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -26,21 +26,27 @@
       }
     },
     "02": {
-      "status": "IN_PROGRESS",
-      "executionId": "ui-20261201-1700-d82a",
-      "taskId": "UI-002",
-      "branch": "feature/aihc-ui-UI-002-d82a",
-      "ownedFiles": [
-        "lib/health_reminders.dart",
-        "test/health_reminders_test.dart"
-      ],
-      "startingCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
-      "currentCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
-      "lastCheckpoint": "2026-12-01T17:00:00Z",
-      "leaseExpires": "2026-12-01T17:30:00Z",
-      "dependencies": [],
-      "testResults": "NOT_RUN",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "ui-20261201-1700-d82a",
+        "taskId": "UI-002",
+        "branch": "feature/aihc-ui-UI-002-d82a",
+        "ownedFiles": [
+          "lib/health_reminders.dart",
+          "test/health_reminders_test.dart"
+        ],
+        "startingCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
+        "currentCommit": "136c862bfa12412b1b5f5c1e76504f3a0844cf07",
+        "lastCheckpoint": "2026-12-01T17:02:00Z",
+        "leaseExpires": "2026-12-01T17:02:00Z",
+        "dependencies": [],
+        "testResults": "Regression assertions authored; exact two-file diff verified. Flutter not run locally. PR CI run 46698181647 in progress.",
+        "blockers": [
+          "Flutter/Dart absent locally; CI run 46698181647 in progress at inspection.",
+          "Physical Android notification delivery not tested."
+        ]
+      }
     },
     "03": {
       "status": "AVAILABLE",
