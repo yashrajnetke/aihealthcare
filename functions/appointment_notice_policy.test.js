@@ -17,3 +17,8 @@ test('public event projection never exposes other participant identifiers',()=>{
   assert.equal(publicNotice('abc_requested',{...data,role:'admin'}),null);
   assert.equal(publicNotice('abc_requested',{...data,createdAt:null}),null);
 });
+
+test('provider cancellation creates a distinct valid event',()=>{
+  assert.equal(noticeId('abc','providerCanceled'),'abc_providerCanceled');
+  assert.equal(validNoticeId('abc_providerCanceled'),true);
+});
