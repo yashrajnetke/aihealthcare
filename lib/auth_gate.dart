@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'backend.dart';
 
 class AuthGate extends StatefulWidget {
@@ -66,8 +67,11 @@ String authFailureMessage(String code) => switch (code) {
 
 enum _AuthPage { login, register, reset }
 
+Future<bool> _googleLogin() => HealthBackend().loginWithGoogle();
+
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.googleLogin = _googleLogin});
+  final Future<bool> Function() googleLogin;
   @override State<LoginScreen> createState() => _LoginScreenState();
 }
 
@@ -143,6 +147,37 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> submitGoogle() async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() { busy = true; message = ''; success = false; });
+    try {
+      final signedIn = await widget.googleLogin();
+      // Only AuthGate's real Firebase session can open the signed-in dashboard.
+      if (mounted && !signedIn) {
+        setState(() => message = 'Google sign-in canceled. You can try again.');
+      }
+    } on GoogleSignInException catch (error) {
+      if (mounted) setState(() => message =
+        error.code == GoogleSignInExceptionCode.canceled
+          ? 'Google sign-in canceled. You can try again.'
+          : 'Google sign-in unavailable. Check the device account, connection and Android OAuth configuration.');
+    } on FirebaseAuthException catch (error) {
+      if (mounted) setState(() => message = switch (error.code) {
+        'operation-not-allowed' => 'Google sign-in is not enabled in Firebase.',
+        'account-exists-with-different-credential' || 'credential-already-in-use' =>
+          'Use your existing sign-in method. Contact support if you need to link accounts.',
+        'missing-google-id-token' => 'Google did not return an identity token. Check OAuth configuration.',
+        'invalid-credential' => 'Google credentials were rejected by Firebase. Check OAuth configuration.',
+        _ => authFailureMessage(error.code),
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Google sign-in failed. Please try again.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override Widget build(BuildContext context) {
     final reset = page == _AuthPage.reset;
     final register = page == _AuthPage.register;
@@ -207,6 +242,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ] else
               TextButton(onPressed: busy ? null : () => changePage(_AuthPage.login),
                 child: const Text('Return to sign in')),
+            if (!reset) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: busy ? null : submitGoogle,
+                child: const Text('Continue with Google'),
+              ),
+            ],
             if (busy) const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
             if (message.isNotEmpty) Semantics(liveRegion: true,
               child: Text(message, style: TextStyle(color: success
