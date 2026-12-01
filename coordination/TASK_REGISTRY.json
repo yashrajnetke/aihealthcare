@@ -686,6 +686,24 @@
       "lastCheckpoint": "2026-12-01T17:13:00Z",
       "testStatus": "NOT_RUN",
       "blockers": []
+    },
+    {
+      "id": "BD-001",
+      "role": "06",
+      "feature": "Bind private blood request consent to exact draft and reject unsafe message field characters",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "owner": "blood-20261201-1713-4c91",
+      "branch": "feature/aihc-blood-BD-001-4c91",
+      "files": [
+        "lib/blood_requests.dart",
+        "test/blood_requests_test.dart"
+      ],
+      "dependencies": [],
+      "acceptance": "Any draft edits clear consent, validation blocks unsafe line/control characters, normal private sharing unchanged, independent Flutter CI",
+      "startCommit": "e891aebee573e20ab9a6d0cf83e0887af2109b05",
+      "testStatus": "NOT_RUN",
+      "blockers": []
     }
   ]
 }

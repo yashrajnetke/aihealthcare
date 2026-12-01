@@ -12,6 +12,17 @@
       ],
       "branch": "feature/aihc-backend-BE-006-e46c",
       "leaseExpires": "2026-12-01T17:43:00Z"
+    },
+    {
+      "taskId": "BD-001",
+      "executionId": "blood-20261201-1713-4c91",
+      "role": "06",
+      "branch": "feature/aihc-blood-BD-001-4c91",
+      "paths": [
+        "lib/blood_requests.dart",
+        "test/blood_requests_test.dart"
+      ],
+      "leaseExpires": "2026-12-01T17:43:00Z"
     }
   ],
   "coordinationTransactions": [
