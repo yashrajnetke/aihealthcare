@@ -4,8 +4,8 @@ const {validId} = require('./appointment_policy');
 const {noticeId,validNoticeId,publicNotice} = require('./appointment_notice_policy');
 function entries(db,uid) {return db.collection('appointmentInboxV1').doc(uid).collection('events');}
 function actor(req) {
-  const uid = req.auth?.uid;
-  if (!validId(uid) || req.auth.token.email_verified !== true)
+  const uid = req?.auth?.uid;
+  if (!validId(uid) || req?.auth?.token?.email_verified !== true)
     throw new HttpsError('permission-denied','Verified account required.');
   return uid;
 }
