@@ -5,6 +5,7 @@ import 'profile.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
+import 'blood_bank_finder.dart';
 void main()=>runApp(const HealthApp());
 class HealthApp extends StatelessWidget {
  const HealthApp({super.key});
@@ -19,7 +20,7 @@ class _ShellState extends State<Shell>{
  @override Widget build(BuildContext context){
  if(page<0)return Scaffold(body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.favorite,color:Colors.pink,size:100),const Text('AI HEALTH CARE',style:TextStyle(fontSize:30,fontWeight:FontWeight.bold)),const Text('Every drop matters'),FilledButton(onPressed:()=>setState(()=>page=0),child:const Text('Get started'))])));
  final screens=<Widget>[
- Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Donate blood, save lives',style:TextStyle(fontSize:28,fontWeight:FontWeight.bold)),const Text('Blood donation and personal health tools. Confirm availability with your hospital.'),for(final entry in ['Find donors','Emergency request','AI assistant','Profile']) Card(child:ListTile(title:Text(entry),trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>page=['Find donors','Emergency request','AI assistant','Profile'].indexOf(entry)+1)))]),
+ Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Donate blood, save lives',style:TextStyle(fontSize:28,fontWeight:FontWeight.bold)),const Text('Blood donation and personal health tools. Confirm availability with your hospital.'),for(final entry in ['Find donors','Emergency request','AI assistant','Profile']) Card(child:ListTile(title:Text(entry),trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>page=['Find donors','Emergency request','AI assistant','Profile'].indexOf(entry)+1))),Card(child:ListTile(leading:const Icon(Icons.map_outlined),title:const Text('Find blood banks and hospitals'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const BloodBankFinder()))))]),
  const DonorDirectory(),
  const BloodRequests(),
  const Column(children:[Icon(Icons.smart_toy,size:64),Text('AI Health Assistant'),Text('AI service not connected. Consult qualified medical professionals.')]),
