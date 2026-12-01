@@ -9,13 +9,22 @@ import 'donors.dart';
 
 bool validRequestUnits(int? units) => units != null && units >= 1 && units <= 20;
 
+// Keep user-supplied text on a single labelled line when preparing a share.
+bool validBloodRequestField(String value, int max) =>
+    value.trim().isNotEmpty && value.trim().length <= max &&
+    !RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]').hasMatch(value);
+
+typedef BloodRequestDraft = ({String hospital, String city, String? group, String units});
+bool bloodRequestConsentMatches(BloodRequestDraft? accepted, BloodRequestDraft current) =>
+    accepted != null && accepted == current;
+
 String? bloodRequestMessage(Map<String, dynamic> data) {
   final hospital = data['hospital'];
   final city = data['cityKey'];
   final group = data['bloodGroup'];
   final units = data['units'];
-  if (hospital is! String || hospital.trim().isEmpty ||
-      hospital.trim().length > 150 || city is! String || !validDonorCity(city) ||
+  if (hospital is! String || !validBloodRequestField(hospital, 150) ||
+      city is! String || !validBloodRequestField(city, 100) || !validDonorCity(city) ||
       !donorGroups.contains(group) || units is! int || !validRequestUnits(units)) {
     return null;
   }
@@ -40,7 +49,14 @@ class _BloodRequestsState extends State<BloodRequests> {
   final city = TextEditingController();
   final units = TextEditingController(text: '1');
   String? group;
-  bool consent = false, busy = false;
+  bool busy = false;
+  BloodRequestDraft? consentedDraft;
+  BloodRequestDraft get currentDraft =>
+      (hospital: hospital.text, city: city.text, group: group, units: units.text);
+  bool get consent => bloodRequestConsentMatches(consentedDraft, currentDraft);
+  void invalidateConsent() {
+    if (consentedDraft != null) setState(() => consentedDraft = null);
+  }
   String message = '';
   late final String? uid = FirebaseAuth.instance.currentUser?.uid;
   late final requests = FirebaseFirestore.instance.collection('users').doc(uid!).collection('bloodRequestDraftsV1');
@@ -58,7 +74,7 @@ class _BloodRequestsState extends State<BloodRequests> {
       final before = city.text;
       city.text = fillBlankProfileText(before, data['city']);
       setState(() {
-        consent = false;
+        consentedDraft = null;
         message = city.text != before
           ? 'Profile city filled. Confirm that this is the hospital’s city.'
           : 'Existing city preserved. Enter the hospital city manually if needed.';
@@ -85,7 +101,7 @@ class _BloodRequestsState extends State<BloodRequests> {
       if (!mounted || !authorized) return;
       form.currentState?.reset();
       hospital.clear(); city.clear(); units.text = '1';
-      setState(() { group = null; consent = false; message = 'Request details saved privately. No alert was sent.'; });
+      setState(() { group = null; consentedDraft = null; message = 'Request details saved privately. No alert was sent.'; });
     } catch (_) {
       if (mounted) setState(() => message = 'Could not save request details. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
@@ -165,21 +181,27 @@ class _BloodRequestsState extends State<BloodRequests> {
       Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
           decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
-          validator: (v) => v == null || v.trim().isEmpty ? 'Enter the hospital' : null),
+          onChanged: (_) => invalidateConsent(),
+          validator: (v) => validBloodRequestField(v ?? '', 150) ? null : 'Enter a valid hospital name'),
         OutlinedButton.icon(onPressed: busy ? null : useProfileCity,
           icon: const Icon(Icons.person_outline), label: const Text('Use my saved city')),
         LocationField(controller: city, enabled: !busy, maxLength: 100,
           label: 'City',
-          validator: (v) => validDonorCity(v ?? '') ? null : 'Enter the city'),
+          onChanged: (_) => invalidateConsent(),
+          validator: (v) => validBloodRequestField(v ?? '', 100) && validDonorCity(v ?? '')
+            ? null : 'Enter a valid city'),
         DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
           decoration: const InputDecoration(labelText: 'Requested blood group'),
           items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-          onChanged: busy ? null : (v) => setState(() => group = v),
+          onChanged: busy ? null : (v) => setState(() { group = v; consentedDraft = null; }),
           validator: (v) => donorGroups.contains(v) ? null : 'Select the requested blood group'),
         TextFormField(controller: units, enabled: !busy, keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: 'Units requested by hospital'),
+          onChanged: (_) => invalidateConsent(),
           validator: (v) => validRequestUnits(int.tryParse(v?.trim() ?? '')) ? null : 'Enter a whole number from 1 to 20'),
-        CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
+        CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() {
+          consentedDraft = v == true ? currentDraft : null;
+        }),
           title: const Text('Save these details privately in my account. Do not include patient names or medical documents.')),
         FilledButton(onPressed: busy || !consent ? null : save, child: const Text('Save request details')),
       ])),
