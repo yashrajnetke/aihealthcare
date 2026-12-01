@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:03:00Z",
+  "lastUpdated": "2026-12-01T17:01:00Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -43,24 +43,30 @@
       "blockers": []
     },
     "03": {
-      "status": "IN_PROGRESS",
-      "executionId": "be-20261201-1656-4d8e",
-      "taskId": "BE-005",
-      "branch": "feature/aihc-backend-BE-005-7c2a",
-      "ownedFiles": [
-        "functions/prescription_records.js",
-        "functions/prescription_policy.js",
-        "functions/prescription_policy.test.js",
-        "functions/prescription_records.test.js",
-        "functions/PRESCRIPTION_RECORDS.md"
-      ],
-      "startingCommit": "cb4575ee602f99dd503882bab51094315dd3b6a4",
-      "currentCommit": "cb4575ee602f99dd503882bab51094315dd3b6a4",
-      "lastCheckpoint": "2026-12-01T16:59:00Z",
-      "leaseExpires": "2026-12-01T17:29:00Z",
-      "dependencies": [],
-      "testResults": "Validation in progress",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "be-20261201-1656-4d8e",
+        "taskId": "BE-005",
+        "branch": "feature/aihc-backend-BE-005-7c2a",
+        "ownedFiles": [
+          "functions/prescription_records.js",
+          "functions/prescription_policy.js",
+          "functions/prescription_policy.test.js",
+          "functions/prescription_records.test.js",
+          "functions/PRESCRIPTION_RECORDS.md"
+        ],
+        "startingCommit": "cb4575ee602f99dd503882bab51094315dd3b6a4",
+        "currentCommit": "0e887a1ab30eea9aa1af0ee679c706ac42ae1a54",
+        "lastCheckpoint": "2026-12-01T17:01:00Z",
+        "leaseExpires": "2026-12-01T17:01:00Z",
+        "dependencies": [],
+        "testResults": "Node 22.16.0: 9 passed, 0 failed; 4 matching Git blob hashes. Reserved ID regression failed before fix, passed after. Store tests use in-memory fixture, not Firestore emulator. PR CI 46698025586 in progress.",
+        "blockers": [
+          "Isolated Firestore concurrency and rule tests, shared callable exports and Flutter integration pending.",
+          "No authorized production Firebase access; no deployment or real clinician workflow verified."
+        ]
+      }
     },
     "04": {
       "status": "AVAILABLE",
