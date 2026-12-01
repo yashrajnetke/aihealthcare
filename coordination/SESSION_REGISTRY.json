@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:25:00Z",
+  "lastUpdated": "2026-12-01T17:26:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -67,29 +67,21 @@
       }
     },
     "04": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "AIHC-20261201-1739-c82f",
-        "taskId": "AI-006",
-        "branch": "feature/aihc-ai-AI-006-c82f",
-        "ownedFiles": [
-          "functions/request_policy.js",
-          "functions/request_policy.test.js"
-        ],
-        "startingCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
-        "currentCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
-        "lastCheckpoint": "2026-12-01T17:15:00Z",
-        "leaseExpires": "2026-12-01T17:15:00Z",
-        "dependencies": [
-          "AI-005"
-        ],
-        "testResults": "Node v22.16.0: before fix 6 passed/2 failed; after fix 8 passed/0 failed. Both syntax checks passed; Git blobs match tested files. Independent PR CI pending.",
-        "blockers": [
-          "PR #25 CI and integration review pending; no live Firebase/Gemini verification.",
-          "Malformed deployed quota records may require authorized repair; no production writes."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "ai-20261201-1726-7d9c",
+      "taskId": "AI-007",
+      "branch": "feature/aihc-ai-AI-007-7d9c",
+      "ownedFiles": [
+        "functions/index.js",
+        "functions/ai_callable_auth.test.js"
+      ],
+      "startingCommit": "0c039a7533833d98524ae22ced0a2facc8aa0bc2",
+      "currentCommit": "0c039a7533833d98524ae22ced0a2facc8aa0bc2",
+      "lastCheckpoint": "2026-12-01T17:26:00Z",
+      "leaseExpires": "2026-12-01T17:56:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     },
     "05": {
       "status": "AVAILABLE",
