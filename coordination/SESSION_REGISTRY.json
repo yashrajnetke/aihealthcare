@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T16:56:00Z",
+  "lastUpdated": "2026-12-01T16:58:00Z",
   "roles": {
     "01": {
       "status": "IN_PROGRESS",
       "executionId": "lead-20261201-1656-b39f",
-      "taskId": "INT-003",
-      "branch": "feature/aihc-leadership-INT-003-4fa9",
+      "taskId": "INT-002",
+      "branch": "feature/aihc-leadership-INT-002-2ad8",
       "ownedFiles": [
-        ".github/workflows/feature-validation.yml"
+        ".github/workflows/android.yml"
       ],
-      "startingCommit": "b8986a927b5cc67005284f60acc42d6a15ba96b7",
-      "currentCommit": "b8986a927b5cc67005284f60acc42d6a15ba96b7",
-      "lastCheckpoint": "2026-12-01T16:56:00Z",
-      "leaseExpires": "2026-12-01T17:26:00Z",
+      "startingCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
+      "currentCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
+      "lastCheckpoint": "2026-12-01T16:58:00Z",
+      "leaseExpires": "2026-12-01T17:28:00Z",
       "dependencies": [],
-      "testResults": "PR #10 CI run 46685810143 backend and Flutter passed; reviewing integration.",
+      "testResults": "Review existing PR #7, trigger exact PR CI on reconciled branch.",
       "blockers": []
     },
     "02": {
