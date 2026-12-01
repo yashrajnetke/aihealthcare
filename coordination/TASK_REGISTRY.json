@@ -622,8 +622,8 @@
       "role": "05",
       "feature": "Bind visit-history consent to the exact facility and city before saving",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "final-20261201-1709-6f3b",
+      "status": "TESTING",
+      "owner": null,
       "branch": "feature/aihc-testing-QA-006-6f3b",
       "files": [
         "lib/visit_history.dart",
@@ -631,9 +631,17 @@
       ],
       "dependencies": [],
       "acceptance": "Changing visit text invalidates consent; new consent is required before save; regression tests cover exact snapshot and text changes.",
-      "testStatus": "NOT_RUN",
+      "testStatus": "CI 46700315882 in_progress; Flutter not run locally.",
       "startCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
-      "blockers": []
+      "blockers": [
+        "Exact PR Flutter/backend CI must pass before merge.",
+        "Live medical record workflow and deployed rules remain unverified."
+      ],
+      "latestCommit": "45ab62e80ec945faee0a07a35f4417dcc171beae",
+      "pr": 18,
+      "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/18",
+      "completedBy": "final-20261201-1709-6f3b",
+      "lastCheckpoint": "2026-12-01T17:13:00Z"
     },
     {
       "id": "UI-003",

@@ -80,21 +80,27 @@
       }
     },
     "05": {
-      "status": "ACTIVE",
-      "executionId": "final-20261201-1709-6f3b",
-      "taskId": "QA-006",
-      "branch": "feature/aihc-testing-QA-006-6f3b",
-      "ownedFiles": [
-        "lib/visit_history.dart",
-        "test/visit_history_test.dart"
-      ],
-      "startingCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
-      "currentCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
-      "lastCheckpoint": "2026-12-01T17:10:00Z",
-      "leaseExpires": "2026-12-01T17:40:00Z",
-      "dependencies": [],
-      "testResults": "NOT_RUN",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "final-20261201-1709-6f3b",
+        "taskId": "QA-006",
+        "branch": "feature/aihc-testing-QA-006-6f3b",
+        "ownedFiles": [
+          "lib/visit_history.dart",
+          "test/visit_history_test.dart"
+        ],
+        "startingCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
+        "currentCommit": "45ab62e80ec945faee0a07a35f4417dcc171beae",
+        "lastCheckpoint": "2026-12-01T17:13:00Z",
+        "leaseExpires": "2026-12-01T17:13:00Z",
+        "dependencies": [],
+        "testResults": "CI 46700315882 in_progress; Flutter not run locally.",
+        "blockers": [
+          "Exact PR Flutter/backend CI must pass before merge.",
+          "Live medical record workflow and deployed rules remain unverified."
+        ]
+      }
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."

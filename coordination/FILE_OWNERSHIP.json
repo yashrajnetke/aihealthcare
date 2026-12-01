@@ -3,17 +3,6 @@
   "lastUpdated": "2026-12-01T17:13:00Z",
   "active": [
     {
-      "taskId": "QA-006",
-      "executionId": "final-20261201-1709-6f3b",
-      "role": "05",
-      "branch": "feature/aihc-testing-QA-006-6f3b",
-      "paths": [
-        "lib/visit_history.dart",
-        "test/visit_history_test.dart"
-      ],
-      "leaseExpires": "2026-12-01T17:40:00Z"
-    },
-    {
       "executionId": "ui-20261201-1712-e7b2",
       "taskId": "UI-003",
       "paths": [
@@ -110,6 +99,15 @@
         "functions/PRESCRIPTION_RECORDS.md"
       ],
       "reason": "Draft PR #12; preserve until review"
+    },
+    {
+      "taskId": "QA-006",
+      "branch": "feature/aihc-testing-QA-006-6f3b",
+      "paths": [
+        "lib/visit_history.dart",
+        "test/visit_history_test.dart"
+      ],
+      "reason": "Submitted PR #18; preserve pending review and integration"
     }
   ],
   "sharedFiles": [
