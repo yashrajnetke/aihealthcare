@@ -112,7 +112,8 @@ class _AppointmentsState extends State<Appointments> {
       if(!['requested','confirmed','declined','canceled','providerCanceled'].contains(state)) throw StateError('Invalid state');
       if(mounted && authorized) setState(() {
         if(request) slots.removeWhere((s)=>s['id']==row['id']);
-        message=state=='requested'?'Request saved. Await provider confirmation.':state=='providerCanceled'?'Appointment withdrawn by provider.':'Server status: $state';
+        message=state=='requested'?'Request saved. Await provider confirmation.':
+          state=='confirmed'?'Appointment confirmed by the provider.':state=='providerCanceled'?'Appointment withdrawn by provider.':'Server status: $state';
       });
       try {
         final updated=await call('listAppointmentsV1',{'providerView':widget.providerView});

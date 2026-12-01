@@ -113,3 +113,6 @@ Dates are targets, not guarantees. Preserve existing backend and avoid duplicate
 - Added assigned active-provider withdrawal of a confirmed future appointment with transactional withdrawal of its slot, patient-visible cancellation state, explicit confirmation and policy regression test. Withdrawn slots are not automatically reopened. Clinic-approved contact remains required; no notification is sent.
 - AI provider parser rejects mixed unsupported tool/action/media payloads and malformed candidate containers instead of showing partial health advice; added regression coverage.
 - Repository-only changes. No Firebase data, deployed rules, provider records or secrets changed. CI, live deployment and device verification pending; no new verified APK claimed.
+
+## Appointment retry recovery — 2026-12-01
+- Added owner-only active appointment retry recovery to prevent duplicate quota charges and misleading slot-unavailable errors after a lost response; checks slot/request linkage, patient, provider, time and state. UI distinguishes provider-confirmed status. Local Node 22.16.0: 2 new policy tests passed, 0 failed. Local tested blob hashes: ffdc747b9dcf4c3d8b2577b92531e64f5acc1b39 and 88b0c415354adb6825d812a044839f483999e0dc. Full callable transaction/emulator and Flutter CI still require verification; no production deployment or data/rule changes.
