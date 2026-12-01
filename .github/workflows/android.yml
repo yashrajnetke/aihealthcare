@@ -4,6 +4,7 @@ on:
     branches: [feature/initial-flutter-app]
     paths-ignore:
       - 'DEVELOPMENT_STATUS.md'
+      - 'coordination/**'
   workflow_dispatch:
 jobs:
   backend-tests:
