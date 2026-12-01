@@ -78,7 +78,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copy search link'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Find hospitals')).onPressed, isNotNull);
+    final button = find.ancestor(of: find.text('Find hospitals'),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton));
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
     pending.complete(false);
     await tester.pump();
   });
