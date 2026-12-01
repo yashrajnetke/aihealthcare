@@ -242,6 +242,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ] else
               TextButton(onPressed: busy ? null : () => changePage(_AuthPage.login),
                 child: const Text('Return to sign in')),
+            if (busy) const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
+            if (message.isNotEmpty) Semantics(liveRegion: true,
+              child: Text(message, style: TextStyle(color: success
+                ? Theme.of(context).colorScheme.onSurface
+                : Theme.of(context).colorScheme.error))),
             if (!reset) ...[
               const SizedBox(height: 12),
               OutlinedButton(
@@ -249,11 +254,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: const Text('Continue with Google'),
               ),
             ],
-            if (busy) const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
-            if (message.isNotEmpty) Semantics(liveRegion: true,
-              child: Text(message, style: TextStyle(color: success
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.error))),
           ],
         ))),
       ),
