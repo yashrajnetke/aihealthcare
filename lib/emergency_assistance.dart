@@ -53,7 +53,7 @@ class _EmergencyAssistanceState extends State<EmergencyAssistance> {
       FilledButton.icon(onPressed: busy ? null : dial, icon: const Icon(Icons.phone_outlined),
         label: const Text('Open 112 dialer (India)')),
       const Text('Outside India, use the emergency number for your current country.'),
-      if (busy) const LinearProgressIndicator(),
+      if (busy) const Text('Waiting for your confirmation or phone dialer…'),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       const Divider(),
       OutlinedButton.icon(onPressed: busy ? null : () => Navigator.of(context).push(
