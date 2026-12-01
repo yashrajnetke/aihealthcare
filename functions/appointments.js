@@ -2,6 +2,7 @@ const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {FieldValue} = require('firebase-admin/firestore');
 const {validId, cityKey, validSlot, transition} = require('./appointment_policy');
 const {recoverActiveRequest} = require('./appointment_retry');
+const {queueAppointmentNotice,appointmentInboxFunctions} = require('./appointment_inbox');
 
 module.exports = function appointmentFunctions(db) {
   const options = {region:'us-central1', maxInstances:2, concurrency:10, timeoutSeconds:30};
@@ -76,6 +77,7 @@ module.exports = function appointmentFunctions(db) {
       });
       tx.update(slotRef,{state:'requested', requestId:record.id});
       tx.set(quota,{day,count:count+1});
+      queueAppointmentNotice(db,tx,record.id,'requested',patient,s.providerUid);
       return {id:record.id,state:'requested'};
     });
   });
@@ -114,9 +116,10 @@ module.exports = function appointmentFunctions(db) {
       // Do not reopen it for another patient without administrative review.
       tx.update(slotRef,next === 'confirmed' ? {state:next} :
         {state:next === 'providerCanceled' ? 'withdrawn' : 'available', requestId:FieldValue.delete()});
+      queueAppointmentNotice(db,tx,id,next,s.patientUid,s.providerUid);
       return next;
     });
     return {state};
   });
-  return {listAppointmentSlotsV1,requestAppointmentV1,listAppointmentsV1,updateAppointmentV1};
+  return {listAppointmentSlotsV1,requestAppointmentV1,listAppointmentsV1,updateAppointmentV1,...appointmentInboxFunctions(db,options)};
 };
