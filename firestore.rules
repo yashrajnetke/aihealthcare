@@ -42,7 +42,19 @@ service cloud.firestore {
     allow delete: if owner(uid) && resource.data.source == 'self-reported';
    }
    match /donations/{id} {
-    allow read, create, update, delete: if owner(uid);
+    // Patients may record personal history, but cannot manufacture or modify
+    // clinician/server provenance. Legacy records remain owner-readable.
+    allow read: if owner(uid);
+    allow create: if owner(uid)
+      && request.resource.data.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid)
+      && resource.data.source == 'self-reported'
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hospital','bloodGroup','donationDate']);
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
    }
   }
   // Review and merge with existing deployed rules before deployment.
