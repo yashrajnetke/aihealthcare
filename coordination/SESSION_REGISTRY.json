@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:45:00Z",
+  "lastUpdated": "2026-12-01T15:46:00Z",
   "roles": {
     "01": {
       "status": "CLAIMED",
@@ -50,7 +50,18 @@
       "blockers": []
     },
     "05": {
-      "status": "AVAILABLE"
+      "status": "CLAIMED",
+      "executionId": "qa-20261201-1546-b791",
+      "taskId": "QA-002",
+      "branch": "feature/aihc-testing-QA-002-b791",
+      "ownedFiles": [],
+      "startingCommit": "2dc503dec75e19cd4cf7ffc91dc8e9fd19ac77d3",
+      "currentCommit": "2dc503dec75e19cd4cf7ffc91dc8e9fd19ac77d3",
+      "lastCheckpoint": "2026-12-01T15:46:00Z",
+      "leaseExpires": "2026-12-01T16:16:00Z",
+      "dependencies": [],
+      "testResults": "Not run",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
