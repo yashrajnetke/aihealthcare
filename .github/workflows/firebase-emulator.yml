@@ -8,6 +8,14 @@ on:
       - 'firebase.json'
       - 'functions/**'
       - '.github/workflows/firebase-emulator.yml'
+  pull_request:
+    branches: [feature/initial-flutter-app]
+    paths:
+      - 'emulator-tests/**'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'functions/**'
+      - '.github/workflows/firebase-emulator.yml'
   workflow_dispatch:
 permissions:
   contents: read
