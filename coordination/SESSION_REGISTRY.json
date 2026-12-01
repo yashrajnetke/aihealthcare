@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:59:07Z",
+  "lastUpdated": "2026-12-01T15:56:00Z",
   "roles": {
     "01": {
       "status": "CLAIMED",
@@ -36,11 +36,24 @@
       }
     },
     "03": {
-      "status": "AVAILABLE",
-      "lastExecution": "be-20261201-154630-91d2",
-      "lastTask": "BE-004",
-      "lastCheckpoint": "2026-12-01T15:47:30Z",
-      "lastOutcome": "BLOCKED: production Firebase access unavailable; audit evidence persisted"
+      "status": "CLAIMED",
+      "executionId": "be-20261201-1556-7c2a",
+      "taskId": "BE-005",
+      "branch": "feature/aihc-backend-BE-005-7c2a",
+      "ownedFiles": [
+        "functions/prescription_records.js",
+        "functions/prescription_policy.js",
+        "functions/prescription_policy.test.js",
+        "functions/prescription_records.test.js",
+        "functions/PRESCRIPTION_RECORDS.md"
+      ],
+      "startingCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
+      "currentCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
+      "lastCheckpoint": "2026-12-01T15:56:00Z",
+      "leaseExpires": "2026-12-01T16:26:00Z",
+      "dependencies": [],
+      "testResults": "Pending",
+      "blockers": []
     },
     "04": {
       "status": "CLAIMED",
