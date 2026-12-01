@@ -22,7 +22,7 @@ function publicNotice(id, data) {
   } catch {
     return null;
   }
-  if (!Number.isSafeInteger(createdMs) || createdMs <= 0) return null;
+  if (!Number.isSafeInteger(createdMs) || createdMs <= 0 || createdMs > 253402300799999) return null;
   return {id, appointmentId:data.appointmentId, state:data.state,
     role:data.role, read:data.read, createdMs};
 }
