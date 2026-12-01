@@ -19,24 +19,74 @@ class _DonationHistoryState extends State<DonationHistory> {
   late final stream = records.snapshots();
   DateTime date = DateUtils.dateOnly(DateTime.now());
   String? group;
+  DocumentReference<Map<String,dynamic>>? editing;
   bool busy = false;
   String message = '';
   @override void dispose() { hospital.dispose(); super.dispose(); }
+  bool get authorized => uid != null && FirebaseAuth.instance.currentUser?.uid == uid;
+
+  void clearForm() {
+    form.currentState?.reset();
+    hospital.clear();
+    setState(() {
+      group = null;
+      date = DateUtils.dateOnly(DateTime.now());
+      editing = null;
+    });
+  }
+
+  void editRecord(QueryDocumentSnapshot<Map<String,dynamic>> doc) {
+    if (busy || !authorized) return;
+    final data = doc.data();
+    final location = data['hospital'];
+    final bloodGroup = data['bloodGroup'];
+    final recorded = data['donationDate'];
+    if (data['source'] != 'self-reported' || location is! String ||
+        location.trim().isEmpty || location.trim().length > 150 ||
+        !groups.contains(bloodGroup) || recorded is! Timestamp ||
+        !validDonationDate(recorded.toDate(), DateTime.now())) {
+      setState(() => message = 'This record cannot be edited here.');
+      return;
+    }
+    hospital.text = location;
+    setState(() {
+      editing = doc.reference;
+      group = bloodGroup as String;
+      date = DateUtils.dateOnly(recorded.toDate());
+      message = 'Editing your self-reported donation. Use the form above.';
+    });
+  }
+
   Future<void> save() async {
     if (busy || !form.currentState!.validate() || !validDonationDate(date, DateTime.now())) return;
     if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
     setState(() { busy = true; message = ''; });
     try {
-      await records.add({
+      final updates = <String, dynamic>{
         'hospital': hospital.text.trim(),
         'bloodGroup': group,
         'donationDate': Timestamp.fromDate(date),
-        'source': 'self-reported',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      if (!mounted) return;
-      hospital.clear();
-      setState(() => message = 'Donation recorded.');
+      };
+      final target = editing;
+      if (target == null) {
+        await records.add({
+          ...updates,
+          'source': 'self-reported',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        await FirebaseFirestore.instance.runTransaction((transaction) async {
+          if (!authorized) throw StateError('Session changed');
+          final existing = await transaction.get(target);
+          if (!existing.exists || existing.data()?['source'] != 'self-reported') {
+            throw StateError('Record cannot be edited');
+          }
+          transaction.update(target, updates);
+        });
+      }
+      if (!mounted || !authorized) return;
+      clearForm();
+      setState(() => message = target == null ? 'Donation recorded.' : 'Donation updated.');
     } catch (_) {
       if (mounted) setState(() => message = 'Unable to save donation. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
@@ -76,18 +126,19 @@ class _DonationHistoryState extends State<DonationHistory> {
         Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
             decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
-            validator: (v) => v == null || v.trim().isEmpty ? 'Enter donation location' : null),
-          DropdownButtonFormField<String>(initialValue: group,
+            validator: (v) => v == null || v.trim().isEmpty || v.trim().length > 150 ? 'Enter a donation location of 1–150 characters' : null),
+          DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
             decoration: const InputDecoration(labelText: 'Blood group'),
             items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
             onChanged: busy ? null : (v) => setState(() => group = v),
-            validator: (v) => v == null ? 'Select blood group' : null),
+            validator: (v) => !groups.contains(v) ? 'Select blood group' : null),
           OutlinedButton(onPressed: busy ? null : () async {
             final picked = await showDatePicker(context: context, useRootNavigator: false, initialDate: date,
               firstDate: DateTime(1900), lastDate: DateTime.now());
             if (picked != null && mounted) setState(() => date = picked);
           }, child: Text(MaterialLocalizations.of(context).formatMediumDate(date))),
-          FilledButton(onPressed: busy ? null : save, child: const Text('Add donation')),
+          FilledButton(onPressed: busy ? null : save, child: Text(editing == null ? 'Add donation' : 'Save changes')),
+          if (editing != null) TextButton(onPressed: busy ? null : () { clearForm(); setState(() => message = ''); }, child: const Text('Cancel editing')),
           if (busy) const LinearProgressIndicator(),
           if (message.isNotEmpty) Text(message),
         ])),
@@ -111,6 +162,8 @@ class _DonationHistoryState extends State<DonationHistory> {
                 : 'Date unavailable'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(doc.data()['bloodGroup'] is String ? doc.data()['bloodGroup'] as String : ''),
+                if (doc.data()['source'] == 'self-reported')
+                  IconButton(tooltip: 'Edit self-reported donation', onPressed: busy ? null : () => editRecord(doc), icon: const Icon(Icons.edit_outlined)),
                 if (doc.data()['source'] == 'self-reported')
                   IconButton(tooltip: 'Delete self-reported donation', onPressed: busy ? null : () => removeOwnRecord(doc.reference), icon: const Icon(Icons.delete_outline)),
               ]),
