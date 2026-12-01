@@ -4,13 +4,31 @@ service cloud.firestore {
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   match /users/{uid} {
    allow read, create, update, delete: if owner(uid);
+   match /bloodRequestDraftsV1/{id} {
+    allow read, delete: if owner(uid);
+    allow create: if owner(uid)
+      && request.resource.data.keys().hasAll(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.hospital is string
+      && request.resource.data.hospital.size() > 0
+      && request.resource.data.hospital.size() <= 150
+      && request.resource.data.cityKey is string
+      && request.resource.data.cityKey.size() > 0
+      && request.resource.data.cityKey.size() <= 100
+      && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+      && request.resource.data.units is int
+      && request.resource.data.units >= 1
+      && request.resource.data.units <= 20
+      && request.resource.data.state == 'notSent'
+      && request.resource.data.createdAt == request.time;
+   }
    match /donations/{id} {
     allow read, create, update, delete: if owner(uid);
    }
   }
   // Review and merge with existing deployed rules before deployment.
   match /donorAvailabilityV1/{uid} {
-   allow get: if request.auth != null;
+   allow get: if owner(uid);
    allow list: if request.auth != null && request.query.limit <= 50;
    allow create, update: if owner(uid)
      && request.resource.data.keys().hasAll(['cityKey','bloodGroup','updatedAt'])
