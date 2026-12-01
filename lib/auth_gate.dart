@@ -228,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               // Keep the visible heading separate from the editable semantics node.
               // Android UIAutomator does not reliably expose Flutter text field hints.
-              const Semantics(container: true, child: Text('Confirm password')),
+              Semantics(container: true, child: const Text('Confirm password')),
               const SizedBox(height: 6),
               TextField(key: const ValueKey('registration-confirmation'), controller: confirmation,
                 enabled: !busy, obscureText: !showPassword,
