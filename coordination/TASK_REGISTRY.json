@@ -457,8 +457,8 @@
       "role": "05",
       "feature": "Fail closed on malformed appointment inbox timestamps",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "qa-20261201-1656-9e71",
+      "status": "READY_FOR_REVIEW",
+      "owner": null,
       "branch": "feature/aihc-testing-QA-004-9e71",
       "files": [
         "functions/appointment_notice_policy.js",
@@ -466,10 +466,16 @@
       ],
       "dependencies": [],
       "acceptance": "Malformed or throwing timestamp values are rejected without breaking the whole inbox; valid events unchanged; Node regression tests",
-      "testStatus": "NOT_RUN",
+      "testStatus": "Node 22.16.0: before fix 3 passed, 1 failed; after fix 4 passed, 0 failed. Syntax check passed. All three source/dependency Git blob hashes verified.",
       "startCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
-      "lastCheckpoint": "2026-12-01T16:56:00Z",
-      "blockers": []
+      "lastCheckpoint": "2026-12-01T17:00:00Z",
+      "blockers": [
+        "Independent PR CI and integration review pending; no live Firebase/device verification."
+      ],
+      "latestCommit": "978c34c07bb61efb75afd090f7073d5ad038c59c",
+      "pr": 14,
+      "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/14",
+      "completedBy": "qa-20261201-1656-9e71"
     },
     {
       "id": "AI-005",

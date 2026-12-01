@@ -3,16 +3,6 @@
   "lastUpdated": "2026-12-01T17:00:00Z",
   "active": [
     {
-      "taskId": "QA-004",
-      "executionId": "qa-20261201-1656-9e71",
-      "branch": "feature/aihc-testing-QA-004-9e71",
-      "paths": [
-        "functions/appointment_notice_policy.js",
-        "functions/appointment_notice_policy.test.js"
-      ],
-      "leaseExpires": "2026-12-01T17:26:00Z"
-    },
-    {
       "taskId": "BE-005",
       "executionId": "be-20261201-1656-4d8e",
       "branch": "feature/aihc-backend-BE-005-7c2a",
@@ -119,6 +109,15 @@
         "functions/PRESCRIPTION_RECORDS.md"
       ],
       "reason": "Draft PR #12; preserve until review"
+    },
+    {
+      "taskId": "QA-004",
+      "branch": "feature/aihc-testing-QA-004-9e71",
+      "paths": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "reason": "Submitted PR #14 pending CI and integration review"
     }
   ],
   "sharedFiles": [
