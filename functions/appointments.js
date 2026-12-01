@@ -1,6 +1,6 @@
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {FieldValue} = require('firebase-admin/firestore');
-const {validId, cityKey, validSlot, transition} = require('./appointment_policy');
+const {validId, cityKey, validSlot, transition, matchesReservedSlot} = require('./appointment_policy');
 
 module.exports = function appointmentFunctions(db) {
   const options = {region:'us-central1', maxInstances:2, concurrency:10, timeoutSeconds:30};
@@ -100,8 +100,7 @@ module.exports = function appointmentFunctions(db) {
       }
       const slotRef = slots.doc(s.slotId);
       const slot = await tx.get(slotRef);
-      if (!slot.exists || slot.data().requestId !== id || slot.data().providerUid !== s.providerUid ||
-          slot.data().state !== s.state) throw new HttpsError('failed-precondition','Slot changed.');
+      if (!slot.exists || !matchesReservedSlot(slot.data(),s,id)) throw new HttpsError('failed-precondition','Slot changed.');
       tx.update(ref,{state:next,updatedAt:FieldValue.serverTimestamp()});
       // A provider withdrawal means the clinic is no longer offering this slot.
       // Do not reopen it for another patient without administrative review.

@@ -25,4 +25,15 @@ function transition(record, actor, action, now) {
   }
   return null;
 }
-module.exports = {validId, cityKey, validSlot, transition};
+// Never mutate a slot that no longer represents the appointment accepted by the patient.
+function matchesReservedSlot(slot, record, requestId) {
+  return !!slot && !!record && validId(requestId) &&
+    ['requested', 'confirmed'].includes(record.state) &&
+    validId(record.providerUid) && Number.isSafeInteger(record.startMs) &&
+    slot.requestId === requestId && slot.state === record.state &&
+    slot.providerUid === record.providerUid && slot.startMs === record.startMs &&
+    validText(record.cityKey, 100) && slot.cityKey === record.cityKey &&
+    validText(record.facility, 150) && slot.facility === record.facility &&
+    validText(record.providerName, 100) && slot.providerName === record.providerName;
+}
+module.exports = {validId, cityKey, validSlot, transition, matchesReservedSlot};

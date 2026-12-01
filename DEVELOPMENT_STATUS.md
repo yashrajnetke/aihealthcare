@@ -115,3 +115,6 @@ Dates are targets, not guarantees. Preserve existing backend and avoid duplicate
 - Repository-only changes. No Firebase data, deployed rules, provider records or secrets changed. CI, live deployment and device verification pending; no new verified APK claimed.
 
 - Verification for e357fa28649f5435366bc5d38a305f27a162040e: Node.js 22.16.0 ran appointment_policy.test.js and provider_answer.test.js locally, 7 passed, 0 failed. All four tested source/test blob hashes matched GitHub. This does not verify callable transactions, Flutter UI, deployed AI, or APK compilation. Next: inspect Android CI and verify callable deployment with authorized emulator/provider configuration.
+
+## Appointment consistency hardening — 2026-12-01
+- Hardened appointment transaction against changes to reserved slot time, facility, city, provider name or identity, request ID and state. Fail closed rather than silently confirming altered appointment details; administrators must reconcile inconsistent reserved slots. Preserved concurrent provider-withdrawal and AI response safety changes. Local Node 22 appointment policy suite: 4 passed, 0 failed; tested policy and test blob hashes verified. CI and Firestore emulator verification pending. No live Firebase changes. Keep stabilization gate and verify Android smoke before release.

@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validId,cityKey,validSlot,transition}=require('./appointment_policy');
+const {validId,cityKey,validSlot,transition,matchesReservedSlot}=require('./appointment_policy');
 test('valid slot requires server-owned provider and future bounded timestamp',()=>{
  const now=100000;
  const slot={providerUid:'doctor1',providerName:'Example',facility:'Clinic',cityKey:'pune',startMs:now+1000,state:'available'};
@@ -27,4 +27,18 @@ test('only assigned provider may withdraw a future confirmed appointment',()=>{
  for(const actor of ['patient1','stranger']) assert.equal(transition(r,actor,'withdraw',1000),null);
  assert.equal(transition(r,'doctor1','withdraw',2000),null);
  for(const state of ['requested','declined','canceled','providerCanceled']) assert.equal(transition({...r,state},'doctor1','withdraw',1000),null);
+});
+test('reserved slot must match the complete accepted appointment identity',()=>{
+ const record={providerUid:'doctor1',providerName:'Doctor',facility:'Clinic',cityKey:'pune',startMs:2000,state:'requested'};
+ const slot={...record,requestId:'request1'};
+ assert.equal(matchesReservedSlot(slot,record,'request1'),true);
+ for(const change of [{requestId:'request2'},{providerUid:'doctor2'},{providerName:'Other doctor'},{facility:'Other clinic'},{cityKey:'mumbai'},{startMs:3000},{state:'available'}]) {
+  assert.equal(matchesReservedSlot({...slot,...change},record,'request1'),false);
+ }
+ const confirmed={...record,state:'confirmed'};
+ assert.equal(matchesReservedSlot({...slot,state:'confirmed'},confirmed,'request1'),true);
+ assert.equal(matchesReservedSlot(null,record,'request1'),false);
+ assert.equal(matchesReservedSlot(slot,null,'request1'),false);
+ assert.equal(matchesReservedSlot({...slot,facility:undefined},{...record,facility:undefined},'request1'),false);
+ assert.equal(matchesReservedSlot(slot,record,'../x'),false);
 });
