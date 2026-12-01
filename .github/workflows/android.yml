@@ -36,6 +36,11 @@ jobs:
           sed -i 's/applicationId = "com.diems.aihealthcare"/applicationId = "com.diems.aih"/' android/app/build.gradle.kts
           grep -q 'applicationId = "com.diems.aih"' android/app/build.gradle.kts
           sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+      - name: Configure Health Connect Android permissions and privacy activity
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
+          grep -q 'minSdk = 26' android/app/build.gradle.kts
+          python3 tool/configure_health_connect.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
