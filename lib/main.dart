@@ -13,6 +13,7 @@ import 'health_tracker.dart';
 import 'doctor_finder.dart';
 import 'health_reminders.dart';
 import 'emergency_assistance.dart';
+import 'visit_history.dart';
 
 void main() => runApp(const HealthApp());
 
@@ -100,6 +101,7 @@ class _ShellState extends State<Shell> {
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
+      action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
       action(Icons.emergency_outlined, 'Emergency assistance', 'Open emergency dialer or find hospitals', () => open(const EmergencyAssistance())),
       const SizedBox(height: 12),
       const Text('For urgent blood needs, contact your treating hospital directly. This app does not reserve blood or provide emergency dispatch.'),

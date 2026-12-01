@@ -22,6 +22,25 @@ service cloud.firestore {
       && request.resource.data.state == 'notSent'
       && request.resource.data.createdAt == request.time;
    }
+   // Draft extension; merge with the existing deployed rules before deployment.
+   match /visitHistoryV1/{id} {
+    function validVisit() {
+     let d = request.resource.data;
+     return d.keys().hasAll(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.keys().hasOnly(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.facility is string && d.facility.size() > 0 && d.facility.size() <= 150
+       && d.city is string && d.city.size() > 0 && d.city.size() <= 100
+       && d.visitType in ['Consultation','Follow-up','Check-up','Other']
+       && d.visitedOn is timestamp && d.visitedOn <= request.time
+       && d.visitedOn >= timestamp.date(1900,1,1)
+       && d.source == 'self-reported' && d.updatedAt == request.time;
+    }
+    allow read: if owner(uid);
+    allow create: if owner(uid) && validVisit() && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid) && resource.data.source == 'self-reported'
+      && validVisit() && request.resource.data.createdAt == resource.data.createdAt;
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
+   }
    match /donations/{id} {
     allow read, create, update, delete: if owner(uid);
    }

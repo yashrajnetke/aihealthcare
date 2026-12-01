@@ -1,0 +1,186 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'location_field.dart';
+
+bool validVisitDate(DateTime date, DateTime now) =>
+    !DateUtils.dateOnly(date).isAfter(DateUtils.dateOnly(now)) &&
+    !date.isBefore(DateTime(1900));
+
+bool validVisitText(String value, int max) =>
+    value.trim().isNotEmpty && value.trim().length <= max;
+
+const visitTypes = ['Consultation', 'Follow-up', 'Check-up', 'Other'];
+
+class VisitHistory extends StatefulWidget {
+  const VisitHistory({super.key});
+  @override State<VisitHistory> createState() => _VisitHistoryState();
+}
+
+class _VisitHistoryState extends State<VisitHistory> {
+  final hospital = TextEditingController();
+  final city = TextEditingController();
+  final form = GlobalKey<FormState>();
+  final dateToday = DateUtils.dateOnly(DateTime.now());
+  late DateTime date = dateToday;
+  String type = visitTypes.first;
+  bool consent = false, busy = false;
+  String message = '';
+  DocumentReference<Map<String,dynamic>>? editing;
+  late final String? uid = FirebaseAuth.instance.currentUser?.uid;
+  bool get authorized => uid != null && FirebaseAuth.instance.currentUser?.uid == uid;
+  late final records = FirebaseFirestore.instance.collection('users').doc(uid!).collection('visitHistoryV1');
+  late final stream = records.orderBy('visitedOn', descending: true).limit(100)
+    .snapshots(includeMetadataChanges: true);
+
+  @override void dispose() { hospital.dispose(); city.dispose(); super.dispose(); }
+
+  void resetFields() {
+    hospital.clear(); city.clear();
+    date = DateUtils.dateOnly(DateTime.now());
+    type = visitTypes.first; consent = false; editing = null;
+  }
+
+  Future<void> save() async {
+    if (busy || !authorized || !consent || !form.currentState!.validate() ||
+        !validVisitDate(date, DateTime.now()) || !visitTypes.contains(type)) return;
+    final target = editing;
+    final details = <String,dynamic>{
+      'facility': hospital.text.trim(),
+      'city': city.text.trim(),
+      'visitType': type,
+      'visitedOn': Timestamp.fromDate(date),
+      'source': 'self-reported',
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    setState(() { busy = true; message = ''; });
+    try {
+      if (target == null) {
+        await records.add({...details, 'createdAt': FieldValue.serverTimestamp()});
+      } else {
+        await FirebaseFirestore.instance.runTransaction((tx) async {
+          if (!authorized) throw StateError('Session changed');
+          final old = await tx.get(target);
+          if (!authorized || !old.exists || old.data()?['source'] != 'self-reported') {
+            throw StateError('Cannot edit this record');
+          }
+          tx.update(target, details);
+        });
+      }
+      if (!mounted || !authorized) return;
+      setState(() { resetFields(); message = target == null ? 'Visit saved.' : 'Visit updated.'; });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Visit could not be saved. Check connection and access permissions.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void edit(QueryDocumentSnapshot<Map<String,dynamic>> record) {
+    if (!authorized || busy) return;
+    final data = record.data();
+    final name = data['facility'], place = data['city'], visit = data['visitedOn'], kind = data['visitType'];
+    if (data['source'] != 'self-reported' || name is! String || place is! String ||
+        visit is! Timestamp || !visitTypes.contains(kind) ||
+        !validVisitText(name,150) || !validVisitText(place,100) ||
+        !validVisitDate(visit.toDate(), DateTime.now())) return;
+    setState(() {
+      hospital.text = name; city.text = place;
+      date = DateUtils.dateOnly(visit.toDate()); type = kind as String;
+      consent = false; editing = record.reference; message = 'Review and save your changes.';
+    });
+  }
+
+  Future<void> remove(DocumentReference<Map<String,dynamic>> ref) async {
+    if (!authorized || busy) return;
+    final agreed = await showDialog<bool>(context: context, useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete personal visit record?'),
+        content: const Text('This only removes your self-reported record. It does not change any hospital record.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context,false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context,true), child: const Text('Delete')),
+        ],
+      ));
+    if (!mounted || agreed != true || busy || !authorized) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await FirebaseFirestore.instance.runTransaction((tx) async {
+        if (!authorized) throw StateError('Session changed');
+        final old = await tx.get(ref);
+        if (!authorized || !old.exists || old.data()?['source'] != 'self-reported') {
+          throw StateError('Cannot remove this record');
+        }
+        tx.delete(ref);
+      });
+      if (mounted && authorized) setState(() {
+        if (editing?.path == ref.path) resetFields();
+        message = 'Visit deleted.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Visit could not be deleted.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override Widget build(BuildContext context) {
+    if (!authorized) return const Scaffold(body: Center(child: Text('Sign in required.')));
+    final enabled = !busy;
+    return Scaffold(appBar: AppBar(title: const Text('Hospital visit history')),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+        const Text('Keep your own private record of past visits. These are self-reported, not verified medical records or appointment bookings. Do not include diagnoses, prescriptions or patient identifiers.'),
+        Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextFormField(controller: hospital, enabled: enabled, maxLength: 150,
+            decoration: const InputDecoration(labelText: 'Hospital or clinic'),
+            validator: (v) => validVisitText(v ?? '',150) ? null : 'Enter a facility name'),
+          LocationField(controller: city, enabled: enabled, label: 'City',
+            validator: (v) => validVisitText(v ?? '',100) ? null : 'Enter the facility city'),
+          DropdownButtonFormField<String>(key: ValueKey(type), initialValue: type,
+            decoration: const InputDecoration(labelText: 'Visit type'),
+            items: visitTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: enabled ? (v) { if (v != null) setState(() { type = v; consent = false; }); } : null),
+          OutlinedButton(onPressed: enabled ? () async {
+            final picked = await showDatePicker(context: context, useRootNavigator: false,
+              initialDate: date, firstDate: DateTime(1900), lastDate: DateTime.now());
+            if (picked != null && mounted) setState(() { date = picked; consent = false; });
+          } : null, child: Text('Visit date: ${MaterialLocalizations.of(context).formatMediumDate(date)}')),
+          CheckboxListTile(value: consent, onChanged: enabled ? (v) => setState(() => consent = v ?? false) : null,
+            title: const Text('Save this self-reported visit privately in my account.')),
+          FilledButton(onPressed: enabled && consent ? save : null,
+            child: Text(editing == null ? 'Save visit' : 'Save visit changes')),
+          if (editing != null) TextButton(onPressed: enabled ? () => setState(resetFields) : null,
+            child: const Text('Cancel editing')),
+        ])),
+        if (busy) const LinearProgressIndicator(),
+        if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),
+        const Divider(),
+        const Text('Past visits', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
+          if (snapshot.hasError) return const Text('Visit history unavailable. The server may not yet permit this feature.');
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final data = snapshot.data!;
+          if (data.metadata.isFromCache || data.metadata.hasPendingWrites) {
+            return const Text('Waiting for server confirmation. Check your connection.');
+          }
+          if (data.docs.isEmpty) return const Text('No saved visits.');
+          return Column(children: [
+            for (final record in data.docs)
+              ListTile(
+                title: Text(record.data()['facility'] is String ? record.data()['facility'] as String : 'Visit'),
+                subtitle: Text(record.data()['visitedOn'] is Timestamp
+                  ? MaterialLocalizations.of(context).formatMediumDate((record.data()['visitedOn'] as Timestamp).toDate())
+                  : 'Date unavailable'),
+                trailing: record.data()['source'] != 'self-reported' ? null : Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(onPressed: enabled ? () => edit(record) : null,
+                    tooltip: 'Edit visit', icon: const Icon(Icons.edit_outlined)),
+                  IconButton(onPressed: enabled ? () => remove(record.reference) : null,
+                    tooltip: 'Delete visit', icon: const Icon(Icons.delete_outline)),
+                ]),
+              ),
+          ]);
+        }),
+        const Text('Showing up to 100 recent server-confirmed records.'),
+      ])));
+  }
+}
