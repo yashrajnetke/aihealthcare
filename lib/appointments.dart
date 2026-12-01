@@ -1,0 +1,162 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'location_field.dart';
+
+class Appointments extends StatefulWidget {
+  const Appointments({super.key, this.providerView = false});
+  final bool providerView;
+  @override State<Appointments> createState() => _AppointmentsState();
+}
+class _AppointmentsState extends State<Appointments> {
+  final city = TextEditingController();
+  late final String? owner = FirebaseAuth.instance.currentUser?.uid;
+  bool get authorized => owner != null && FirebaseAuth.instance.currentUser?.uid == owner;
+  bool busy = false;
+  String message = '';
+  List<Map<String,dynamic>> slots = [], appointments = [];
+
+  @override void initState() { super.initState(); refresh(); }
+  @override void dispose() { city.dispose(); super.dispose(); }
+
+  Future<Map<String,dynamic>> call(String name, Map<String,dynamic> args) async {
+    if (!authorized) throw StateError('Session changed');
+    final response = await FirebaseFunctions.instanceFor(region:'us-central1')
+      .httpsCallable(name,options: HttpsCallableOptions(timeout:const Duration(seconds:35))).call<dynamic>(args);
+    if (!authorized || response.data is! Map) throw StateError('Invalid response');
+    return Map<String,dynamic>.from(response.data as Map);
+  }
+  List<Map<String,dynamic>> rows(Object? value) {
+    if (value is! List) throw StateError('Invalid list');
+    return value.map((v) {
+      if (v is! Map) throw StateError('Invalid row');
+      final row = Map<String,dynamic>.from(v);
+      if (row['id'] is! String || row['providerName'] is! String ||
+          row['facility'] is! String || row['city'] is! String || row['startMs'] is! num) {
+        throw StateError('Invalid record');
+      }
+      return row;
+    }).toList();
+  }
+  String failure(Object error) {
+    if (error is FirebaseFunctionsException) {
+      return switch (error.code) {
+        'permission-denied' || 'unauthenticated' => widget.providerView
+          ? 'This account is not authorized as a provider.' : 'Sign in and verify your email.',
+        'failed-precondition' => 'This slot or action is no longer available. Refresh.',
+        'resource-exhausted' => 'Daily request limit reached. Try later.',
+        _ => 'Appointment service unavailable. Contact the clinic directly.',
+      };
+    }
+    return 'Appointment service unavailable. Contact the clinic directly.';
+  }
+  Future<void> refresh() async {
+    if (busy || !authorized) return;
+    setState(() { busy=true; message=''; appointments=[]; });
+    try {
+      final data=await call('listAppointmentsV1',{'providerView':widget.providerView});
+      if (mounted && authorized) setState(() {
+        appointments=rows(data['appointments']);
+        if (appointments.isEmpty) message='No appointments returned.';
+      });
+    } catch(error) {
+      if(mounted) setState(()=>message=failure(error));
+    } finally {
+      if(mounted) setState(()=>busy=false);
+    }
+  }
+  Future<void> search() async {
+    final area=city.text.trim();
+    if(busy || !authorized || area.isEmpty || area.length>100) {
+      if(!busy) setState(()=>message='Enter a city.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {busy=true; slots=[]; message='';});
+    try {
+      final data=await call('listAppointmentSlotsV1',{'city':area});
+      if(mounted && authorized) setState(() {
+        slots=rows(data['slots']);
+        if(slots.isEmpty) message='No configured available slots returned. Contact a clinic directly.';
+      });
+    } catch(error) {
+      if(mounted) setState(()=>message=failure(error));
+    } finally {
+      if(mounted) setState(()=>busy=false);
+    }
+  }
+  String date(Map<String,dynamic> row) {
+    final at=DateTime.fromMillisecondsSinceEpoch((row['startMs'] as num).toInt()).toLocal();
+    return '${MaterialLocalizations.of(context).formatMediumDate(at)} · ${TimeOfDay.fromDateTime(at).format(context)}';
+  }
+  Future<void> act(Map<String,dynamic> row,String action) async {
+    if(busy || !authorized) return;
+    final request=action=='request';
+    final agreed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(context)=>AlertDialog(
+      title:Text(request?'Request appointment?':'Confirm $action?'),
+      content:Text(request
+        ? 'Request this slot at ${row['facility']}? Your account identifier and slot selection will be stored for authorized provider review. A request is not a confirmed appointment.'
+        : 'Apply this change to the selected appointment?'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Back')),
+        FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Continue')),
+      ]));
+    if(!mounted || agreed!=true || busy || !authorized) return;
+    setState((){busy=true;message='';});
+    try {
+      final data=await call(request?'requestAppointmentV1':'updateAppointmentV1',
+        request?{'slotId':row['id'],'consent':true}:{'id':row['id'],'action':action});
+      final state=data['state'];
+      if(!['requested','confirmed','declined','canceled'].contains(state)) throw StateError('Invalid state');
+      if(mounted && authorized) setState(() {
+        if(request) slots.removeWhere((s)=>s['id']==row['id']);
+        message=state=='requested'?'Request saved. Await provider confirmation.':'Server status: $state';
+      });
+      try {
+        final updated=await call('listAppointmentsV1',{'providerView':widget.providerView});
+        if(mounted && authorized) setState(()=>appointments=rows(updated['appointments']));
+      } catch(_) {
+        if(mounted) setState(() {appointments=[];message+=' — Refresh to view the latest list.';});
+      }
+    } catch(error) {
+      if(mounted) setState(()=>message=failure(error));
+    } finally {
+      if(mounted) setState(()=>busy=false);
+    }
+  }
+  Widget tile(Map<String,dynamic> row,{required bool available}) {
+    final state=row['state'];
+    final future=(row['startMs'] as num)>DateTime.now().millisecondsSinceEpoch;
+    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+      crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text(row['providerName'] as String,style:Theme.of(context).textTheme.titleMedium),
+        Text('${row['facility']} · ${row['city']}'),
+        Text(date(row)),
+        if(!available) Text('Status: $state'),
+        if(available) FilledButton(onPressed:busy?null:()=>act(row,'request'),child:const Text('Request slot')),
+        if(!available && future && widget.providerView && state=='requested') ...[
+          FilledButton(onPressed:busy?null:()=>act(row,'confirm'),child:const Text('Confirm appointment')),
+          OutlinedButton(onPressed:busy?null:()=>act(row,'decline'),child:const Text('Decline')),
+        ],
+        if(!available && future && !widget.providerView && ['requested','confirmed'].contains(state))
+          OutlinedButton(onPressed:busy?null:()=>act(row,'cancel'),child:const Text('Cancel appointment')),
+      ])));
+  }
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(widget.providerView?'Provider appointments':'Appointments')),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      const Text('For non-urgent care only. A requested slot is not confirmed until the authorized provider accepts it. Contact the clinic directly for urgent care.'),
+      if(!widget.providerView)...[
+        LocationField(controller:city,enabled:!busy,label:'City',onChanged:(_)=>setState(()=>slots=[])),
+        FilledButton(onPressed:busy?null:search,child:const Text('Find available slots')),
+        for(final slot in slots) tile(slot,available:true),
+      ],
+      const Divider(),
+      Text(widget.providerView?'Assigned requests':'My appointment requests',style:Theme.of(context).textTheme.titleLarge),
+      OutlinedButton(onPressed:busy?null:refresh,child:const Text('Refresh requests')),
+      for(final row in appointments) tile(row,available:false),
+      if(busy) const LinearProgressIndicator(),
+      if(message.isNotEmpty) Semantics(liveRegion:true,child:Text(message)),
+      const Text('Only a bounded set of server records is shown. No payment or emergency dispatch is provided.'),
+    ])));
+}

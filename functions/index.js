@@ -69,3 +69,5 @@ exports.healthEducationV1 = onCall({
     throw new HttpsError('unavailable', 'AI service could not return an answer. Consult a qualified clinician for medical questions.');
   }
 });
+
+Object.assign(exports, require('./appointments')(db));

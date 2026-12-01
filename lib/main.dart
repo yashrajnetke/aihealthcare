@@ -14,6 +14,7 @@ import 'doctor_finder.dart';
 import 'health_reminders.dart';
 import 'emergency_assistance.dart';
 import 'visit_history.dart';
+import 'appointments.dart';
 
 void main() => runApp(const HealthApp());
 
@@ -101,6 +102,7 @@ class _ShellState extends State<Shell> {
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education', () => select(3)),
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
+      action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
       action(Icons.emergency_outlined, 'Emergency assistance', 'Open emergency dialer or find hospitals', () => open(const EmergencyAssistance())),
       const SizedBox(height: 12),
@@ -112,6 +114,7 @@ class _ShellState extends State<Shell> {
     const Icon(Icons.person, size: 64),
     const AccountVerification(),
     const ProfileEditor(),
+    action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
     OutlinedButton.icon(onPressed: () async {
       try {

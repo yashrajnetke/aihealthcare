@@ -1,0 +1,9 @@
+# Appointment service configuration (not deployed)
+
+Only Firebase Admin operators may provision the new collections. Existing client rules deny unmatched paths, and all operations use callable functions with verified-account authentication. Review existing deployed rules for broad overlapping grants before deployment. Never grant clients direct writes to these collections.
+
+- appointmentProvidersV1/{providerFirebaseUid}: {active: true} after independent provider identity/credential verification.
+- appointmentSlotsV1/{slotId}: providerUid (same verified UID), providerName, facility, cityKey (trimmed lowercase), startMs (UTC epoch milliseconds, within next 90 days), state: available. Create only real non-overlapping clinic-approved slots; do not create demo rows in production. Registry/slot changes are administrator-managed; never overwrite reserved slots. The application checks active registry membership on search, request, and provider response.
+- appointmentRequestsV1 and internalAppointmentQuotaV1 are server-managed only. Atomic transaction prevents two patients requesting one slot. Daily five-request limit. Cancellation and decline reopen a future slot; confirmation reserves it. Status is never inferred from UI.
+
+Deploy only after emulator transaction/concurrency tests, review of deployed rules, and provider consent. No provider records, live appointments or production permissions changed by this implementation. Listings are limited to 100 candidate documents per city/account and do not guarantee completeness. Patient identifiers are not returned in provider list; operational identity/contact coordination and notification workflow remain pending.
