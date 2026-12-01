@@ -41,6 +41,31 @@ class _DonationHistoryState extends State<DonationHistory> {
       if (mounted) setState(() => message = 'Unable to save donation. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
   }
+  Future<void> removeOwnRecord(DocumentReference<Map<String,dynamic>> ref) async {
+    if (busy || uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete your donation record?'),
+      content: const Text('This removes your self-reported record. Hospital records are not changed.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+      ],
+    ));
+    if (confirmed != true || !mounted || busy || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final snapshot = await transaction.get(ref);
+        if (!snapshot.exists || snapshot.data()?['source'] != 'self-reported') {
+          throw StateError('Only self-reported records can be removed here');
+        }
+        transaction.delete(ref);
+      });
+      if (mounted) setState(() => message = 'Donation record deleted.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not delete this donation record.');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
   @override Widget build(BuildContext context) {
     if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) {
       return const Scaffold(body: Center(child: Text('Sign in required')));
@@ -84,7 +109,11 @@ class _DonationHistoryState extends State<DonationHistory> {
               subtitle: Text(doc.data()['donationDate'] is Timestamp
                 ? MaterialLocalizations.of(context).formatMediumDate((doc.data()['donationDate'] as Timestamp).toDate())
                 : 'Date unavailable'),
-              trailing: Text(doc.data()['bloodGroup'] is String ? doc.data()['bloodGroup'] as String : ''),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(doc.data()['bloodGroup'] is String ? doc.data()['bloodGroup'] as String : ''),
+                if (doc.data()['source'] == 'self-reported')
+                  IconButton(tooltip: 'Delete self-reported donation', onPressed: busy ? null : () => removeOwnRecord(doc.reference), icon: const Icon(Icons.delete_outline)),
+              ]),
             ),
           ]);
         }),
