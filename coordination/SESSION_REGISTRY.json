@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:46:30Z",
+  "lastUpdated": "2026-12-01T15:46:26Z",
   "roles": {
     "01": {
       "status": "CLAIMED",
@@ -28,7 +28,21 @@
       "blockers": []
     },
     "02": {
-      "status": "AVAILABLE"
+      "status": "CLAIMED",
+      "executionId": "ui-20261201-154626-e7e859b5",
+      "taskId": "UI-001",
+      "branch": "feature/aihc-ui-UI-001-e7e859b5",
+      "ownedFiles": [
+        "lib/onboarding.dart",
+        "test/onboarding_test.dart"
+      ],
+      "startingCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+      "currentCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+      "lastCheckpoint": "2026-12-01T15:46:26Z",
+      "leaseExpires": "2026-12-01T16:16:26Z",
+      "dependencies": [],
+      "testResults": "Not run",
+      "blockers": []
     },
     "03": {
       "status": "CLAIMED",
