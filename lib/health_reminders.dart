@@ -12,7 +12,14 @@ bool validReminderTime(DateTime chosen, DateTime now) =>
 
 DateTime? parseReminderPayload(String? payload) {
   if (payload == null || !payload.startsWith('local-reminder-v1:')) return null;
-  return DateTime.tryParse(payload.substring('local-reminder-v1:'.length))?.toLocal();
+  final encoded = payload.substring('local-reminder-v1:'.length);
+  final parsed = DateTime.tryParse(encoded);
+  // The scheduler writes canonical UTC ISO-8601. Reject ambiguous local times
+  // and overflow dates that DateTime.tryParse would silently normalize.
+  if (parsed == null || !parsed.isUtc || parsed.toIso8601String() != encoded) {
+    return null;
+  }
+  return parsed.toLocal();
 }
 
 // Generic device-level reminders contain no medicine, diagnosis, UID or patient information.
