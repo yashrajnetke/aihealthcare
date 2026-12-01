@@ -129,6 +129,24 @@
         "CI success",
         "merge-base review"
       ]
+    },
+    {
+      "taskId": "AI-006",
+      "pr": 25,
+      "headCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
+      "mergeCommit": "42984f97ef2fb53a6b5223a160c0c1713976777d",
+      "testStatus": "Exact PR head: backend syntax/npm test, Flutter analyze/test passed in run 46700927750; reviewed two-file patch and disjoint intervening coordination changes; merged. Combined CI 46702266560/46702270033/46702266583 not yet verified.",
+      "branch": "feature/aihc-ai-AI-006-c82f",
+      "status": "MERGED"
+    },
+    {
+      "taskId": "QA-007",
+      "pr": 24,
+      "headCommit": "42f3e560a2c06c4f76ae639c2465e85668792fbc",
+      "mergeCommit": "01c0b68fbe8aa264e909d4cca9ba37aba899c6c5",
+      "testStatus": "Exact PR head: Firebase emulator rules and appointment transactions passed run 46700806827; independent backend and Flutter jobs passed run 46700806937. Three-file patch and existing donation client fields reviewed; intervening AI quota and coordination changes disjoint. Combined CI 46702388988/46702388245 pending; no production rules deployed.",
+      "branch": "feature/aihc-testing-QA-007-dn61",
+      "status": "MERGED"
     }
   ],
   "lastUpdated": "2026-12-01T17:09:00Z"

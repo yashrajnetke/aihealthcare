@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T17:20:00Z",
+  "lastUpdated": "2026-12-01T17:25:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -726,7 +726,7 @@
       "role": "05",
       "feature": "Protect donation record provenance in repository Firestore rules (issue #20)",
       "priority": "P0",
-      "status": "TESTING",
+      "status": "MERGED",
       "owner": null,
       "branch": "feature/aihc-testing-QA-007-dn61",
       "files": [
@@ -737,24 +737,24 @@
       "dependencies": [],
       "acceptance": "Owner creates only self-reported records; existing non-self-reported records remain readable but not client-mutable; emulator regressions; review legacy compatibility before deployment",
       "startCommit": "d43101600de0014c9975cf4e16204ca42f594d76",
-      "testStatus": "Exact three-file Git comparison verified; Firebase emulator PR workflow 46700806827 queued. No local emulator execution or live Firebase test.",
+      "testStatus": "Exact PR head: Firebase emulator rules and appointment transactions passed run 46700806827; independent backend and Flutter jobs passed run 46700806937. Three-file patch and existing donation client fields reviewed; intervening AI quota and coordination changes disjoint. Combined CI 46702388988/46702388245 pending; no production rules deployed.",
       "blockers": [
-        "Wait for exact PR emulator and independent validation; do not merge without passing checks.",
-        "Review UI-003 compatibility and existing deployed donation schema before any rules deployment."
+        "Combined integration CI and live/device acceptance not yet verified."
       ],
       "latestCommit": "42f3e560a2c06c4f76ae639c2465e85668792fbc",
       "pr": 24,
       "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/24",
       "completedBy": "qa-20261201-1714-dn61",
-      "lastCheckpoint": "2026-12-01T17:15:00Z",
-      "nextAction": "Inspect exact PR CI; review schema and integration drift; integrate only after acceptance."
+      "lastCheckpoint": "2026-12-01T17:25:00Z",
+      "nextAction": "Verify combined CI and live/device acceptance; do not deploy without approval.",
+      "mergeCommit": "01c0b68fbe8aa264e909d4cca9ba37aba899c6c5"
     },
     {
       "id": "AI-006",
       "role": "04",
       "feature": "Fail closed on partially missing AI quota counters",
       "priority": "P1",
-      "status": "READY_FOR_REVIEW",
+      "status": "MERGED",
       "owner": null,
       "branch": "feature/aihc-ai-AI-006-c82f",
       "files": [
@@ -765,18 +765,18 @@
         "AI-005"
       ],
       "acceptance": "Missing daily or minute fields on a nonempty quota record must not reset counters; preserve empty records, valid rollover and prior safety tests",
-      "testStatus": "Node v22.16.0: before fix 6 passed/2 failed; after fix 8 passed/0 failed. Both syntax checks passed; Git blobs match tested files. Independent PR CI pending.",
+      "testStatus": "Exact PR head: backend syntax/npm test, Flutter analyze/test passed in run 46700927750; reviewed two-file patch and disjoint intervening coordination changes; merged. Combined CI 46702266560/46702270033/46702266583 not yet verified.",
       "startCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
-      "lastCheckpoint": "2026-12-01T17:15:00Z",
+      "lastCheckpoint": "2026-12-01T17:25:00Z",
       "blockers": [
-        "PR #25 CI and integration review pending; no live Firebase/Gemini verification.",
-        "Malformed deployed quota records may require authorized repair; no production writes."
+        "Combined integration CI and live/device acceptance not yet verified."
       ],
       "completedBy": "AIHC-20261201-1739-c82f",
       "latestCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
       "pr": 25,
       "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/25",
-      "nextAction": "Check exact PR CI, review base and integrate only if green."
+      "nextAction": "Verify combined CI and live/device acceptance; do not deploy without approval.",
+      "mergeCommit": "42984f97ef2fb53a6b5223a160c0c1713976777d"
     },
     {
       "id": "HT-001",
@@ -810,8 +810,8 @@
       "role": "01",
       "feature": "Integrate verified independent security fixes",
       "priority": "P0",
-      "status": "IN_PROGRESS",
-      "owner": "lead-20261201-1720-8b71",
+      "status": "MERGED",
+      "owner": null,
       "branch": "feature/initial-flutter-app",
       "files": [
         "coordination/INTEGRATION_QUEUE.json",
@@ -820,8 +820,13 @@
       "dependencies": [],
       "acceptance": "Review exact passing CI and merge-base compatibility; integrate and record actual outcomes",
       "startCommit": "20b8d83774c7a76d10ef7bd7848ad37001ea71ff",
-      "lastCheckpoint": "2026-12-01T17:20:00Z",
-      "blockers": []
+      "lastCheckpoint": "2026-12-01T17:25:00Z",
+      "blockers": [
+        "Combined CI, live Firebase and physical device acceptance pending."
+      ],
+      "completedBy": "lead-20261201-1720-8b71",
+      "latestCommit": "01c0b68fbe8aa264e909d4cca9ba37aba899c6c5",
+      "testStatus": "PRs #25 and #24 exact CI verified and squash merged; combined workflows queued/in progress."
     }
   ]
 }

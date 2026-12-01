@@ -22,3 +22,8 @@
 - QA-005 / PR #17: [CI 46698370245](https://github.com/yashrajnetke/aihealthcare/actions/runs/46698370245) passed Flutter analysis/test and backend syntax/npm test on 9546f44d236443d5fed8af865f1c7d622180cca2. Reviewed disjoint patch; merged 2ebbb11eac485571c2409cd6d52db7eba00849f8.
 
 Combined integration build and physical/live service acceptance not verified in this execution. No production Firebase changes.
+
+## INT-005 — 2026-12-01
+- PR #25 (AI-006): Exact PR head: backend syntax/npm test, Flutter analyze/test passed in run 46700927750; reviewed two-file patch and disjoint intervening coordination changes; merged. Combined CI 46702266560/46702270033/46702266583 not yet verified. Merge 42984f97ef2fb53a6b5223a160c0c1713976777d.
+- PR #24 (QA-007): Exact PR head: Firebase emulator rules and appointment transactions passed run 46700806827; independent backend and Flutter jobs passed run 46700806937. Three-file patch and existing donation client fields reviewed; intervening AI quota and coordination changes disjoint. Combined CI 46702388988/46702388245 pending; no production rules deployed. Merge 01c0b68fbe8aa264e909d4cca9ba37aba899c6c5.
+- Previous combined Android run 46700137702 on 2ebbb11eac485571c2409cd6d52db7eba00849f8 reported success. No live Firebase, Gemini, or physical-device test performed in this execution.
