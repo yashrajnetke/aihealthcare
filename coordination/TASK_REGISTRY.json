@@ -449,6 +449,25 @@
       "lastCheckpoint": "2026-12-01T16:06:00Z",
       "completedBy": "docs-20261201-1605-76bf",
       "nextAction": "Refresh README after future verified builds and integration; obtain original APK for raw size comparison."
+    },
+    {
+      "id": "QA-004",
+      "role": "05",
+      "feature": "Fail closed on malformed appointment inbox timestamps",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "owner": "qa-20261201-1656-9e71",
+      "branch": "feature/aihc-testing-QA-004-9e71",
+      "files": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "dependencies": [],
+      "acceptance": "Malformed or throwing timestamp values are rejected without breaking the whole inbox; valid events unchanged; Node regression tests",
+      "testStatus": "NOT_RUN",
+      "startCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "lastCheckpoint": "2026-12-01T16:56:00Z",
+      "blockers": []
     }
   ]
 }

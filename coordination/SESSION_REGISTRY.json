@@ -84,26 +84,21 @@
       }
     },
     "05": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "qa-20261201-155035-c4e8",
-        "taskId": "QA-003",
-        "branch": "feature/aihc-testing-QA-003-c4e8",
-        "ownedFiles": [
-          "lib/document_profile_parser.dart",
-          "test/document_profile_parser_test.dart"
-        ],
-        "startingCommit": "0df0938affc9e5e44f3bd92024be95fdce88354e",
-        "currentCommit": "a28a30c9de902e323579dc32719f70daf2d9dca7",
-        "lastCheckpoint": "2026-12-01T15:52:30Z",
-        "leaseExpires": "2026-12-01T15:52:30Z",
-        "dependencies": [],
-        "testResults": "Not run; regression test authored",
-        "blockers": [
-          "Flutter/Dart unavailable locally; no feature-branch CI run observed. Integration owner must run analyzer and regression tests before merge."
-        ]
-      }
+      "status": "IN_PROGRESS",
+      "executionId": "qa-20261201-1656-9e71",
+      "taskId": "QA-004",
+      "branch": "feature/aihc-testing-QA-004-9e71",
+      "ownedFiles": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "startingCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "currentCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "lastCheckpoint": "2026-12-01T16:56:00Z",
+      "leaseExpires": "2026-12-01T17:26:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
