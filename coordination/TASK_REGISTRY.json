@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:49:00Z",
+  "lastUpdated": "2026-12-01T15:50:35Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -289,6 +289,24 @@
       "acceptance": "Only documentation and coordination-only pushes skip Android; code changes and manual workflow dispatch still run; YAML verified; no disabled tests",
       "startCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
       "testStatus": "Pending"
+    },
+    {
+      "id": "QA-003",
+      "role": "05",
+      "feature": "Prevent adjacent OCR labels from becoming imported personal data",
+      "priority": "P1",
+      "status": "CLAIMED",
+      "owner": "qa-20261201-155035-c4e8",
+      "branch": "feature/aihc-testing-QA-003-c4e8",
+      "files": [
+        "lib/document_profile_parser.dart",
+        "test/document_profile_parser_test.dart"
+      ],
+      "dependencies": [],
+      "acceptance": "Reject standalone known document labels as field values; preserve existing extraction and ambiguity tests; no production changes",
+      "testStatus": "Not run",
+      "startCommit": "0df0938affc9e5e44f3bd92024be95fdce88354e",
+      "blockers": []
     }
   ]
 }
