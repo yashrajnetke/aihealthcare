@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T16:58:00Z",
+  "lastUpdated": "2026-12-01T16:59:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -402,8 +402,8 @@
       "role": "03",
       "feature": "Patient-owned self-reported prescription record backend",
       "priority": "P1",
-      "status": "IMPLEMENTED",
-      "owner": null,
+      "status": "IN_PROGRESS",
+      "owner": "be-20261201-1656-4d8e",
       "branch": "feature/aihc-backend-BE-005-7c2a",
       "files": [
         "functions/prescription_records.js",
@@ -424,8 +424,9 @@
         "Node CI and isolated Firestore concurrency/rules validation pending.",
         "Shared callable exports and Flutter UI require coordinated integration. Production Firebase access not authorized; no deployment."
       ],
-      "lastCheckpoint": "2026-12-01T15:58:00Z",
-      "nextAction": "Run branch Node validation; review record cap and retry transaction in Firestore emulator; coordinate shared export, client consent and navigation integration."
+      "lastCheckpoint": "2026-12-01T16:59:00Z",
+      "nextAction": "Run branch Node validation; review record cap and retry transaction in Firestore emulator; coordinate shared export, client consent and navigation integration.",
+      "leaseExpires": "2026-12-01T17:29:00Z"
     },
     {
       "id": "DOC-001",
