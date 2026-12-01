@@ -20,3 +20,9 @@
 - 14–17: smartwatch, languages and guidance.
 - 17–20: security, device testing and release verification.
 Dates are targets, not guarantees. Preserve existing backend and avoid duplicate work. Production release requires verified real functionality and security.
+
+## Resume checkpoint — 2026-12-01
+- Work checkpoint 793cc5d adds Android emulator launch and empty-login validation to CI. Result not yet verified.
+- Commit 32361a1 removes raw authentication error codes from UI and unifies credential/account-status errors; configuration and network errors remain actionable.
+- Commit a238829 adds regression tests for the error mapping. Tests and APK build await CI verification.
+- No Firebase data, rules, credentials or deployed services were changed. Live authentication and physical-device validation remain open.
