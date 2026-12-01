@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T16:01:00Z",
+  "lastUpdated": "2026-12-01T15:58:00Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -42,24 +42,30 @@
       }
     },
     "03": {
-      "status": "CLAIMED",
-      "executionId": "be-20261201-1556-7c2a",
-      "taskId": "BE-005",
-      "branch": "feature/aihc-backend-BE-005-7c2a",
-      "ownedFiles": [
-        "functions/prescription_records.js",
-        "functions/prescription_policy.js",
-        "functions/prescription_policy.test.js",
-        "functions/prescription_records.test.js",
-        "functions/PRESCRIPTION_RECORDS.md"
-      ],
-      "startingCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
-      "currentCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
-      "lastCheckpoint": "2026-12-01T15:56:00Z",
-      "leaseExpires": "2026-12-01T16:26:00Z",
-      "dependencies": [],
-      "testResults": "Pending",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "be-20261201-1556-7c2a",
+        "taskId": "BE-005",
+        "branch": "feature/aihc-backend-BE-005-7c2a",
+        "ownedFiles": [
+          "functions/prescription_records.js",
+          "functions/prescription_policy.js",
+          "functions/prescription_policy.test.js",
+          "functions/prescription_records.test.js",
+          "functions/PRESCRIPTION_RECORDS.md"
+        ],
+        "startingCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
+        "currentCommit": "cb4575ee602f99dd503882bab51094315dd3b6a4",
+        "lastCheckpoint": "2026-12-01T15:58:00Z",
+        "leaseExpires": "2026-12-01T15:58:00Z",
+        "dependencies": [],
+        "testResults": "Nine pure policy assertions passed in JS execution; eight Node test cases added (not run yet). Exact five-file PR diff checked.",
+        "blockers": [
+          "Node CI and isolated Firestore concurrency/rules validation pending.",
+          "Shared callable exports and Flutter UI require coordinated integration. Production Firebase access not authorized; no deployment."
+        ]
+      }
     },
     "04": {
       "status": "AVAILABLE",
