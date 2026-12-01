@@ -1,5 +1,5 @@
 const {validId} = require('./appointment_policy');
-const states = new Set(['requested','confirmed','declined','canceled']);
+const states = new Set(['requested','confirmed','declined','canceled','providerCanceled']);
 const roles = new Set(['patient','provider']);
 
 function noticeId(appointmentId, state) {
@@ -8,7 +8,7 @@ function noticeId(appointmentId, state) {
 }
 function validNoticeId(value) {
   if (typeof value !== 'string') return false;
-  const match = /^([A-Za-z0-9_-]{1,128})_(requested|confirmed|declined|canceled)$/.exec(value);
+  const match = /^([A-Za-z0-9_-]{1,128})_(requested|confirmed|declined|canceled|providerCanceled)$/.exec(value);
   return !!match && noticeId(match[1],match[2]) === value;
 }
 function publicNotice(id, data) {
