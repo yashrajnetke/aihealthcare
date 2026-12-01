@@ -7,6 +7,14 @@ class HealthBackend {
     if (key.isEmpty) {
       throw StateError('Firebase configuration is missing');
     }
+    if (Firebase.apps.any((app) => app.name == '[DEFAULT]')) {
+      final existing = Firebase.app();
+      if (existing.options.projectId != 'aihc-81ac1' ||
+          existing.options.appId != '1:859147327696:android:3e36adf5f63d620772e6d5') {
+        throw StateError('Unexpected Firebase project configuration');
+      }
+      return;
+    }
     await Firebase.initializeApp(options: const FirebaseOptions(
       apiKey: key,
       appId: '1:859147327696:android:3e36adf5f63d620772e6d5',
