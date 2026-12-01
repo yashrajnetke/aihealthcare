@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'location_field.dart';
+import 'profile_autofill.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -39,6 +40,28 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     } catch (_) {
       if (mounted) setState(() => status = 'Could not check your registration. Check connection and permissions.');
     } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Future<void> useSavedProfile() async {
+    final owner = uid;
+    if (owner == null || busy || !loaded) return;
+    setState(() { busy = true; status = ''; });
+    try {
+      final data = await readOwnProfile(owner);
+      if (!mounted || uid != owner) return;
+      ownCity.text = fillBlankProfileText(ownCity.text, data['city']);
+      setState(() {
+        if (ownGroup == null && donorGroups.contains(data['bloodGroup'])) {
+          ownGroup = data['bloodGroup'] as String;
+        }
+        consent = false;
+        status = 'Review your city and self-reported blood group before publishing. Nothing has been published.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => status = 'Could not read saved profile. Enter details manually.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> publish(bool remove) async {
@@ -89,7 +112,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   }
 
   Widget groupField(String label, String? value, ValueChanged<String?> change) =>
-      DropdownButtonFormField<String>(initialValue: value, decoration: InputDecoration(labelText: label),
+      DropdownButtonFormField<String>(key: ValueKey('$label:$value'), initialValue: value, decoration: InputDecoration(labelText: label),
           items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
           onChanged: busy ? null : change);
 
@@ -108,9 +131,11 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       if (!loading && !loaded) OutlinedButton(onPressed: busy ? null : load, child: const Text('Retry registration check')),
       if (loaded) ...[
         Text(listed ? 'Your availability is listed.' : 'You are not listed.'),
+        OutlinedButton.icon(onPressed: busy ? null : useSavedProfile,
+          icon: const Icon(Icons.person_outline), label: const Text('Use saved profile')),
         LocationField(controller: ownCity, enabled: !busy, maxLength: 100, label: 'Your city',
           onChanged: (_) { if (consent) setState(() => consent = false); }),
-        groupField('Your blood group', ownGroup, (v) => setState(() => ownGroup = v)),
+        groupField('Your blood group', ownGroup, (v) => setState(() { ownGroup = v; consent = false; })),
         CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
           title: const Text('I agree to publish my city, self-reported blood group, account identifier and availability update time to the donor directory. The app search displays only a count. No contact details are published.')),
         FilledButton(onPressed: busy || !consent ? null : () => publish(false), child: Text(listed ? 'Update availability' : 'Publish availability')),

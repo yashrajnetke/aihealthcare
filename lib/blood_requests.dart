@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'location_field.dart';
+import 'profile_autofill.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -46,6 +47,28 @@ class _BloodRequestsState extends State<BloodRequests> {
   late final stream = requests.snapshots();
   bool get authorized => uid != null && FirebaseAuth.instance.currentUser?.uid == uid;
   @override void dispose() { hospital.dispose(); city.dispose(); units.dispose(); super.dispose(); }
+
+  Future<void> useProfileCity() async {
+    final owner = uid;
+    if (busy || owner == null || !authorized) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      final data = await readOwnProfile(owner);
+      if (!mounted || !authorized) return;
+      final before = city.text;
+      city.text = fillBlankProfileText(before, data['city']);
+      setState(() {
+        consent = false;
+        message = city.text != before
+          ? 'Profile city filled. Confirm that this is the hospital’s city.'
+          : 'Existing city preserved. Enter the hospital city manually if needed.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not read profile city. Enter it manually.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Future<void> save() async {
     if (busy || !authorized || !form.currentState!.validate() || !consent) return;
@@ -143,6 +166,8 @@ class _BloodRequestsState extends State<BloodRequests> {
         TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
           decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
           validator: (v) => v == null || v.trim().isEmpty ? 'Enter the hospital' : null),
+        OutlinedButton.icon(onPressed: busy ? null : useProfileCity,
+          icon: const Icon(Icons.person_outline), label: const Text('Use my saved city')),
         LocationField(controller: city, enabled: !busy, maxLength: 100,
           label: 'City',
           validator: (v) => validDonorCity(v ?? '') ? null : 'Enter the city'),

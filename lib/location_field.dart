@@ -46,10 +46,10 @@ class LocationField extends StatefulWidget {
   // Country-wide queries are only appropriate for general Maps discovery.
   final bool allowCountry;
   @override
-  State<LocationField> createState() => _LocationFieldState();
+  LocationFieldState createState() => LocationFieldState();
 }
 
-class _LocationFieldState extends State<LocationField> {
+class LocationFieldState extends State<LocationField> {
   final focus = FocusNode();
   String countryCode = 'IN', countryName = 'India';
   List<String> cities = [], suggestions = [];
