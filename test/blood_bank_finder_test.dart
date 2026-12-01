@@ -22,14 +22,46 @@ void main() {
   });
 
   testWidgets('Unavailable Maps handler offers the search link', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: BloodBankFinder()));
+    Uri? attempted;
+    await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      openExternal: (uri) async {
+        attempted = uri;
+        return false;
+      },
+    )));
     await tester.enterText(find.byType(TextField), 'Pune');
-    // The widget-test platform has no external URL handler.
     await tester.tap(find.text('Find hospitals'));
     await tester.pumpAndSettle();
+    expect(attempted, bloodBankMapUri('Pune', hospitals: true));
     expect(find.text('Copy search link'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Mumbai');
     await tester.pumpAndSettle();
     expect(find.text('Copy search link'), findsNothing);
+  });
+  testWidgets('Maps exception exposes the fallback instead of a success', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      openExternal: (_) async => throw StateError('External handler unavailable'),
+    )));
+    await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.tap(find.text('Find hospitals'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy search link'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('Successful Maps launch does not show an error', (tester) async {
+    Uri? attempted;
+    await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      openExternal: (uri) async {
+        attempted = uri;
+        return true;
+      },
+    )));
+    await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.tap(find.text('Find blood banks'));
+    await tester.pumpAndSettle();
+    expect(attempted, bloodBankMapUri('Pune'));
+    expect(find.text('Copy search link'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }
