@@ -26,19 +26,21 @@
       }
     },
     "02": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "executionId": "ui-20261201-154626-e7e859b5",
-        "taskId": "UI-001",
-        "status": "BLOCKED",
-        "lastCheckpoint": "2026-12-01T15:47:17Z",
-        "blockers": [
-          "Original Figma intro node 1:148 get_design_context returned Starter plan MCP tool-call rate limit; high-fidelity context and screenshot unavailable. No design assets, onboarding code or shared routes modified. Existing auth gate and theme reviewed; onboarding files absent at claim revision. Resume after authorized design context access and integration navigation contract."
-        ],
-        "testResults": "Not run; no application code changed",
-        "startingCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
-        "currentCommit": "5ce8637e6fd4d2dd2e19b5b33c52d3c4038d6c3d"
-      }
+      "status": "IN_PROGRESS",
+      "executionId": "ui-20261201-1700-d82a",
+      "taskId": "UI-002",
+      "branch": "feature/aihc-ui-UI-002-d82a",
+      "ownedFiles": [
+        "lib/health_reminders.dart",
+        "test/health_reminders_test.dart"
+      ],
+      "startingCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
+      "currentCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
+      "lastCheckpoint": "2026-12-01T17:00:00Z",
+      "leaseExpires": "2026-12-01T17:30:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     },
     "03": {
       "status": "IN_PROGRESS",

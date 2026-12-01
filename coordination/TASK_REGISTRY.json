@@ -493,6 +493,23 @@
       "acceptance": "Fail closed on future stored period, retain ordinary rollover and quota validation, Node regressions pass",
       "startCommit": "9cb3bf8c6129d8c3042c20abe6b1af2a4d6a5d2f",
       "blockers": []
+    },
+    {
+      "id": "UI-002",
+      "role": "02",
+      "feature": "Validate persisted reminder timestamps without silently normalizing malformed dates",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "owner": "ui-20261201-1700-d82a",
+      "branch": "feature/aihc-ui-UI-002-d82a",
+      "files": [
+        "lib/health_reminders.dart",
+        "test/health_reminders_test.dart"
+      ],
+      "dependencies": [],
+      "acceptance": "Accept canonical UTC payload emitted by scheduler, reject normalized malformed or ambiguous local timestamps, preserve real reminders; Flutter regression tests",
+      "startCommit": "88aa8832b9b7256cbb5ad0c6a23a077e8931e9f3",
+      "blockers": []
     }
   ]
 }

@@ -24,6 +24,16 @@
         "functions/request_policy.test.js"
       ],
       "leaseExpires": "2026-12-01T17:26:00Z"
+    },
+    {
+      "taskId": "UI-002",
+      "executionId": "ui-20261201-1700-d82a",
+      "branch": "feature/aihc-ui-UI-002-d82a",
+      "paths": [
+        "lib/health_reminders.dart",
+        "test/health_reminders_test.dart"
+      ],
+      "leaseExpires": "2026-12-01T17:30:00Z"
     }
   ],
   "coordinationTransactions": [
