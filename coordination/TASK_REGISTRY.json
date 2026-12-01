@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:53:58Z",
+  "lastUpdated": "2026-12-01T15:55:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -347,6 +347,23 @@
       "lastCheckpoint": "2026-12-01T15:53:58Z",
       "completedBy": "ai-20261201-155228-f94d",
       "nextAction": "Run Flutter analyze and both widget tests on exact PR revision using authorized CI or Flutter runtime; then review and merge."
+    },
+    {
+      "id": "INT-003",
+      "role": "01",
+      "feature": "Enable CI validation for isolated parallel branches and integration PRs",
+      "priority": "P0",
+      "status": "CLAIMED",
+      "owner": "lead-20261201-1555-4fa9",
+      "branch": "feature/aihc-leadership-INT-003-4fa9",
+      "files": [
+        ".github/workflows/feature-validation.yml"
+      ],
+      "dependencies": [],
+      "acceptance": "Existing validation jobs remain intact; new task branches and PRs targeting integration receive read-only checks; no production credentials; no duplicate job on integration pushes",
+      "testStatus": "Not run",
+      "startCommit": "8adbee9160a63448a1b4e2a9255b93e265a9db5b",
+      "blockers": []
     }
   ]
 }

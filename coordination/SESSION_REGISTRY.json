@@ -2,28 +2,23 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:53:58Z",
+  "lastUpdated": "2026-12-01T15:55:00Z",
   "roles": {
     "01": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "lead-20261201-154900-2ad8",
-        "taskId": "INT-002",
-        "branch": "feature/aihc-leadership-INT-002-2ad8",
-        "ownedFiles": [
-          ".github/workflows/android.yml"
-        ],
-        "startingCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
-        "currentCommit": "d1b45dfdf827318d8463239d5cfc4e7ec73fee89",
-        "lastCheckpoint": "2026-12-01T15:50:30Z",
-        "leaseExpires": "2026-12-01T15:50:30Z",
-        "dependencies": [],
-        "testResults": "Exact PR diff verified: one path-ignore entry; no jobs or tests changed. CI not run on task branch.",
-        "blockers": [
-          "Review and integration required; existing source build checks unchanged."
-        ]
-      }
+      "status": "CLAIMED",
+      "executionId": "lead-20261201-1555-4fa9",
+      "taskId": "INT-003",
+      "branch": "feature/aihc-leadership-INT-003-4fa9",
+      "ownedFiles": [
+        ".github/workflows/feature-validation.yml"
+      ],
+      "startingCommit": "8adbee9160a63448a1b4e2a9255b93e265a9db5b",
+      "currentCommit": "8adbee9160a63448a1b4e2a9255b93e265a9db5b",
+      "lastCheckpoint": "2026-12-01T15:55:00Z",
+      "leaseExpires": "2026-12-01T16:25:00Z",
+      "dependencies": [],
+      "testResults": "Not run",
+      "blockers": []
     },
     "02": {
       "status": "AVAILABLE",
