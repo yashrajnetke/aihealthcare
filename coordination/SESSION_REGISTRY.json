@@ -2,23 +2,28 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T16:56:00Z",
+  "lastUpdated": "2026-12-01T17:00:00Z",
   "roles": {
     "01": {
-      "status": "IN_PROGRESS",
-      "executionId": "lead-20261201-1656-b39f",
-      "taskId": "INT-002",
-      "branch": "feature/aihc-leadership-INT-002-2ad8",
-      "ownedFiles": [
-        ".github/workflows/android.yml"
-      ],
-      "startingCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
-      "currentCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
-      "lastCheckpoint": "2026-12-01T16:58:00Z",
-      "leaseExpires": "2026-12-01T17:28:00Z",
-      "dependencies": [],
-      "testResults": "Review existing PR #7, trigger exact PR CI on reconciled branch.",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "lead-20261201-1656-b39f",
+        "taskId": "INT-002",
+        "branch": "feature/aihc-leadership-INT-002-2ad8",
+        "ownedFiles": [
+          ".github/workflows/android.yml"
+        ],
+        "startingCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
+        "currentCommit": "20aa9c41ba0e5f714d0ed80b2c195f39d3d97c5f",
+        "lastCheckpoint": "2026-12-01T17:00:00Z",
+        "leaseExpires": "2026-12-01T17:00:00Z",
+        "dependencies": [],
+        "testResults": "PR #7 refreshed against 41d5cd19; exact comparison changes only .github/workflows/android.yml, adding coordination/** and README.md to push paths-ignore. All jobs and workflow_dispatch retained. PR CI not yet returned by commit lookup; no merge until verified.",
+        "blockers": [
+          "Exact refreshed PR CI not yet observed."
+        ]
+      }
     },
     "02": {
       "status": "AVAILABLE",

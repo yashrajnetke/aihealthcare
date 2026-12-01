@@ -10,3 +10,5 @@
 - 46681780870 (53833c7d): retry recovery backend and Flutter passed; PR #1 still awaiting overlap review with PR #2. Combined post-merge tests pending.
 
 - PR #10 exact head de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32; run 46685810143 backend syntax/npm test and Flutter analyze/test passed; integration base changes only README and coordination. Squash merge 77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c; post-merge combined Android not yet verified.
+
+- PR #7 refreshed against 41d5cd19; exact comparison changes only .github/workflows/android.yml, adding coordination/** and README.md to push paths-ignore. All jobs and workflow_dispatch retained. PR CI not yet returned by commit lookup; no merge until verified.

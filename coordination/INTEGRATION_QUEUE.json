@@ -67,6 +67,14 @@
       "status": "MERGED",
       "mergeCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
       "testStatus": "PR #10 exact head de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32; run 46685810143 backend syntax/npm test and Flutter analyze/test passed; integration base changes only README and coordination. Squash merge 77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c; post-merge combined Android not yet verified."
+    },
+    {
+      "taskId": "INT-002",
+      "branch": "feature/aihc-leadership-INT-002-2ad8",
+      "pr": 7,
+      "status": "TESTING",
+      "headCommit": "20aa9c41ba0e5f714d0ed80b2c195f39d3d97c5f",
+      "testStatus": "PR #7 refreshed against 41d5cd19; exact comparison changes only .github/workflows/android.yml, adding coordination/** and README.md to push paths-ignore. All jobs and workflow_dispatch retained. PR CI not yet returned by commit lookup; no merge until verified."
     }
   ]
 }
