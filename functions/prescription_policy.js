@@ -1,8 +1,10 @@
 'use strict';
 // Pure validation; no diagnosis, dose calculation or prescribing.
-function normalizeId(value){return typeof value==="string"&&/^[A-Za-z0-9_-]{20,80}$/.test(value)?value:null}
+function reservedDocumentId(value){return value.startsWith("__")&&value.endsWith("__")}
 
-function ownerUid(req){const uid=req?.auth?.uid;return req?.auth?.token?.email_verified===true&&typeof uid==="string"&&uid.length>=1&&uid.length<=128&&!/[/\u0000-\u001f]/.test(uid)&&uid!=="."&&uid!==".."?uid:null}
+function normalizeId(value){return typeof value==="string"&&/^[A-Za-z0-9_-]{20,80}$/.test(value)&&!reservedDocumentId(value)?value:null}
+
+function ownerUid(req){const uid=req?.auth?.uid;return req?.auth?.token?.email_verified===true&&typeof uid==="string"&&uid.length>=1&&uid.length<=128&&!/[/\u0000-\u001f]/.test(uid)&&uid!=="."&&uid!==".."&&!reservedDocumentId(uid)?uid:null}
 
 function exactKeys(value,keys){return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k))}
 
