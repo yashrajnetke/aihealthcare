@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:49:00Z",
+  "lastUpdated": "2026-12-01T16:58:00Z",
   "roles": {
     "01": {
-      "status": "CLAIMED",
-      "executionId": "lead-20261201-154900-2ad8",
+      "status": "IN_PROGRESS",
+      "executionId": "lead-20261201-1656-b39f",
       "taskId": "INT-002",
       "branch": "feature/aihc-leadership-INT-002-2ad8",
       "ownedFiles": [
         ".github/workflows/android.yml"
       ],
-      "startingCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
-      "currentCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
-      "lastCheckpoint": "2026-12-01T15:49:00Z",
-      "leaseExpires": "2026-12-01T16:19:00Z",
+      "startingCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
+      "currentCommit": "a27ef65d0fced897dd1ddb36d5a1368281a7f9e1",
+      "lastCheckpoint": "2026-12-01T16:58:00Z",
+      "leaseExpires": "2026-12-01T17:28:00Z",
       "dependencies": [],
-      "testResults": "Pending",
+      "testResults": "Review existing PR #7, trigger exact PR CI on reconciled branch.",
       "blockers": []
     },
     "02": {
@@ -37,38 +37,68 @@
     },
     "03": {
       "status": "AVAILABLE",
-      "lastExecution": "be-20261201-154630-91d2",
-      "lastTask": "BE-004",
-      "lastCheckpoint": "2026-12-01T15:47:30Z",
-      "lastOutcome": "BLOCKED: production Firebase access unavailable; audit evidence persisted"
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "be-20261201-1556-7c2a",
+        "taskId": "BE-005",
+        "branch": "feature/aihc-backend-BE-005-7c2a",
+        "ownedFiles": [
+          "functions/prescription_records.js",
+          "functions/prescription_policy.js",
+          "functions/prescription_policy.test.js",
+          "functions/prescription_records.test.js",
+          "functions/PRESCRIPTION_RECORDS.md"
+        ],
+        "startingCommit": "684f128e5d0b66218e3ba3216c1ac6ef749bd8b3",
+        "currentCommit": "cb4575ee602f99dd503882bab51094315dd3b6a4",
+        "lastCheckpoint": "2026-12-01T15:58:00Z",
+        "leaseExpires": "2026-12-01T15:58:00Z",
+        "dependencies": [],
+        "testResults": "Nine pure policy assertions passed in JS execution; eight Node test cases added (not run yet). Exact five-file PR diff checked.",
+        "blockers": [
+          "Node CI and isolated Firestore concurrency/rules validation pending.",
+          "Shared callable exports and Flutter UI require coordinated integration. Production Firebase access not authorized; no deployment."
+        ]
+      }
     },
     "04": {
       "status": "AVAILABLE",
       "lastExecution": {
         "status": "RELEASED",
-        "executionId": "ai-20261201-154500-c83e",
-        "taskId": "AI-002",
-        "branch": "feature/aihc-ai-AI-002-c83e",
+        "executionId": "ai-20261201-155907-f6d2",
+        "taskId": "AI-004",
+        "branch": "feature/aihc-ai-AI-004-f6d2",
         "ownedFiles": [
-          "functions/ai_input_privacy.test.js"
+          "functions/validation.js",
+          "functions/validation.test.js"
         ],
-        "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
-        "currentCommit": "9151f11c48427584ea7a2b88072fdb218b337fc1",
-        "lastCheckpoint": "2026-12-01T15:47:00Z",
-        "leaseExpires": "2026-12-01T15:47:00Z",
+        "startingCommit": "9d403e9d7af3ec1eb019d55175410c32dd3db750",
+        "currentCommit": "2f7b09065db6b10df6efb8e8385d666910d3b7f4",
+        "lastCheckpoint": "2026-12-01T16:01:00Z",
+        "leaseExpires": "2026-12-01T16:01:00Z",
         "dependencies": [],
-        "testResults": "Node 22.16.0: 6 passed, 0 failed; exact source and test Git blob hashes verified. PR CI pending; no live calls.",
+        "testResults": "Node 22.16.0: 4 passed, 0 failed; committed blob hashes match tested files.",
         "blockers": [
-          "Integration CI and review pending",
-          "PII inside free-text questions is not automatically redacted; live callable transport and model safety remain unverified."
+          "Integration CI and review pending; live Gemini and deployed Firebase not verified."
         ]
       }
     },
     "05": {
-      "status": "AVAILABLE",
-      "lastExecutionId": "qa-20261201-1546-b791",
-      "lastTaskId": "QA-002",
-      "lastCheckpoint": "2026-12-01T15:47:00Z"
+      "status": "IN_PROGRESS",
+      "executionId": "qa-20261201-1656-9e71",
+      "taskId": "QA-004",
+      "branch": "feature/aihc-testing-QA-004-9e71",
+      "ownedFiles": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "startingCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "currentCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "lastCheckpoint": "2026-12-01T16:56:00Z",
+      "leaseExpires": "2026-12-01T17:26:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."

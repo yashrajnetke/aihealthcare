@@ -59,6 +59,14 @@
       ],
       "mergeCommit": "a970b138deb4ae64847fae328fa46c59eea3300c",
       "testStatus": "Independent Flutter CI passed, run 46681704879; live token refresh unverified."
+    },
+    {
+      "taskId": "INT-003",
+      "branch": "feature/aihc-leadership-INT-003-4fa9",
+      "pr": 10,
+      "status": "MERGED",
+      "mergeCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "testStatus": "PR #10 exact head de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32; run 46685810143 backend syntax/npm test and Flutter analyze/test passed; integration base changes only README and coordination. Squash merge 77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c; post-merge combined Android not yet verified."
     }
   ]
 }
