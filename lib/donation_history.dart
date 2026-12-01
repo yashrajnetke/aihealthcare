@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+bool validDonationDate(DateTime date, DateTime today) =>
+    !DateUtils.dateOnly(date).isAfter(DateUtils.dateOnly(today)) &&
+    !date.isBefore(DateTime(1900));
+
+class DonationHistory extends StatefulWidget {
+  const DonationHistory({super.key});
+  @override State<DonationHistory> createState() => _DonationHistoryState();
+}
+class _DonationHistoryState extends State<DonationHistory> {
+  final hospital = TextEditingController();
+  final form = GlobalKey<FormState>();
+  final groups = const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  late final String? uid = FirebaseAuth.instance.currentUser?.uid;
+  late final records = FirebaseFirestore.instance.collection('users').doc(uid!).collection('donations');
+  late final stream = records.snapshots();
+  DateTime date = DateUtils.dateOnly(DateTime.now());
+  String? group;
+  bool busy = false;
+  String message = '';
+  @override void dispose() { hospital.dispose(); super.dispose(); }
+  Future<void> save() async {
+    if (busy || !form.currentState!.validate() || !validDonationDate(date, DateTime.now())) return;
+    if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await records.add({
+        'hospital': hospital.text.trim(),
+        'bloodGroup': group,
+        'donationDate': Timestamp.fromDate(date),
+        'source': 'self-reported',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      hospital.clear();
+      setState(() => message = 'Donation recorded.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Unable to save donation. Check connection and permissions.');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  @override Widget build(BuildContext context) {
+    if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) {
+      return const Scaffold(body: Center(child: Text('Sign in required')));
+    }
+    return Scaffold(appBar: AppBar(title: const Text('Donation history')),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        const Text('Personal, self-reported records. These do not establish medical eligibility to donate.'),
+        Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
+            decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
+            validator: (v) => v == null || v.trim().isEmpty ? 'Enter donation location' : null),
+          DropdownButtonFormField<String>(initialValue: group,
+            decoration: const InputDecoration(labelText: 'Blood group'),
+            items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+            onChanged: busy ? null : (v) => setState(() => group = v),
+            validator: (v) => v == null ? 'Select blood group' : null),
+          OutlinedButton(onPressed: busy ? null : () async {
+            final picked = await showDatePicker(context: context, initialDate: date,
+              firstDate: DateTime(1900), lastDate: DateTime.now());
+            if (picked != null && mounted) setState(() => date = picked);
+          }, child: Text(MaterialLocalizations.of(context).formatMediumDate(date))),
+          FilledButton(onPressed: busy ? null : save, child: const Text('Add donation')),
+          if (busy) const LinearProgressIndicator(),
+          if (message.isNotEmpty) Text(message),
+        ])),
+        const Divider(),
+        StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
+          if (snapshot.hasError) return const Text('Unable to load donation history.');
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final docs = snapshot.data!.docs.toList();
+          int stamp(QueryDocumentSnapshot<Map<String,dynamic>> d) {
+            final value = d.data()['donationDate'];
+            return value is Timestamp ? value.millisecondsSinceEpoch : 0;
+          }
+          docs.sort((a,b) => stamp(b).compareTo(stamp(a)));
+          if (docs.isEmpty) return const Text('No donation records yet.');
+          return Column(children: [
+            for (final doc in docs) ListTile(
+              leading: const Icon(Icons.bloodtype),
+              title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Donation record'),
+              subtitle: Text(doc.data()['donationDate'] is Timestamp
+                ? MaterialLocalizations.of(context).formatMediumDate((doc.data()['donationDate'] as Timestamp).toDate())
+                : 'Date unavailable'),
+              trailing: Text(doc.data()['bloodGroup'] is String ? doc.data()['bloodGroup'] as String : ''),
+            ),
+          ]);
+        }),
+      ]));
+  }
+}
