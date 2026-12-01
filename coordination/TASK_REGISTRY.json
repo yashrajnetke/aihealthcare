@@ -700,8 +700,8 @@
       "role": "06",
       "feature": "Bind private blood request consent to exact draft and reject unsafe message field characters",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "blood-20261201-1713-4c91",
+      "status": "TESTING",
+      "owner": null,
       "branch": "feature/aihc-blood-BD-001-4c91",
       "files": [
         "lib/blood_requests.dart",
@@ -710,8 +710,16 @@
       "dependencies": [],
       "acceptance": "Any draft edits clear consent, validation blocks unsafe line/control characters, normal private sharing unchanged, independent Flutter CI",
       "startCommit": "e891aebee573e20ab9a6d0cf83e0887af2109b05",
-      "testStatus": "NOT_RUN",
-      "blockers": []
+      "testStatus": "Two Dart regression tests authored; exact two-file PR diff reviewed. Flutter/Dart not installed locally. [{\"id\":46700796556,\"status\":\"in_progress\",\"conclusion\":null,\"url\":\"https://github.com/yashrajnetke/aihealthcare/actions/runs/46700796556\"}]",
+      "blockers": [
+        "Flutter analyze and regression suite must pass on exact PR revision before merge.",
+        "Live Firestore and actual emergency dispatch not verified or modified."
+      ],
+      "latestCommit": "1aa48f9d11173b2d5f48d648b76c80d2ae055fbb",
+      "pr": 23,
+      "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/23",
+      "lastCheckpoint": "2026-12-01T17:15:00Z",
+      "completedBy": "blood-20261201-1713-4c91"
     },
     {
       "id": "QA-007",

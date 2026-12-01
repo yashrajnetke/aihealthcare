@@ -3,17 +3,6 @@
   "lastUpdated": "2026-12-01T17:15:00Z",
   "active": [
     {
-      "taskId": "BD-001",
-      "executionId": "blood-20261201-1713-4c91",
-      "role": "06",
-      "branch": "feature/aihc-blood-BD-001-4c91",
-      "paths": [
-        "lib/blood_requests.dart",
-        "test/blood_requests_test.dart"
-      ],
-      "leaseExpires": "2026-12-01T17:43:00Z"
-    },
-    {
       "executionId": "AIHC-20261201-1739-c82f",
       "taskId": "AI-006",
       "role": "04",
@@ -147,6 +136,15 @@
         ".github/workflows/firebase-emulator.yml"
       ],
       "reason": "PR #24 pending emulator and integration review"
+    },
+    {
+      "taskId": "BD-001",
+      "branch": "feature/aihc-blood-BD-001-4c91",
+      "paths": [
+        "lib/blood_requests.dart",
+        "test/blood_requests_test.dart"
+      ],
+      "reason": "PR #23 pending independent validation; preserve submitted files until review."
     }
   ],
   "sharedFiles": [
