@@ -754,8 +754,8 @@
       "role": "04",
       "feature": "Fail closed on partially missing AI quota counters",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "AIHC-20261201-1739-c82f",
+      "status": "READY_FOR_REVIEW",
+      "owner": null,
       "branch": "feature/aihc-ai-AI-006-c82f",
       "files": [
         "functions/request_policy.js",
@@ -765,10 +765,18 @@
         "AI-005"
       ],
       "acceptance": "Missing daily or minute fields on a nonempty quota record must not reset counters; preserve empty records, valid rollover and prior safety tests",
-      "testStatus": "NOT_RUN",
+      "testStatus": "Node v22.16.0: before fix 6 passed/2 failed; after fix 8 passed/0 failed. Both syntax checks passed; Git blobs match tested files. Independent PR CI pending.",
       "startCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
-      "lastCheckpoint": "2026-12-01T17:13:30Z",
-      "blockers": []
+      "lastCheckpoint": "2026-12-01T17:15:00Z",
+      "blockers": [
+        "PR #25 CI and integration review pending; no live Firebase/Gemini verification.",
+        "Malformed deployed quota records may require authorized repair; no production writes."
+      ],
+      "completedBy": "AIHC-20261201-1739-c82f",
+      "latestCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
+      "pr": 25,
+      "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/25",
+      "nextAction": "Check exact PR CI, review base and integrate only if green."
     },
     {
       "id": "HT-001",

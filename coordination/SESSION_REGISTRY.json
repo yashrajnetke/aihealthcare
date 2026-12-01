@@ -69,23 +69,29 @@
       }
     },
     "04": {
-      "status": "ACTIVE",
-      "executionId": "AIHC-20261201-1739-c82f",
-      "taskId": "AI-006",
-      "branch": "feature/aihc-ai-AI-006-c82f",
-      "ownedFiles": [
-        "functions/request_policy.js",
-        "functions/request_policy.test.js"
-      ],
-      "startingCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
-      "currentCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
-      "lastCheckpoint": "2026-12-01T17:13:30Z",
-      "leaseExpires": "2026-12-01T17:43:30Z",
-      "dependencies": [
-        "AI-005"
-      ],
-      "testResults": "NOT_RUN",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "AIHC-20261201-1739-c82f",
+        "taskId": "AI-006",
+        "branch": "feature/aihc-ai-AI-006-c82f",
+        "ownedFiles": [
+          "functions/request_policy.js",
+          "functions/request_policy.test.js"
+        ],
+        "startingCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
+        "currentCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
+        "lastCheckpoint": "2026-12-01T17:15:00Z",
+        "leaseExpires": "2026-12-01T17:15:00Z",
+        "dependencies": [
+          "AI-005"
+        ],
+        "testResults": "Node v22.16.0: before fix 6 passed/2 failed; after fix 8 passed/0 failed. Both syntax checks passed; Git blobs match tested files. Independent PR CI pending.",
+        "blockers": [
+          "PR #25 CI and integration review pending; no live Firebase/Gemini verification.",
+          "Malformed deployed quota records may require authorized repair; no production writes."
+        ]
+      }
     },
     "05": {
       "status": "AVAILABLE",

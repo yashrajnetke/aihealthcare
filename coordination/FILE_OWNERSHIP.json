@@ -3,17 +3,6 @@
   "lastUpdated": "2026-12-01T17:15:00Z",
   "active": [
     {
-      "executionId": "AIHC-20261201-1739-c82f",
-      "taskId": "AI-006",
-      "role": "04",
-      "branch": "feature/aihc-ai-AI-006-c82f",
-      "paths": [
-        "functions/request_policy.js",
-        "functions/request_policy.test.js"
-      ],
-      "leaseExpires": "2026-12-01T17:43:30Z"
-    },
-    {
       "taskId": "HT-001",
       "executionId": "health-20261201-1715-4fa82",
       "branch": "feature/aihc-testing-HT-001-4fa82",
@@ -145,6 +134,15 @@
         "test/blood_requests_test.dart"
       ],
       "reason": "PR #23 pending independent validation; preserve submitted files until review."
+    },
+    {
+      "taskId": "AI-006",
+      "branch": "feature/aihc-ai-AI-006-c82f",
+      "paths": [
+        "functions/request_policy.js",
+        "functions/request_policy.test.js"
+      ],
+      "reason": "PR #25 submitted for integration review; preserve files."
     }
   ],
   "sharedFiles": [
