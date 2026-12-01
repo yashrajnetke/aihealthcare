@@ -43,9 +43,9 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused && !busy) {
+    if (state == AppLifecycleState.paused) {
       setState(() {
-        generation++;
+        if (!busy) generation++;
         clearReadings();
         status = 'Readings cleared while the app was inactive. Refresh to view them.';
       });
@@ -93,11 +93,12 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
       final start = DateTime(now.year, now.month, now.day);
       if (readSteps) {
         final count = await health.getTotalStepsInInterval(start, now);
-        if (!mounted || operation != generation) return;
+        if (!mounted || operation != generation ||
+            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
         setState(() {
           steps = count != null && count >= 0 ? count : null;
           refreshedAt = now;
-          status = count == null ? 'No step total was returned by Health Connect.' : '';
+          status = steps == null ? 'No valid step total was returned by Health Connect.' : '';
         });
       } else {
         final records = await health.getHealthDataFromTypes(
@@ -107,7 +108,8 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
           return value is NumericHealthValue && value.numericValue.isFinite &&
             value.numericValue > 0 && !record.dateTo.isAfter(now);
         }).toList()..sort((a, b) => b.dateTo.compareTo(a.dateTo));
-        if (!mounted || operation != generation) return;
+        if (!mounted || operation != generation ||
+            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
         setState(() {
           refreshedAt = now;
           if (valid.isEmpty) {
