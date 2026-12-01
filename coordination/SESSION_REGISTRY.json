@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:14:00Z",
+  "lastUpdated": "2026-12-01T17:13:30Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -63,26 +63,23 @@
       "blockers": []
     },
     "04": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "ai-20261201-1656-a710",
-        "taskId": "AI-005",
-        "branch": "feature/aihc-ai-AI-005-a710",
-        "ownedFiles": [
-          "functions/request_policy.js",
-          "functions/request_policy.test.js"
-        ],
-        "startingCommit": "9cb3bf8c6129d8c3042c20abe6b1af2a4d6a5d2f",
-        "currentCommit": "3c5ad0777d16cf9ea76f9fd0a2a203a820bda6a1",
-        "lastCheckpoint": "2026-12-01T17:03:00Z",
-        "leaseExpires": "2026-12-01T17:03:00Z",
-        "dependencies": [],
-        "testResults": "Node 22.16.0: node --test request_policy.test.js, 6 passed, 0 failed; exact source and test Git blob hashes match committed files.",
-        "blockers": [
-          "PR #15 integration CI and review pending; deployed Firestore and Gemini not verified."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "AIHC-20261201-1739-c82f",
+      "taskId": "AI-006",
+      "branch": "feature/aihc-ai-AI-006-c82f",
+      "ownedFiles": [
+        "functions/request_policy.js",
+        "functions/request_policy.test.js"
+      ],
+      "startingCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
+      "currentCommit": "010a59ab2ab3c2ce08b3dba6aeac4e1c3f21b7e4",
+      "lastCheckpoint": "2026-12-01T17:13:30Z",
+      "leaseExpires": "2026-12-01T17:43:30Z",
+      "dependencies": [
+        "AI-005"
+      ],
+      "testResults": "NOT_RUN",
+      "blockers": []
     },
     "05": {
       "status": "ACTIVE",
