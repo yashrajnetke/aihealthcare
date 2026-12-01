@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+
+class HealthChat extends StatefulWidget {
+  const HealthChat({super.key});
+  @override State<HealthChat> createState() => _HealthChatState();
+}
+class _HealthChatState extends State<HealthChat> {
+  final question = TextEditingController();
+  bool consent = false, busy = false;
+  String error = '';
+  final messages = <({String question, String answer})>[];
+  @override void dispose() { question.dispose(); super.dispose(); }
+
+  Future<void> send() async {
+    if (busy || !consent) return;
+    final value = question.text.trim();
+    if (value.length < 3 || value.length > 1500) {
+      setState(() => error = 'Enter a question between 3 and 1500 characters.');
+      return;
+    }
+    setState(() { busy = true; error = ''; });
+    try {
+      final call = FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(
+        'healthEducationV1', options: HttpsCallableOptions(timeout: const Duration(seconds: 50)));
+      final result = await call.call<dynamic>({'question': value, 'consent': true});
+      final data = result.data;
+      if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty) {
+        throw StateError('Invalid answer');
+      }
+      if (!mounted) return;
+      setState(() {
+        messages.add((question: value, answer: data['answer'] as String));
+        if (messages.length > 10) messages.removeAt(0);
+        question.clear();
+        consent = false;
+      });
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) setState(() => error = switch (e.code) {
+        'permission-denied' || 'unauthenticated' => 'Sign in and verify your email first.',
+        'resource-exhausted' => 'Usage limit reached. Try later.',
+        _ => 'AI service unavailable. No answer was generated.',
+      });
+    } catch (_) {
+      if (mounted) setState(() => error = 'AI service unavailable. No answer was generated.');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  @override Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('AI Health Assistant', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      const Text('General education only. AI may make mistakes. For urgent symptoms or blood needs contact emergency services or your treating hospital. Do not rely on this chat for diagnosis or treatment.'),
+      for (final message in messages) ...[
+        Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(message.question))),
+        Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(message.answer))),
+      ],
+      if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState(messages.clear), child: const Text('Clear conversation')),
+      TextField(controller: question, enabled: !busy, maxLength: 1500, minLines: 2, maxLines: 5,
+        decoration: const InputDecoration(labelText: 'Ask a general question')),
+      CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
+        title: const Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.')),
+      FilledButton(onPressed: busy || !consent ? null : send, child: const Text('Send question')),
+      if (busy) const LinearProgressIndicator(),
+      if (error.isNotEmpty) Text(error),
+    ]);
+}
