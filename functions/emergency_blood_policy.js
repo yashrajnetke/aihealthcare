@@ -9,15 +9,15 @@ function validCoordinate(value, min, max) {
 }
 
 function normalizeEmergencyRequest(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||\n      Object.keys(input).some(key => !['hospital','city','contactNumber','bloodGroup','units','urgency','latitude','longitude'].includes(key))) return null;
   const hospital = typeof input.hospital === 'string' ? input.hospital.trim() : '';
   const city = typeof input.city === 'string' ? input.city.trim() : '';
-  const phone = typeof input.contactNumber === 'string' ? input.contactNumber.replace(/[\\s()-]/g, '') : '';
+  const phone = typeof input.contactNumber === 'string' ? input.contactNumber.replace(/[\s()-]/g, '') : '';
   const bloodGroup = input.bloodGroup;
   const units = input.units;
   const urgency = input.urgency;
   if (!hospital || hospital.length > 150 || !city || city.length > 100) return null;
-  if (!/^\\+?[0-9]{8,15}$/.test(phone)) return null;
+  if (!/^\+?[0-9]{8,15}$/.test(phone)) return null;
   if (!BLOOD_GROUPS.includes(bloodGroup) || !Number.isSafeInteger(units) || units < 1 || units > 20) return null;
   if (!URGENCIES.includes(urgency)) return null;
   if (!validCoordinate(input.latitude, -90, 90) || !validCoordinate(input.longitude, -180, 180)) return null;
