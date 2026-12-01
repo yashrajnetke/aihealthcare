@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T17:26:00Z",
+  "lastUpdated": "2026-12-01T17:27:00Z",
   "active": [
     {
       "taskId": "INT-006",
@@ -22,6 +22,16 @@
         "functions/ai_callable_auth.test.js"
       ],
       "leaseExpires": "2026-12-01T17:56:00Z"
+    },
+    {
+      "taskId": "QA-008-9d7a",
+      "executionId": "qa-20261201-1726-9d7a",
+      "branch": "feature/aihc-testing-QA-008-9d7a",
+      "paths": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "leaseExpires": "2026-12-01T17:57:00Z"
     }
   ],
   "coordinationTransactions": [

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:26:00Z",
+  "lastUpdated": "2026-12-01T17:27:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -84,28 +84,21 @@
       "blockers": []
     },
     "05": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "qa-20261201-1714-dn61",
-        "taskId": "QA-007",
-        "branch": "feature/aihc-testing-QA-007-dn61",
-        "ownedFiles": [
-          "firestore.rules",
-          "emulator-tests/rules.cjs",
-          ".github/workflows/firebase-emulator.yml"
-        ],
-        "startingCommit": "d43101600de0014c9975cf4e16204ca42f594d76",
-        "currentCommit": "42f3e560a2c06c4f76ae639c2465e85668792fbc",
-        "lastCheckpoint": "2026-12-01T17:15:00Z",
-        "leaseExpires": "2026-12-01T17:15:00Z",
-        "dependencies": [],
-        "testResults": "Exact three-file Git comparison verified; Firebase emulator PR workflow 46700806827 queued. No local emulator execution or live Firebase test.",
-        "blockers": [
-          "Wait for exact PR emulator and independent validation; do not merge without passing checks.",
-          "Review UI-003 compatibility and existing deployed donation schema before any rules deployment."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "qa-20261201-1726-9d7a",
+      "taskId": "QA-008-9d7a",
+      "branch": "feature/aihc-testing-QA-008-9d7a",
+      "ownedFiles": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "startingCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+      "currentCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+      "lastCheckpoint": "2026-12-01T17:27:00Z",
+      "leaseExpires": "2026-12-01T17:57:00Z",
+      "dependencies": [],
+      "testResults": "Pending regression",
+      "blockers": []
     },
     "06": {
       "status": "AVAILABLE",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T17:26:00Z",
+  "lastUpdated": "2026-12-01T17:27:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -862,6 +862,24 @@
       "acceptance": "Reject missing token, unverified auth, and invalid quota document UID before database/model access; regression tests exercise actual handler",
       "startCommit": "0c039a7533833d98524ae22ced0a2facc8aa0bc2",
       "testStatus": "NOT_RUN",
+      "blockers": []
+    },
+    {
+      "id": "QA-008-9d7a",
+      "role": "05",
+      "feature": "Reject out-of-range appointment notice timestamps at backend projection",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "owner": "qa-20261201-1726-9d7a",
+      "branch": "feature/aihc-testing-QA-008-9d7a",
+      "files": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "dependencies": [],
+      "acceptance": "Reject milliseconds outside Firestore timestamp maximum; preserve valid and existing privacy projection tests",
+      "startCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+      "lastCheckpoint": "2026-12-01T17:27:00Z",
       "blockers": []
     }
   ]
