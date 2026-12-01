@@ -12,3 +12,13 @@
 - PR #10 exact head de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32; run 46685810143 backend syntax/npm test and Flutter analyze/test passed; integration base changes only README and coordination. Squash merge 77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c; post-merge combined Android not yet verified.
 
 - PR #7 refreshed against 41d5cd19; exact comparison changes only .github/workflows/android.yml, adding coordination/** and README.md to push paths-ignore. All jobs and workflow_dispatch retained. PR CI not yet returned by commit lookup; no merge until verified.
+
+## Integration batch — 2026-12-01 (INT-004)
+
+- INT-002 / PR #7: [CI 46697811416](https://github.com/yashrajnetke/aihealthcare/actions/runs/46697811416) passed Flutter analysis/test and backend syntax/npm test on 20aa9c41ba0e5f714d0ed80b2c195f39d3d97c5f. Reviewed disjoint patch; merged eb49898b1103be83f9e0dedfd6d3edcd9d26c83d.
+- QA-004 / PR #14: [CI 46697899643](https://github.com/yashrajnetke/aihealthcare/actions/runs/46697899643) passed Flutter analysis/test and backend syntax/npm test on 978c34c07bb61efb75afd090f7073d5ad038c59c. Reviewed disjoint patch; merged e9749a2f81ec540019327bf83e5b25c8b88875f7.
+- AI-005 / PR #15: [CI 46698112565](https://github.com/yashrajnetke/aihealthcare/actions/runs/46698112565) passed Flutter analysis/test and backend syntax/npm test on 3c5ad0777d16cf9ea76f9fd0a2a203a820bda6a1. Reviewed disjoint patch; merged 6a460d1229dbdb9171ce3f46f69fd9e7f06a3a27.
+- UI-002 / PR #16: [CI 46698181647](https://github.com/yashrajnetke/aihealthcare/actions/runs/46698181647) passed Flutter analysis/test and backend syntax/npm test on 136c862bfa12412b1b5f5c1e76504f3a0844cf07. Reviewed disjoint patch; merged 40efdde64b95fbd70b22ad1db6118a4dffed7e9a.
+- QA-005 / PR #17: [CI 46698370245](https://github.com/yashrajnetke/aihealthcare/actions/runs/46698370245) passed Flutter analysis/test and backend syntax/npm test on 9546f44d236443d5fed8af865f1c7d622180cca2. Reviewed disjoint patch; merged 2ebbb11eac485571c2409cd6d52db7eba00849f8.
+
+Combined integration build and physical/live service acceptance not verified in this execution. No production Firebase changes.

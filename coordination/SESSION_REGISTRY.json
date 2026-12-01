@@ -2,21 +2,26 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:10:00Z",
+  "lastUpdated": "2026-12-01T17:09:00Z",
   "roles": {
     "01": {
-      "status": "ACTIVE",
-      "executionId": "lead-20261201-1708-6d21",
-      "taskId": "INT-004",
-      "branch": "feature/initial-flutter-app",
-      "ownedFiles": [],
-      "startingCommit": "ae5d195530755d4f28693aa3281088b2070f87e1",
-      "currentCommit": "ae5d195530755d4f28693aa3281088b2070f87e1",
-      "lastCheckpoint": "2026-12-01T17:08:00Z",
-      "leaseExpires": "2026-12-01T17:38:00Z",
-      "dependencies": [],
-      "testResults": "PRs 7,14,15,16,17 exact head CI passed; patch and base reviewed",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "lead-20261201-1708-6d21",
+        "taskId": "INT-004",
+        "branch": "feature/initial-flutter-app",
+        "ownedFiles": [],
+        "startingCommit": "ae5d195530755d4f28693aa3281088b2070f87e1",
+        "currentCommit": "7d5458d4bc960a202d75e144daae195be834adb6",
+        "lastCheckpoint": "2026-12-01T17:09:00Z",
+        "leaseExpires": "2026-12-01T17:09:00Z",
+        "dependencies": [],
+        "testResults": "Five independent PR runs passed; five merges confirmed. Combined integration CI not yet observed.",
+        "blockers": [
+          "Combined Android validation pending."
+        ]
+      }
     },
     "02": {
       "status": "AVAILABLE",
