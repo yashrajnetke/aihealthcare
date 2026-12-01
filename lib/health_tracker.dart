@@ -1,0 +1,154 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:health/health.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+class HealthTracker extends StatefulWidget {
+  const HealthTracker({super.key});
+  @override
+  State<HealthTracker> createState() => _HealthTrackerState();
+}
+
+class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserver {
+  final health = Health();
+  bool busy = false;
+  int? steps;
+  double? heartRate;
+  DateTime? measuredAt;
+  DateTime? refreshedAt;
+  String? source;
+  String status = '';
+  int generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    generation++;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void clearReadings() {
+    steps = null;
+    heartRate = null;
+    measuredAt = null;
+    refreshedAt = null;
+    source = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && !busy) {
+      setState(() {
+        generation++;
+        clearReadings();
+        status = 'Readings cleared while the app was inactive. Refresh to view them.';
+      });
+    }
+  }
+
+  Future<void> read(bool readSteps) async {
+    if (busy) return;
+    final agreed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: Text(readSteps ? 'Read your step count?' : 'Read your heart rate?'),
+        content: const Text('Read today’s data from Android Health Connect on this device. It may include data synced by your wearable or entered manually. No health data is uploaded to Firebase or sent to AI.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow read')),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted || busy) return;
+    final operation = ++generation;
+    setState(() { busy = true; clearReadings(); status = ''; });
+    try {
+      if (!Platform.isAndroid) {
+        throw UnsupportedError('Android only');
+      }
+      await health.configure();
+      if (readSteps && !await Permission.activityRecognition.request().isGranted) {
+        if (mounted) setState(() => status = 'Activity permission was not granted.');
+        return;
+      }
+      final types = [readSteps ? HealthDataType.STEPS : HealthDataType.HEART_RATE];
+      final permissions = [HealthDataAccess.READ];
+      var granted = await health.hasPermissions(types, permissions: permissions) == true;
+      if (!granted) {
+        await health.requestAuthorization(types, permissions: permissions);
+        granted = await health.hasPermissions(types, permissions: permissions) == true;
+      }
+      if (!granted) {
+        if (mounted) setState(() => status = 'Health Connect read permission was not granted. Review it in Android settings.');
+        return;
+      }
+      final now = DateTime.now();
+      final start = DateTime(now.year, now.month, now.day);
+      if (readSteps) {
+        final count = await health.getTotalStepsInInterval(start, now);
+        if (!mounted || operation != generation) return;
+        setState(() {
+          steps = count != null && count >= 0 ? count : null;
+          refreshedAt = now;
+          status = count == null ? 'No step total was returned by Health Connect.' : '';
+        });
+      } else {
+        final records = await health.getHealthDataFromTypes(
+          types: types, startTime: start, endTime: now);
+        final valid = records.where((record) {
+          final value = record.value;
+          return value is NumericHealthValue && value.numericValue.isFinite &&
+            value.numericValue > 0 && !record.dateTo.isAfter(now);
+        }).toList()..sort((a, b) => b.dateTo.compareTo(a.dateTo));
+        if (!mounted || operation != generation) return;
+        setState(() {
+          refreshedAt = now;
+          if (valid.isEmpty) {
+            status = 'No heart rate records for today. Sync your wearable or health app first.';
+          } else {
+            final latest = valid.first;
+            heartRate = (latest.value as NumericHealthValue).numericValue.toDouble();
+            measuredAt = latest.dateTo;
+            source = latest.sourceName;
+          }
+        });
+      }
+    } on UnsupportedError {
+      if (mounted) setState(() => status = 'Health Connect is unavailable on this device. Check Android settings or install/update Health Connect.');
+    } catch (_) {
+      if (mounted) setState(() => status = 'Unable to read Health Connect. Check installation, sync and permissions, then retry.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Health tracker')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
+      const Text('Health Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      const Text('Sync your compatible smartwatch or fitness app with Android Health Connect first. This is a read-only wellness view, not live medical monitoring or a direct Bluetooth pairing service.'),
+      const SizedBox(height: 16),
+      FilledButton.icon(onPressed: busy ? null : () => read(true),
+        icon: const Icon(Icons.directions_walk), label: const Text('Read today’s steps')),
+      OutlinedButton.icon(onPressed: busy ? null : () => read(false),
+        icon: const Icon(Icons.favorite_outline), label: const Text('Read latest heart rate')),
+      if (busy) const LinearProgressIndicator(),
+      if (steps != null) ListTile(title: Text('$steps steps'), subtitle: const Text('Today’s Health Connect aggregate; may include phone and wearable data')),
+      if (heartRate != null) ListTile(title: Text('${heartRate!.toStringAsFixed(1)} bpm'),
+        subtitle: Text('Recorded: $measuredAt\nSource: ${source?.isNotEmpty == true ? source : "Health Connect"}')),
+      if (refreshedAt != null) Text('Read at: $refreshedAt'),
+      if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
+      TextButton(onPressed: busy ? null : () => setState(() { clearReadings(); status = 'Readings cleared.'; }),
+        child: const Text('Clear displayed data')),
+      const Text('Permissions can be revoked in Android Health Connect settings. This screen does not store or upload readings. Seek medical care for concerning symptoms regardless of displayed readings.'),
+    ])),
+  );
+}
