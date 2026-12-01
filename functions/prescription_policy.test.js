@@ -1,0 +1,32 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {normalizeCreate, normalizeDelete, ownerUid, publicRecord, sameRecord} = require('./prescription_policy');
+const now = Date.parse('2026-12-01T12:00:00Z');
+const id = 'test_record_1234567890';
+const sample = {requestId:id, title:' Existing prescription ', instructions:'As written on the original document', prescribedOn:'2026-11-30', consent:true};
+test('accepts bounded consented transcription, never adds a medication instruction',()=>{
+  assert.deepEqual(normalizeCreate(sample,now), {requestId:id,title:'Existing prescription',instructions:sample.instructions,prescribedOn:sample.prescribedOn});
+  assert.equal(normalizeCreate({...sample,instructions:''},now).instructions,'');
+});
+test('rejects forged owner, missing consent, bad ID, invalid dates, and oversized or control text',()=>{
+  for(const change of [{uid:'another-user'},{consent:false},{requestId:'../other'},{prescribedOn:'2026-02-30'},{prescribedOn:'2027-01-01'},{title:' '},{title:'x'.repeat(121)},{instructions:'x'.repeat(501)},{instructions:'x\u0000y'}]) {
+    assert.equal(normalizeCreate({...sample,...change},now),null);
+  }
+  assert.equal(normalizeCreate(null,now),null);
+});
+test('requires verified auth UID and confirmed owner-scoped deletion',()=>{
+  assert.equal(ownerUid({auth:{uid:'account-1',token:{email_verified:true}}}),'account-1');
+  assert.equal(ownerUid({auth:{uid:'account-1',token:{email_verified:false}}}),null);
+  assert.equal(ownerUid({auth:{uid:'../other',token:{email_verified:true}}}),null);
+  assert.equal(normalizeDelete({id,confirmed:true}),id);
+  assert.equal(normalizeDelete({id,confirmed:true,uid:'other'}),null);
+  assert.equal(normalizeDelete({id,confirmed:false}),null);
+});
+test('public projection strips unrelated fields and rejects non-self-reported records',()=>{
+  const data={title:'Existing prescription',instructions:'',prescribedOn:'2026-11-30',createdAtMs:now,source:'self-reported',privateField:'not returned'};
+  assert.deepEqual(publicRecord(id,data,now),{id,title:data.title,instructions:'',prescribedOn:data.prescribedOn,createdAtMs:now,source:'self-reported'});
+  assert.equal(publicRecord(id,{...data,source:'doctor-issued'},now),null);
+  assert.equal(sameRecord(data,{...data,createdAtMs:now+1}),true);
+  assert.equal(sameRecord(data,{...data,title:'Changed'}),false);
+});
