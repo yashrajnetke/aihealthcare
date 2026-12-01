@@ -155,12 +155,12 @@ class _LoginScreenState extends State<LoginScreen> {
       final signedIn = await widget.googleLogin();
       // Only AuthGate's real Firebase session can open the signed-in dashboard.
       if (mounted && !signedIn) {
-        setState(() => message = 'Google sign-in canceled. You can try again.');
+        setState(() => message = 'Google sign-in did not complete. Retry; if it fails again, check your Google account and registered APK signing certificate.');
       }
     } on GoogleSignInException catch (error) {
       if (mounted) setState(() => message =
         error.code == GoogleSignInExceptionCode.canceled
-          ? 'Google sign-in canceled. You can try again.'
+          ? 'Google sign-in did not complete. Retry; if it fails again, check your Google account and registered APK signing certificate.'
           : 'Google sign-in unavailable. Check the device account, connection and Android OAuth configuration.');
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => message = switch (error.code) {

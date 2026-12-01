@@ -17,7 +17,7 @@ void main() {
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();
     expect(calls, 1);
-    expect(find.text('Google sign-in canceled. You can try again.'), findsOneWidget);
+    expect(find.text('Google sign-in did not complete. Retry; if it fails again, check your Google account and registered APK signing certificate.'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();

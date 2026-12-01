@@ -10,6 +10,14 @@ class _HealthChatState extends State<HealthChat> {
   bool consent = false, busy = false;
   String error = '';
   String language = 'en';
+  String mode = 'general';
+  static const modes = <String, String>{
+    'general': 'General health education',
+    'symptoms': 'Understand symptoms',
+    'report_terms': 'Understand medical report terms',
+    'prevention': 'Preventive health',
+    'specialty': 'Understand doctor specialties',
+  };
   final messages = <({String question, String answer})>[];
   @override void dispose() { question.dispose(); super.dispose(); }
 
@@ -24,7 +32,7 @@ class _HealthChatState extends State<HealthChat> {
     try {
       final call = FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(
         'healthEducationV1', options: HttpsCallableOptions(timeout: const Duration(seconds: 50)));
-      final result = await call.call<dynamic>({'question': value, 'consent': true, 'language': language});
+      final result = await call.call<dynamic>({'question': value, 'consent': true, 'language': language, 'mode': mode});
       final data = result.data;
       if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty) {
         throw StateError('Invalid answer');
@@ -68,6 +76,20 @@ class _HealthChatState extends State<HealthChat> {
           if (value != null) setState(() { language = value; consent = false; });
         },
       ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        initialValue: mode,
+        decoration: const InputDecoration(labelText: 'Education topic'),
+        items: modes.entries.map((entry) =>
+          DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
+        onChanged: busy ? null : (value) {
+          if (value != null) setState(() { mode = value; consent = false; });
+        },
+      ),
+      if (mode == 'report_terms')
+        const Text('Type a medical term or a non-identifying question about a measurement. Do not paste a full medical report or patient details.'),
+      if (mode == 'symptoms')
+        const Text('Not a diagnostic or triage service. If symptoms are severe or urgent, seek medical care immediately.'),
       const SizedBox(height: 12),
       TextField(controller: question, enabled: !busy, maxLength: 1500, minLines: 2, maxLines: 5,
         onChanged: (_) { if (consent) setState(() => consent = false); },

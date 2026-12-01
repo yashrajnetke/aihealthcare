@@ -18,6 +18,8 @@ jobs:
         run: python3 -m unittest discover -s tool -p 'test_configure_health_connect.py'
       - name: Validate notification Android configuration
         run: python3 -m unittest discover -s tool -p 'test_configure_reminders.py'
+      - name: Verify signing certificate policy tests
+        run: python3 -m unittest discover -s tool -p 'test_verify_signing.py'
       - name: Check Cloud Functions JavaScript syntax
         run: node --check functions/index.js
       - name: Run backend unit tests without contacting production services
@@ -49,7 +51,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - name: Restore optional registered debug signing key
+      - name: Restore required registered development signing key
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -59,7 +61,8 @@ jobs:
             printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
             keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
           else
-            echo "No persistent debug signing key configured. Google login requires registering the certificate of this build."
+            echo "::error::Missing ANDROID_DEBUG_KEYSTORE_BASE64. Refusing to publish an APK with an unregistered temporary key."
+            exit 1
           fi
       - name: Build Firebase-configured APK
         env:
@@ -72,6 +75,7 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-debug.apk | tee "$RUNNER_TEMP/apk-signing.txt"
+          python3 tool/verify_signing.py "$RUNNER_TEMP/apk-signing.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: aihealthcare-debug

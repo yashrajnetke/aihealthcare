@@ -4,7 +4,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { validateQuestion, validModel } = require('./validation');
 const { readProviderAnswer } = require('./provider_answer');
-const { replyLanguage, quotaCount } = require('./request_policy');
+const { replyLanguage, quotaCount, educationMode } = require('./request_policy');
 initializeApp();
 const apiKey = defineSecret('GEMINI_API_KEY');
 const model = defineString('GEMINI_MODEL');
@@ -21,6 +21,8 @@ exports.healthEducationV1 = onCall({
   if (!question) throw new HttpsError('invalid-argument', 'Consent and a valid question are required.');
   const language = replyLanguage(request.data.language);
   if (!language) throw new HttpsError('invalid-argument', 'Unsupported response language.');
+  const mode = educationMode(request.data.mode);
+  if (!mode) throw new HttpsError('invalid-argument', 'Unsupported education mode.');
   const chosen = model.value();
   if (!validModel(chosen)) throw new HttpsError('failed-precondition', 'AI model is not configured.');
   const now = new Date();
@@ -54,7 +56,7 @@ exports.healthEducationV1 = onCall({
         headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey.value()},
         signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
-          systemInstruction: {parts: [{text: 'You provide general blood donation and health education only. Do not diagnose, prescribe, determine donor eligibility or blood compatibility, or replace professional care. For urgent or dangerous symptoms or urgent blood needs, advise contacting local emergency services or the treating hospital immediately. Never claim to have checked blood availability. Be concise, state uncertainty, and do not solicit identifying details. Reply in ' + language + '. Safety constraints apply in every language.'}]},
+          systemInstruction: {parts: [{text: 'You provide general blood donation and health education only. Do not diagnose, prescribe, determine donor eligibility or blood compatibility, or replace professional care. For urgent or dangerous symptoms or urgent blood needs, advise contacting local emergency services or the treating hospital immediately. Never claim to have checked blood availability. Be concise, state uncertainty, and do not solicit identifying details. Reply in ' + language + '. Safety constraints apply in every language. ' + mode}]},
           contents: [{role: 'user', parts: [{text: question}]}],
           generationConfig: {maxOutputTokens: 768, temperature: 0.2},
         }),
