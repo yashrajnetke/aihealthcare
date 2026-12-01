@@ -75,10 +75,13 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     }
     setState(() { busy = true; status = ''; matchCount = null; });
     try {
+      final owner = uid;
       final result = await directory.where('cityKey', isEqualTo: donorCityKey(searchCity.text))
           .where('bloodGroup', isEqualTo: searchGroup).limit(50)
-          .get(const GetOptions(source: Source.server));
-      if (mounted) setState(() => matchCount = result.docs.length);
+          .count().get();
+      final count = result.count;
+      if (count == null) throw StateError('Missing donor count');
+      if (mounted && uid == owner) setState(() => matchCount = count);
     } catch (_) {
       if (mounted) setState(() => status = 'Donor search unavailable. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
@@ -92,7 +95,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-      const Text('Exact city and blood group only. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
+      const Text('Exact city and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
       TextField(controller: searchCity, enabled: !busy, maxLength: 100,
         onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, decoration: const InputDecoration(labelText: 'City')),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
@@ -107,7 +110,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         TextField(controller: ownCity, enabled: !busy, maxLength: 100, decoration: const InputDecoration(labelText: 'Your city')),
         groupField('Your blood group', ownGroup, (v) => setState(() => ownGroup = v)),
         CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
-          title: const Text('I agree to share my city, self-reported blood group, account identifier and availability update time with signed-in users. No contact details are published.')),
+          title: const Text('I agree to publish my city, self-reported blood group, account identifier and availability update time to the donor directory. The app search displays only a count. No contact details are published.')),
         FilledButton(onPressed: busy || !consent ? null : () => publish(false), child: Text(listed ? 'Update availability' : 'Publish availability')),
         if (listed) OutlinedButton(onPressed: busy ? null : () => publish(true), child: const Text('Withdraw availability')),
       ],
