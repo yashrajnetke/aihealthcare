@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:46:35Z",
+  "lastUpdated": "2026-12-01T15:47:00Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -64,20 +64,26 @@
       "blockers": []
     },
     "04": {
-      "status": "CLAIMED",
-      "executionId": "ai-20261201-154500-c83e",
-      "taskId": "AI-002",
-      "branch": "feature/aihc-ai-AI-002-c83e",
-      "ownedFiles": [
-        "functions/ai_input_privacy.test.js"
-      ],
-      "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "currentCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "lastCheckpoint": "2026-12-01T15:45:00Z",
-      "leaseExpires": "2026-12-01T16:15:00Z",
-      "dependencies": [],
-      "testResults": "Not run",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "ai-20261201-154500-c83e",
+        "taskId": "AI-002",
+        "branch": "feature/aihc-ai-AI-002-c83e",
+        "ownedFiles": [
+          "functions/ai_input_privacy.test.js"
+        ],
+        "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
+        "currentCommit": "9151f11c48427584ea7a2b88072fdb218b337fc1",
+        "lastCheckpoint": "2026-12-01T15:47:00Z",
+        "leaseExpires": "2026-12-01T15:47:00Z",
+        "dependencies": [],
+        "testResults": "Node 22.16.0: 6 passed, 0 failed; exact source and test Git blob hashes verified. PR CI pending; no live calls.",
+        "blockers": [
+          "Integration CI and review pending",
+          "PII inside free-text questions is not automatically redacted; live callable transport and model safety remain unverified."
+        ]
+      }
     },
     "05": {
       "status": "AVAILABLE",
