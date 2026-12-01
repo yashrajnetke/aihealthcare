@@ -12,6 +12,9 @@ String? _validField(String value) {
       RegExp(r'[0-9@:/\\]').hasMatch(text) ||
       !RegExp(r'[A-Za-z]').hasMatch(text)) return null;
   if (RegExp(r'\b(aadhaar|aadhar|passport|government|date of birth|address|mobile|phone|email|blood group|signature|pin code|identity card|father|mother|guardian|hospital|patient id)\b', caseSensitive: false).hasMatch(text)) return null;
+  // OCR can omit a value. Another bare field label is not personal data.
+  if (RegExp(r'^(?:full name|name of holder|holder name|name|city|town|state|district|country|gender|sex|nationality|occupation|date|dob|age|id|uid|number|surname|first name|last name|given name)$',
+      caseSensitive: false).hasMatch(text)) return null;
   return text;
 }
 
