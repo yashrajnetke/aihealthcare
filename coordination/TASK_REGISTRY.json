@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:46:26Z",
+  "lastUpdated": "2026-12-01T15:47:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -184,15 +184,44 @@
       "role": "05",
       "feature": "Inspect existing emulator and Android build outcomes, diagnose failures",
       "priority": "P0",
-      "status": "IN_PROGRESS",
+      "status": "VERIFIED",
       "files": [],
       "dependencies": [],
       "acceptance": "Exact workflow SHA and job outcomes recorded; coordinate any fixes on legacy branch before edits",
-      "testStatus": "Not run",
-      "blockers": [],
-      "owner": "qa-20261201-1546-b791",
+      "testStatus": "Verified existing CI outcomes; no tests rerun in this execution",
+      "blockers": [
+        "No physical device or live Firebase/AI verification; debug APK predates current coordination head."
+      ],
+      "owner": null,
       "branch": "feature/aihc-testing-QA-002-b791",
-      "startCommit": "2dc503dec75e19cd4cf7ffc91dc8e9fd19ac77d3"
+      "startCommit": "2dc503dec75e19cd4cf7ffc91dc8e9fd19ac77d3",
+      "completedBy": "qa-20261201-1546-b791",
+      "completedAt": "2026-12-01T15:47:00Z",
+      "evidence": [
+        {
+          "run": 46680514354,
+          "sha": "1df8ff1fcb6700b6690d795ed3b9f987da9c7fe4",
+          "result": "backend, Flutter analyze/test, signed debug APK, certificate verification, signed-out emulator smoke passed",
+          "artifact": 15504654866,
+          "archiveBytes": 108429411
+        },
+        {
+          "run": 46681826738,
+          "sha": "4d0f6097f1ec0571f68207504535dbc2f30535c1",
+          "result": "Firestore rules and appointment transaction emulator jobs passed"
+        },
+        {
+          "run": 46681780870,
+          "sha": "53833c7d27ebc04ba419337deda3551783b5c05e",
+          "result": "Flutter analyze/test and backend syntax passed; not backend transaction testing"
+        },
+        {
+          "run": 46681704879,
+          "sha": "3f2b1b6aa8c3265cdc1860bd0ab58a88816e9806",
+          "result": "Flutter analyze/test passed"
+        }
+      ],
+      "nextAction": "Session 01 reconcile exact passing legacy revisions and verify combined integrated build; no merge by QA."
     }
   ]
 }
