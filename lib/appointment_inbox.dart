@@ -8,7 +8,7 @@ class AppointmentNotice {
   final int createdMs;
   static AppointmentNotice? parse(dynamic data) {
     if (data is! Map || data['id'] is! String || data['read'] is! bool ||
-        data['createdMs'] is! int || !const ['requested','confirmed','declined','canceled'].contains(data['state']) ||
+        data['createdMs'] is! int || !const ['requested','confirmed','declined','canceled','providerCanceled'].contains(data['state']) ||
         !const ['patient','provider'].contains(data['role'])) return null;
     final ms = data['createdMs'] as int;
     if (ms <= 0 || ms > 8640000000000000) return null;
@@ -19,6 +19,7 @@ class AppointmentNotice {
     'requested' => role == 'provider' ? 'New appointment request' : 'Appointment request recorded',
     'confirmed' => 'Appointment confirmed',
     'declined' => 'Appointment declined',
+    'providerCanceled' => 'Appointment canceled by provider',
     _ => 'Appointment canceled',
   };
 }
