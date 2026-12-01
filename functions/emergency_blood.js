@@ -31,8 +31,9 @@ async function notifyUser(uid, title, body, data = {}) {
   const tokens = await firestore.collection('emergencyDeviceTokensV1').doc(uid).get();
   const values = Array.isArray(tokens.data()?.tokens) ? tokens.data().tokens.filter(t => typeof t === 'string' && t.length < 4096) : [];
   if (!values.length) return;
+  const uniqueTokens = [...new Set(values)].slice(0, 20);
   const result = await getMessaging().sendEachForMulticast({
-    tokens: [...new Set(values)].slice(0, 20),
+    tokens: uniqueTokens,
     notification: {title, body},
     data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
     android: {priority: 'high', notification: {channelId: 'emergency_blood', sound: 'default'}},
@@ -40,7 +41,7 @@ async function notifyUser(uid, title, body, data = {}) {
   const invalid = [];
   result.responses.forEach((response, index) => {
     if (!response.success && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(response.error?.code)) {
-      invalid.push(values[index]);
+      invalid.push(uniqueTokens[index]);
     }
   });
   if (invalid.length) await tokens.ref.update({tokens: FieldValue.arrayRemove(...invalid)});
