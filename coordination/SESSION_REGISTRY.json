@@ -2,26 +2,24 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:16:00Z",
+  "lastUpdated": "2026-12-01T17:20:00Z",
   "roles": {
     "01": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "lead-20261201-1708-6d21",
-        "taskId": "INT-004",
-        "branch": "feature/initial-flutter-app",
-        "ownedFiles": [],
-        "startingCommit": "ae5d195530755d4f28693aa3281088b2070f87e1",
-        "currentCommit": "7d5458d4bc960a202d75e144daae195be834adb6",
-        "lastCheckpoint": "2026-12-01T17:09:00Z",
-        "leaseExpires": "2026-12-01T17:09:00Z",
-        "dependencies": [],
-        "testResults": "Five independent PR runs passed; five merges confirmed. Combined integration CI not yet observed.",
-        "blockers": [
-          "Combined Android validation pending."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "lead-20261201-1720-8b71",
+      "taskId": "INT-005",
+      "branch": "feature/initial-flutter-app",
+      "ownedFiles": [
+        "coordination/INTEGRATION_QUEUE.json",
+        "coordination/TEST_RESULTS.md"
+      ],
+      "startingCommit": "20b8d83774c7a76d10ef7bd7848ad37001ea71ff",
+      "currentCommit": "20b8d83774c7a76d10ef7bd7848ad37001ea71ff",
+      "lastCheckpoint": "2026-12-01T17:20:00Z",
+      "leaseExpires": "2026-12-01T17:50:00Z",
+      "dependencies": [],
+      "testResults": "Reviewing PR #25 exact successful CI",
+      "blockers": []
     },
     "02": {
       "status": "AVAILABLE",
