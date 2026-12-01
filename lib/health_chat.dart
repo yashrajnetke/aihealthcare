@@ -9,6 +9,7 @@ class _HealthChatState extends State<HealthChat> {
   final question = TextEditingController();
   bool consent = false, busy = false;
   String error = '';
+  String language = 'en';
   final messages = <({String question, String answer})>[];
   @override void dispose() { question.dispose(); super.dispose(); }
 
@@ -19,11 +20,11 @@ class _HealthChatState extends State<HealthChat> {
       setState(() => error = 'Enter a question between 3 and 1500 characters.');
       return;
     }
-    setState(() { busy = true; error = ''; });
+    setState(() { busy = true; error = ''; consent = false; });
     try {
       final call = FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(
         'healthEducationV1', options: HttpsCallableOptions(timeout: const Duration(seconds: 50)));
-      final result = await call.call<dynamic>({'question': value, 'consent': true});
+      final result = await call.call<dynamic>({'question': value, 'consent': true, 'language': language});
       final data = result.data;
       if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty) {
         throw StateError('Invalid answer');
@@ -55,7 +56,21 @@ class _HealthChatState extends State<HealthChat> {
         Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(message.answer))),
       ],
       if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState(messages.clear), child: const Text('Clear conversation')),
+      DropdownButtonFormField<String>(
+        initialValue: language,
+        decoration: const InputDecoration(labelText: 'AI reply language'),
+        items: const [
+          DropdownMenuItem(value: 'en', child: Text('English')),
+          DropdownMenuItem(value: 'mr', child: Text('मराठी')),
+          DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
+        ],
+        onChanged: busy ? null : (value) {
+          if (value != null) setState(() { language = value; consent = false; });
+        },
+      ),
+      const SizedBox(height: 12),
       TextField(controller: question, enabled: !busy, maxLength: 1500, minLines: 2, maxLines: 5,
+        onChanged: (_) { if (consent) setState(() => consent = false); },
         decoration: const InputDecoration(labelText: 'Ask a general question')),
       CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
         title: const Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.')),
