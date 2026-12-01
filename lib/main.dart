@@ -15,13 +15,30 @@ import 'health_reminders.dart';
 import 'emergency_assistance.dart';
 import 'visit_history.dart';
 import 'appointments.dart';
+import 'app_preferences.dart';
 
 void main() => runApp(const HealthApp());
 
-class HealthApp extends StatelessWidget {
-  const HealthApp({super.key});
+class HealthApp extends StatefulWidget {
+  const HealthApp({super.key, this.preferenceStore});
+  final ThemePreferenceStore? preferenceStore;
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  State<HealthApp> createState() => _HealthAppState();
+}
+
+class _HealthAppState extends State<HealthApp> {
+  late final AppThemeController controller;
+  @override
+  void initState() {
+    super.initState();
+    controller = AppThemeController(widget.preferenceStore ?? DeviceThemePreferenceStore());
+    controller.restore();
+  }
+  @override
+  void dispose() { controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => ThemeScope(controller: controller,
+    child: ListenableBuilder(listenable: controller, builder: (context, _) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'AI Health Care',
     theme: ThemeData(
@@ -29,8 +46,11 @@ class HealthApp extends StatelessWidget {
       useMaterial3: true,
       inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
     ),
+    darkTheme: ThemeData(colorSchemeSeed: const Color(0xffd93259), brightness: Brightness.dark, useMaterial3: true,
+      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder())),
+    themeMode: controller.mode,
     home: const AuthGate(child: Shell()),
-  );
+  )));
 }
 
 class Shell extends StatefulWidget {
@@ -114,6 +134,8 @@ class _ShellState extends State<Shell> {
     const Icon(Icons.person, size: 64),
     const AccountVerification(),
     const ProfileEditor(),
+    if (ThemeScope.maybeOf(context) != null)
+      action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
     OutlinedButton.icon(onPressed: () async {
