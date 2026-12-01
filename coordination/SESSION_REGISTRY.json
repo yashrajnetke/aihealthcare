@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T17:08:00Z",
+  "lastUpdated": "2026-12-01T17:10:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -90,26 +90,21 @@
       }
     },
     "05": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "AIHC-FINAL-20261201-1656-b7e4",
-        "taskId": "QA-005",
-        "branch": "feature/aihc-testing-QA-005-b7e4",
-        "ownedFiles": [
-          "lib/nearby_facilities.dart",
-          "test/nearby_facilities_test.dart"
-        ],
-        "startingCommit": "12d1f89fc9865bd08116bf119e98edb3ada255d9",
-        "lastCheckpoint": "2026-12-01T17:03:00Z",
-        "leaseExpires": "2026-12-01T17:03:00Z",
-        "currentCommit": "9546f44d236443d5fed8af865f1c7d622180cca2",
-        "testResults": "Three regression tests added; Flutter/Dart unavailable in local runtime; PR CI pending",
-        "blockers": [
-          "Independent PR Flutter validation required before integration",
-          "Live GPS and map service device verification pending"
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "final-20261201-1709-6f3b",
+      "taskId": "QA-006",
+      "branch": "feature/aihc-testing-QA-006-6f3b",
+      "ownedFiles": [
+        "lib/visit_history.dart",
+        "test/visit_history_test.dart"
+      ],
+      "startingCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
+      "currentCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
+      "lastCheckpoint": "2026-12-01T17:10:00Z",
+      "leaseExpires": "2026-12-01T17:40:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
