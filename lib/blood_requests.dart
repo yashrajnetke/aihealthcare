@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'location_field.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -142,8 +143,8 @@ class _BloodRequestsState extends State<BloodRequests> {
         TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
           decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
           validator: (v) => v == null || v.trim().isEmpty ? 'Enter the hospital' : null),
-        TextFormField(controller: city, enabled: !busy, maxLength: 100,
-          decoration: const InputDecoration(labelText: 'City'),
+        LocationField(controller: city, enabled: !busy, maxLength: 100,
+          label: 'City',
           validator: (v) => validDonorCity(v ?? '') ? null : 'Enter the city'),
         DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
           decoration: const InputDecoration(labelText: 'Requested blood group'),

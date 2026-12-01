@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'location_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -60,8 +61,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
         TextFormField(controller: name, enabled: !busy, maxLength: 100,
           decoration: const InputDecoration(labelText: 'Full name'),
           validator: (v) => v == null || v.trim().isEmpty || v.trim().length > 100 ? 'Enter a name of 1–100 characters' : null),
-        TextFormField(controller: city, enabled: !busy, maxLength: 100,
-          decoration: const InputDecoration(labelText: 'City'),
+        LocationField(controller: city, enabled: !busy, maxLength: 100,
+          label: 'City',
           validator: (v) => v == null || v.trim().isEmpty || v.trim().length > 100 ? 'Enter a city of 1–100 characters' : null),
         DropdownButtonFormField<String>(initialValue: group,
           decoration: const InputDecoration(labelText: 'Blood group'),

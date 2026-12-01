@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'location_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -96,8 +97,8 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       const Text('Exact city and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
-      TextField(controller: searchCity, enabled: !busy, maxLength: 100,
-        onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, decoration: const InputDecoration(labelText: 'City')),
+      LocationField(controller: searchCity, enabled: !busy, maxLength: 100,
+        onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, label: 'City'),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
       if (matchCount != null) Text(matchCount == 50 ? '50 or more listings returned (limited search).' : '$matchCount matching availability listings.'),
@@ -107,7 +108,8 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       if (!loading && !loaded) OutlinedButton(onPressed: busy ? null : load, child: const Text('Retry registration check')),
       if (loaded) ...[
         Text(listed ? 'Your availability is listed.' : 'You are not listed.'),
-        TextField(controller: ownCity, enabled: !busy, maxLength: 100, decoration: const InputDecoration(labelText: 'Your city')),
+        LocationField(controller: ownCity, enabled: !busy, maxLength: 100, label: 'Your city',
+          onChanged: (_) { if (consent) setState(() => consent = false); }),
         groupField('Your blood group', ownGroup, (v) => setState(() => ownGroup = v)),
         CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
           title: const Text('I agree to publish my city, self-reported blood group, account identifier and availability update time to the donor directory. The app search displays only a count. No contact details are published.')),

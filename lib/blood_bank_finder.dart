@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'location_field.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -88,27 +89,14 @@ class _BloodBankFinderState extends State<BloodBankFinder> {
           const SizedBox(height: 8),
           const Text('Search Google Maps by city or locality. Call the facility to confirm opening hours and blood availability.'),
           const SizedBox(height: 24),
-          TextField(
-            controller: city,
-            enabled: !busy,
-            maxLength: 100,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.search,
+          LocationField(controller: city, enabled: !busy, maxLength: 100,
+            label: 'City or locality', allowCountry: true, errorText: locationError,
             onSubmitted: (_) => openMap(false),
             onChanged: (_) {
               if (locationError != null || failedSearch != null) {
-                setState(() {
-                  locationError = null;
-                  failedSearch = null;
-                });
+                setState(() { locationError = null; failedSearch = null; });
               }
-            },
-            decoration: InputDecoration(
-              labelText: 'City or locality',
-              prefixIcon: const Icon(Icons.location_city),
-              errorText: locationError,
-            ),
-          ),
+            }),
           const Text('Opening Maps shares the location you enter with Google.'),
           const SizedBox(height: 16),
           FilledButton.icon(

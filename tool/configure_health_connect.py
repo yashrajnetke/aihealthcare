@@ -52,7 +52,9 @@ class HealthPrivacyActivity : Activity() {{
     doc = tree.getroot()
     for name in ("android.permission.health.READ_STEPS",
                  "android.permission.health.READ_HEART_RATE",
-                 "android.permission.ACTIVITY_RECOGNITION"):
+                 "android.permission.ACTIVITY_RECOGNITION",
+                 "android.permission.ACCESS_COARSE_LOCATION",
+                 "android.permission.ACCESS_FINE_LOCATION"):
         if not any(p.get(attr("name")) == name for p in doc.findall("uses-permission")):
             doc.insert(0, ET.Element("uses-permission", {attr("name"): name}))
     queries = doc.find("queries")

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'location_field.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -92,11 +93,10 @@ class _DoctorFinderState extends State<DoctorFinder> {
           if (value != null) setState(() { specialty = value; message = null; failedSearch = null; });
         }),
       const SizedBox(height: 16),
-      TextField(controller: city, enabled: !busy, maxLength: 100,
-        textInputAction: TextInputAction.search, textCapitalization: TextCapitalization.words,
+      LocationField(controller: city, enabled: !busy, maxLength: 100,
+        label: 'City or locality', allowCountry: true,
         onSubmitted: (_) => search(),
-        onChanged: (_) => setState(() { message = null; failedSearch = null; }),
-        decoration: const InputDecoration(labelText: 'City or locality')),
+        onChanged: (_) => setState(() { message = null; failedSearch = null; })),
       const Text('Your selected specialty and entered locality are shared with Google when opening Maps. Do not enter a patient name or medical details.'),
       const SizedBox(height: 16),
       FilledButton.icon(onPressed: busy ? null : search, icon: const Icon(Icons.map_outlined),

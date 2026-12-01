@@ -24,6 +24,8 @@ class HealthConfigTest(unittest.TestCase):
                 "android.permission.health.READ_STEPS",
                 "android.permission.health.READ_HEART_RATE",
                 "android.permission.ACTIVITY_RECOGNITION",
+                "android.permission.ACCESS_COARSE_LOCATION",
+                "android.permission.ACCESS_FINE_LOCATION",
             ])
             self.assertIn("FlutterFragmentActivity", activity.read_text())
             self.assertTrue(activity.with_name("HealthPrivacyActivity.kt").exists())
