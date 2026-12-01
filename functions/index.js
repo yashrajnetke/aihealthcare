@@ -4,6 +4,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { validateQuestion, validModel } = require('./validation');
 const { readProviderAnswer } = require('./provider_answer');
+const { replyLanguage, quotaCount } = require('./request_policy');
 initializeApp();
 const apiKey = defineSecret('GEMINI_API_KEY');
 const model = defineString('GEMINI_MODEL');
@@ -18,6 +19,8 @@ exports.healthEducationV1 = onCall({
   }
   const question = validateQuestion(request.data);
   if (!question) throw new HttpsError('invalid-argument', 'Consent and a valid question are required.');
+  const language = replyLanguage(request.data.language);
+  if (!language) throw new HttpsError('invalid-argument', 'Unsupported response language.');
   const chosen = model.value();
   if (!validModel(chosen)) throw new HttpsError('failed-precondition', 'AI model is not configured.');
   const now = new Date();
@@ -30,9 +33,14 @@ exports.healthEducationV1 = onCall({
     const [u,g] = await Promise.all([tx.get(userRef), tx.get(globalRef)]);
     const old = u.data() || {};
     const total = g.data() || {};
-    const daily = old.day === day ? old.daily : 0;
-    const perMinute = old.minute === minute ? old.perMinute : 0;
-    const globalDaily = total.day === day ? total.daily : 0;
+    let daily, perMinute, globalDaily;
+    try {
+      daily = quotaCount(old, 'daily', 'day', day);
+      perMinute = quotaCount(old, 'perMinute', 'minute', minute);
+      globalDaily = quotaCount(total, 'daily', 'day', day);
+    } catch (_) {
+      throw new HttpsError('unavailable', 'AI quota temporarily unavailable.');
+    }
     if (daily >= 20 || perMinute >= 3 || globalDaily >= 200) {
       throw new HttpsError('resource-exhausted', 'AI usage limit reached. Try again later.');
     }
@@ -46,7 +54,7 @@ exports.healthEducationV1 = onCall({
         headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey.value()},
         signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
-          systemInstruction: {parts: [{text: 'You provide general blood donation and health education only. Do not diagnose, prescribe, determine donor eligibility or blood compatibility, or replace professional care. For urgent or dangerous symptoms or urgent blood needs, advise contacting local emergency services or the treating hospital immediately. Never claim to have checked blood availability. Be concise, state uncertainty, and do not solicit identifying details.'}]},
+          systemInstruction: {parts: [{text: 'You provide general blood donation and health education only. Do not diagnose, prescribe, determine donor eligibility or blood compatibility, or replace professional care. For urgent or dangerous symptoms or urgent blood needs, advise contacting local emergency services or the treating hospital immediately. Never claim to have checked blood availability. Be concise, state uncertainty, and do not solicit identifying details. Reply in ' + language + '. Safety constraints apply in every language.'}]},
           contents: [{role: 'user', parts: [{text: question}]}],
           generationConfig: {maxOutputTokens: 768, temperature: 0.2},
         }),
