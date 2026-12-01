@@ -9,7 +9,8 @@ function validCoordinate(value, min, max) {
 }
 
 function normalizeEmergencyRequest(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) ||\n      Object.keys(input).some(key => !['hospital','city','contactNumber','bloodGroup','units','urgency','latitude','longitude'].includes(key))) return null;
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      Object.keys(input).some(key => !['hospital','city','contactNumber','bloodGroup','units','urgency','latitude','longitude'].includes(key))) return null;
   const hospital = typeof input.hospital === 'string' ? input.hospital.trim() : '';
   const city = typeof input.city === 'string' ? input.city.trim() : '';
   const phone = typeof input.contactNumber === 'string' ? input.contactNumber.replace(/[\s()-]/g, '') : '';
