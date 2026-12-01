@@ -50,6 +50,20 @@ class _SignedInNavigationState extends State<SignedInNavigation> {
   );
 }
 
+// Keep account-existence and credential errors indistinguishable in the UI.
+String authFailureMessage(String code) => switch (code) {
+  'network-request-failed' => 'Check your internet connection.',
+  'operation-not-allowed' => 'Email/password authentication is not enabled.',
+  'invalid-api-key' => 'Firebase API key is invalid.',
+  'app-not-authorized' => 'This Android build is not authorized by Firebase.',
+  'weak-password' => 'Choose a stronger password (at least six characters).',
+  'email-already-in-use' => 'Account creation failed. Try signing in or resetting your password.',
+  'user-not-found' || 'wrong-password' || 'invalid-login-credentials' ||
+  'invalid-credential' || 'user-disabled' => 'Check your email and password.',
+  'too-many-requests' => 'Too many attempts. Try again later.',
+  _ => 'Firebase rejected the request.',
+};
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override State<LoginScreen> createState() => _LoginScreenState();
@@ -86,19 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (mounted) setState(() => message = 'If the account exists, check your email for reset instructions.');
         return;
       }
-      final detail = switch (e.code) {
-        'network-request-failed' => 'Check your internet connection.',
-        'operation-not-allowed' => 'Email/password authentication is not enabled.',
-        'invalid-api-key' => 'Firebase API key is invalid.',
-        'app-not-authorized' => 'This Android build is not authorized by Firebase.',
-        'weak-password' => 'Choose a stronger password (at least six characters).',
-        'email-already-in-use' => 'Account creation failed. Try signing in or resetting your password.',
-        'user-not-found' || 'wrong-password' || 'invalid-login-credentials' || 'invalid-credential' => 'Check your email and password.',
-        'user-disabled' => 'This account has been disabled. Contact the account administrator.',
-        'too-many-requests' => 'Too many attempts. Try again later.',
-        _ => 'Firebase rejected the request.',
-      };
-      if (mounted) setState(() => message = '$detail (${e.code})');
+      if (mounted) setState(() => message = authFailureMessage(e.code));
     } catch (_) {
       if (mounted) setState(() => message = 'Service unavailable. Please try again.');
     } finally {
@@ -111,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
       const Icon(Icons.favorite, size: 72, color: Colors.pink),
       const Text('Welcome', style: TextStyle(fontSize: 28)),
       TextField(controller: email, enabled: !busy, keyboardType: TextInputType.emailAddress, autocorrect: false, autofillHints: const [AutofillHints.email], decoration: const InputDecoration(labelText: 'Email')),
-      TextField(controller: password, enabled: !busy, obscureText: !showPassword, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(tooltip: showPassword ? 'Hide password' : 'Show password', onPressed: () => setState(() => showPassword = !showPassword), icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility)))),
+      TextField(controller: password, enabled: !busy, obscureText: !showPassword, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(tooltip: showPassword ? 'Hide password' : 'Show password', onPressed: busy ? null : () => setState(() => showPassword = !showPassword), icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility)))),
       const SizedBox(height: 20),
       FilledButton(onPressed: busy ? null : () => submit('login'), child: const Text('Sign in')),
       OutlinedButton(onPressed: busy ? null : () => submit('register'), child: const Text('Create account')),
