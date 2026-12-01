@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
+import 'document_profile_import.dart';
+import 'document_profile_parser.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -62,6 +64,42 @@ class _ProfileEditorState extends State<ProfileEditor> {
     }
   }
 
+  Future<void> importDocument() async {
+    final owner = loadedUid;
+    if (busy || !loaded || owner == null || user?.uid != owner) return;
+    final agreed = await showDialog<bool>(context: context, useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Import your profile document'),
+        content: const Text('Select your own JPG, PNG or PDF (up to 15 MB, maximum 3 PDF pages). English text is processed on your device to find labelled name and city. Avoid unnecessary sensitive documents; use a redacted copy if possible. No document image or raw text is uploaded or saved to Firebase. Blood group is never inferred.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Select document')),
+        ],
+      ));
+    if (agreed != true || !mounted || busy || user?.uid != owner) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      final fields = await pickProfileDocument();
+      if (!mounted || user?.uid != owner || fields == null) return;
+      if (fields.isEmpty) {
+        setState(() => message = 'No unambiguous labelled name or city was found. Try a clearer document or enter details manually.');
+        return;
+      }
+      final reviewed = await showDialog<DocumentProfileFields>(context: context,
+        useRootNavigator: false, builder: (_) => DocumentProfileReview(fields: fields));
+      if (!mounted || user?.uid != owner || reviewed == null) return;
+      name.text = fillBlankProfileText(name.text, reviewed.name);
+      city.text = fillBlankProfileText(city.text, reviewed.city);
+      setState(() => message = 'Reviewed details filled into blank fields. Check your profile and tap Save profile.');
+    } on FormatException {
+      if (mounted) setState(() => message = 'Use a readable JPG, PNG or PDF of 1–3 pages and up to 15 MB.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Document could not be read. Try a clear supported file or enter details manually.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> save() async {
     if (busy || !loaded || !form.currentState!.validate()) return;
     setState(() { busy = true; message = ''; });
@@ -86,6 +124,8 @@ class _ProfileEditorState extends State<ProfileEditor> {
       if (loaded) Form(key: form, child: Column(children: [
         OutlinedButton.icon(onPressed: busy ? null : autofill,
           icon: const Icon(Icons.auto_fix_high), label: const Text('Autofill my details')),
+        OutlinedButton.icon(onPressed: busy ? null : importDocument,
+          icon: const Icon(Icons.upload_file), label: const Text('Import profile from document')),
         if (user?.email?.isNotEmpty == true)
           ListTile(dense: true, leading: const Icon(Icons.email_outlined),
             title: const Text('Account email'), subtitle: Text(user!.email!)),

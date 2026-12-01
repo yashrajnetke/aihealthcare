@@ -15,7 +15,10 @@ Uri bloodBankMapUri(String city, {bool hospitals = false}) {
 Future<bool> _openExternalMap(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
 class BloodBankFinder extends StatefulWidget {
-  const BloodBankFinder({super.key, this.openExternal = _openExternalMap});
+  const BloodBankFinder({super.key, this.openExternal = _openExternalMap,
+    this.cityLoader = loadCityNames});
+
+  final Future<List<String>> Function(String) cityLoader;
 
   final Future<bool> Function(Uri) openExternal;
 
@@ -91,6 +94,7 @@ class _BloodBankFinderState extends State<BloodBankFinder> {
           const SizedBox(height: 24),
           LocationField(controller: city, enabled: !busy, maxLength: 100,
             label: 'City or locality', allowCountry: true, errorText: locationError,
+            cityLoader: widget.cityLoader,
             onSubmitted: (_) => openMap(false),
             onChanged: (_) {
               if (locationError != null || failedSearch != null) {

@@ -32,10 +32,15 @@ class LocationDirectory {
   }
 }
 
+Future<List<String>> loadCityNames(String code) async =>
+    (await LocationDirectory.cities(code)).map((c) => c.name).toSet().toList();
+
 class LocationField extends StatefulWidget {
   const LocationField({super.key, required this.controller, required this.label,
     this.enabled = true, this.maxLength = 100, this.validator, this.onChanged,
-    this.onSubmitted, this.errorText, this.allowCountry = false});
+    this.onSubmitted, this.errorText, this.allowCountry = false,
+    this.cityLoader = loadCityNames});
+  final Future<List<String>> Function(String) cityLoader;
   final TextEditingController controller;
   final String label;
   final bool enabled;
@@ -95,10 +100,10 @@ class LocationFieldState extends State<LocationField> {
     final code = countryCode;
     setState(() { loading = true; status = null; });
     try {
-      final data = await LocationDirectory.cities(code);
+      final data = await widget.cityLoader(code).timeout(const Duration(seconds: 10));
       if (!mounted || countryCode != code) return;
       setState(() {
-        cities = data.map((c) => c.name).toSet().toList();
+        cities = data;
         loading = false;
       });
       updateSuggestions();
@@ -218,7 +223,8 @@ class LocationFieldState extends State<LocationField> {
         TextButton.icon(onPressed: widget.enabled && !locating ? useCurrentLocation : null,
           icon: const Icon(Icons.my_location), label: const Text('Use current location')),
       ]),
-      if (loading || locating) const LinearProgressIndicator(),
+      if (loading && focus.hasFocus && widget.enabled) const Text('Loading city suggestions…'),
+      if (locating) const LinearProgressIndicator(),
       if (status != null) Semantics(liveRegion: true, child: Text(status!)),
       const Text('Location is optional; device geocoding may use an online service. Only the selected city is filled.'),
     ]);

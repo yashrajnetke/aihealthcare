@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aihealthcare/blood_bank_finder.dart';
 
+Future<List<String>> _testCities(String _) async => [];
+
 void main() {
   test('Google Maps query encodes locality without changing the host', () {
     final uri = bloodBankMapUri(' Pune & Pimpri ');
@@ -13,7 +15,9 @@ void main() {
     expect(bloodBankMapUri('Pune', hospitals: true).queryParameters['query'], 'hospitals in Pune');
   });
   testWidgets('Finder validates location before opening maps', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: BloodBankFinder()));
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: BloodBankFinder(cityLoader: _testCities)));
     await tester.tap(find.text('Find blood banks'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a city or locality first.'), findsOneWidget);
@@ -23,8 +27,11 @@ void main() {
   });
 
   testWidgets('Unavailable Maps handler offers the search link', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     Uri? attempted;
     await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      cityLoader: _testCities,
       openExternal: (uri) async {
         attempted = uri;
         return false;
@@ -40,7 +47,10 @@ void main() {
     expect(find.text('Copy search link'), findsNothing);
   });
   testWidgets('Maps exception exposes the fallback instead of a success', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      cityLoader: _testCities,
       openExternal: (_) async => throw StateError('External handler unavailable'),
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
@@ -51,8 +61,11 @@ void main() {
   });
 
   testWidgets('Successful Maps launch does not show an error', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     Uri? attempted;
     await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      cityLoader: _testCities,
       openExternal: (uri) async {
         attempted = uri;
         return true;
@@ -66,8 +79,11 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
   testWidgets('Stalled Maps handler times out and restores controls', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final pending = Completer<bool>();
     await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      cityLoader: _testCities,
       openExternal: (_) => pending.future,
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
