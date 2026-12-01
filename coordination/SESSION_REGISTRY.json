@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:47:00Z",
+  "lastUpdated": "2026-12-01T15:47:17Z",
   "roles": {
     "01": {
       "status": "AVAILABLE",
@@ -33,21 +33,19 @@
       }
     },
     "02": {
-      "status": "CLAIMED",
-      "executionId": "ui-20261201-154626-e7e859b5",
-      "taskId": "UI-001",
-      "branch": "feature/aihc-ui-UI-001-e7e859b5",
-      "ownedFiles": [
-        "lib/onboarding.dart",
-        "test/onboarding_test.dart"
-      ],
-      "startingCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
-      "currentCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
-      "lastCheckpoint": "2026-12-01T15:46:26Z",
-      "leaseExpires": "2026-12-01T16:16:26Z",
-      "dependencies": [],
-      "testResults": "Not run",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "executionId": "ui-20261201-154626-e7e859b5",
+        "taskId": "UI-001",
+        "status": "BLOCKED",
+        "lastCheckpoint": "2026-12-01T15:47:17Z",
+        "blockers": [
+          "Original Figma intro node 1:148 get_design_context returned Starter plan MCP tool-call rate limit; high-fidelity context and screenshot unavailable. No design assets, onboarding code or shared routes modified. Existing auth gate and theme reviewed; onboarding files absent at claim revision. Resume after authorized design context access and integration navigation contract."
+        ],
+        "testResults": "Not run; no application code changed",
+        "startingCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+        "currentCommit": "5ce8637e6fd4d2dd2e19b5b33c52d3c4038d6c3d"
+      }
     },
     "03": {
       "status": "CLAIMED",

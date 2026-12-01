@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:47:00Z",
+  "lastUpdated": "2026-12-01T15:47:17Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -143,18 +143,23 @@
       "role": "02",
       "feature": "Audit original Figma design gaps and implement isolated onboarding UI",
       "priority": "P1",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "files": [
         "lib/onboarding.dart",
         "test/onboarding_test.dart"
       ],
       "dependencies": [],
       "acceptance": "Original Figma inspected, functional navigation contract agreed before shared routing change; widget tests pass",
-      "testStatus": "Not run",
-      "blockers": [],
-      "owner": "ui-20261201-154626-e7e859b5",
-      "branch": "feature/aihc-ui-UI-001-e7e859b5",
-      "startCommit": "851bbe17dc7da4a224c20786edd45534729f2618"
+      "testStatus": "NOT_RUN",
+      "blockers": [
+        "Original Figma intro node 1:148 get_design_context returned Starter plan MCP tool-call rate limit; high-fidelity context and screenshot unavailable. No design assets, onboarding code or shared routes modified. Existing auth gate and theme reviewed; onboarding files absent at claim revision. Resume after authorized design context access and integration navigation contract."
+      ],
+      "owner": null,
+      "branch": null,
+      "startCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
+      "lastExecution": "ui-20261201-154626-e7e859b5",
+      "lastCheckpoint": "2026-12-01T15:47:17Z",
+      "nextAction": "Retrieve original node design context, screenshot and assets; agree signed-out navigation with integration owner. No other UI task currently registered."
     },
     {
       "id": "BE-004",
