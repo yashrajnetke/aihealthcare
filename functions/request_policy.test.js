@@ -47,3 +47,19 @@ test('corrupt stored quota windows fail closed rather than reset counters', () =
   assert.throws(() => quotaCount({daily:2}, 'daily', 'day', '2026-12-01'));
   assert.equal(quotaCount({}, 'perMinute', 'minute', 7), 0);
 });
+
+test('partial quota records cannot be treated as new records', () => {
+  assert.throws(() => quotaCount({minute:7,perMinute:3}, 'daily', 'day', '2026-12-01'));
+  assert.throws(() => quotaCount({day:'2026-12-01',daily:20}, 'perMinute', 'minute', 7));
+  assert.equal(quotaCount({}, 'daily', 'day', '2026-12-01'), 0);
+  assert.equal(quotaCount({}, 'perMinute', 'minute', 7), 0);
+});
+
+test('an expired window still requires a valid persisted count', () => {
+  for (const daily of [undefined, null, -1, '20', 1.5]) {
+    assert.throws(() => quotaCount({day:'2026-11-30',daily}, 'daily', 'day', '2026-12-01'));
+  }
+  assert.throws(() => quotaCount({minute:6}, 'perMinute', 'minute', 7));
+  assert.equal(quotaCount({day:'2026-11-30',daily:20}, 'daily', 'day', '2026-12-01'), 0);
+  assert.equal(quotaCount({minute:6,perMinute:3}, 'perMinute', 'minute', 7), 0);
+});

@@ -9,7 +9,7 @@ function quotaCount(record, field, periodField, period) {
   const storedPeriod = record[periodField];
   // A delayed transaction must not overwrite a newer quota window.
   if (storedPeriod === undefined) {
-    if (record[field] !== undefined) throw new Error('Invalid stored quota period');
+    if (Object.keys(record).length !== 0) throw new Error('Invalid stored quota period');
     return 0;
   }
   if (typeof period === 'number') {
@@ -19,10 +19,9 @@ function quotaCount(record, field, periodField, period) {
     throw new Error('Invalid stored quota period');
   }
   if (storedPeriod > period) throw new Error('Invalid stored quota period');
-  if (storedPeriod !== period) return 0;
   const value = record[field];
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid stored quota');
-  return value;
+  return storedPeriod === period ? value : 0;
 }
 
 const educationModes = Object.freeze({
