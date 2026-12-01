@@ -29,3 +29,10 @@ test('rejects empty, malformed and overlong answers without truncating them', ()
     assert.equal(readProviderAnswer(input), null);
   }
 });
+
+test('rejects mixed visible text and unsupported provider actions', () => {
+  for (const part of [null, {functionCall: {name:'unknown'}}, {inlineData:{}}, {text:'partial',functionCall:{}}]) {
+    assert.equal(readProviderAnswer(response('STOP', [{text:'Unfinished advice'}, part])), null);
+  }
+  assert.equal(readProviderAnswer({candidates:{0:{finishReason:'STOP',content:{parts:[{text:'text'}]}}}}), null);
+});

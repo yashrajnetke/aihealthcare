@@ -17,6 +17,8 @@ function transition(record, actor, action, now) {
   if (!record || !Number.isSafeInteger(record.startMs) || record.startMs <= now) return null;
   if (action === 'cancel' && actor === record.patientUid &&
       ['requested', 'confirmed'].includes(record.state)) return 'canceled';
+  if (action === 'withdraw' && actor === record.providerUid &&
+      record.state === 'confirmed') return 'providerCanceled';
   if (actor === record.providerUid && record.state === 'requested') {
     if (action === 'confirm') return 'confirmed';
     if (action === 'decline') return 'declined';

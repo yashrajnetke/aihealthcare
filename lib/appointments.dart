@@ -92,10 +92,12 @@ class _AppointmentsState extends State<Appointments> {
   Future<void> act(Map<String,dynamic> row,String action) async {
     if(busy || !authorized) return;
     final request=action=='request';
+    final withdrawing=action=='withdraw';
     final agreed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(context)=>AlertDialog(
-      title:Text(request?'Request appointment?':'Confirm $action?'),
+      title:Text(request?'Request appointment?':withdrawing?'Withdraw confirmed appointment?':'Confirm $action?'),
       content:Text(request
         ? 'Request this slot at ${row['facility']}? Your account identifier and slot selection will be stored for authorized provider review. A request is not a confirmed appointment.'
+        : withdrawing ? 'This cancels the confirmed appointment and removes the slot from availability. Contact the patient through your approved clinic process; this app does not send a cancellation notification.'
         : 'Apply this change to the selected appointment?'),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Back')),
@@ -107,10 +109,10 @@ class _AppointmentsState extends State<Appointments> {
       final data=await call(request?'requestAppointmentV1':'updateAppointmentV1',
         request?{'slotId':row['id'],'consent':true}:{'id':row['id'],'action':action});
       final state=data['state'];
-      if(!['requested','confirmed','declined','canceled'].contains(state)) throw StateError('Invalid state');
+      if(!['requested','confirmed','declined','canceled','providerCanceled'].contains(state)) throw StateError('Invalid state');
       if(mounted && authorized) setState(() {
         if(request) slots.removeWhere((s)=>s['id']==row['id']);
-        message=state=='requested'?'Request saved. Await provider confirmation.':'Server status: $state';
+        message=state=='requested'?'Request saved. Await provider confirmation.':state=='providerCanceled'?'Appointment withdrawn by provider.':'Server status: $state';
       });
       try {
         final updated=await call('listAppointmentsV1',{'providerView':widget.providerView});
@@ -132,12 +134,14 @@ class _AppointmentsState extends State<Appointments> {
         Text(row['providerName'] as String,style:Theme.of(context).textTheme.titleMedium),
         Text('${row['facility']} · ${row['city']}'),
         Text(date(row)),
-        if(!available) Text('Status: $state'),
+        if(!available) Text(state=='providerCanceled'?'Status: Canceled by provider — contact the clinic.':'Status: $state'),
         if(available) FilledButton(onPressed:busy?null:()=>act(row,'request'),child:const Text('Request slot')),
         if(!available && future && widget.providerView && state=='requested') ...[
           FilledButton(onPressed:busy?null:()=>act(row,'confirm'),child:const Text('Confirm appointment')),
           OutlinedButton(onPressed:busy?null:()=>act(row,'decline'),child:const Text('Decline')),
         ],
+        if(!available && future && widget.providerView && state=='confirmed')
+          OutlinedButton(onPressed:busy?null:()=>act(row,'withdraw'),child:const Text('Withdraw appointment')),
         if(!available && future && !widget.providerView && ['requested','confirmed'].contains(state))
           OutlinedButton(onPressed:busy?null:()=>act(row,'cancel'),child:const Text('Cancel appointment')),
       ])));

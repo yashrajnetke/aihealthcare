@@ -86,7 +86,7 @@ module.exports = function appointmentFunctions(db) {
     const actor = uid(req);
     const id = req.data?.id;
     const action = req.data?.action;
-    if (!validId(id) || !['cancel','confirm','decline'].includes(action)) {
+    if (!validId(id) || !['cancel','confirm','decline','withdraw'].includes(action)) {
       throw new HttpsError('invalid-argument','Invalid action.');
     }
     const ref = requests.doc(id);
@@ -103,8 +103,10 @@ module.exports = function appointmentFunctions(db) {
       if (!slot.exists || slot.data().requestId !== id || slot.data().providerUid !== s.providerUid ||
           slot.data().state !== s.state) throw new HttpsError('failed-precondition','Slot changed.');
       tx.update(ref,{state:next,updatedAt:FieldValue.serverTimestamp()});
+      // A provider withdrawal means the clinic is no longer offering this slot.
+      // Do not reopen it for another patient without administrative review.
       tx.update(slotRef,next === 'confirmed' ? {state:next} :
-        {state:'available', requestId:FieldValue.delete()});
+        {state:next === 'providerCanceled' ? 'withdrawn' : 'available', requestId:FieldValue.delete()});
       return next;
     });
     return {state};

@@ -20,3 +20,11 @@ test('only assigned provider confirms or declines, only patient cancels',()=>{
  assert.equal(transition({...r,state:'canceled'},'doctor1','confirm',1000),null);
  assert.equal(transition({...r,state:'confirmed'},'patient1','cancel',1000),'canceled');
 });
+
+test('only assigned provider may withdraw a future confirmed appointment',()=>{
+ const r={patientUid:'patient1',providerUid:'doctor1',startMs:2000,state:'confirmed'};
+ assert.equal(transition(r,'doctor1','withdraw',1000),'providerCanceled');
+ for(const actor of ['patient1','stranger']) assert.equal(transition(r,actor,'withdraw',1000),null);
+ assert.equal(transition(r,'doctor1','withdraw',2000),null);
+ for(const state of ['requested','declined','canceled','providerCanceled']) assert.equal(transition({...r,state},'doctor1','withdraw',1000),null);
+});
