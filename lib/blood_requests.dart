@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'donors.dart';
@@ -42,6 +43,36 @@ class _BloodRequestsState extends State<BloodRequests> {
     } catch (_) {
       if (mounted) setState(() => message = 'Could not save request details. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Future<void> copyRequest(Map<String,dynamic> data) async {
+    if (!authorized || busy) return;
+    final hospitalName = data['hospital'];
+    final location = data['cityKey'];
+    final bloodGroup = data['bloodGroup'];
+    final quantity = data['units'];
+    if (hospitalName is! String || location is! String ||
+        !donorGroups.contains(bloodGroup) || quantity is! int ||
+        !validRequestUnits(quantity)) {
+      setState(() => message = 'Invalid saved request details.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Copy blood request?'),
+      content: const Text('This copies hospital, city, blood group and units to your clipboard. You can paste them into a message to a trusted recipient. No alert will be sent automatically.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Copy')),
+      ],
+    ));
+    if (confirmed != true || !mounted || !authorized || busy) return;
+    try {
+      await Clipboard.setData(ClipboardData(text:
+        'Blood request details (unverified)\nHospital: $hospitalName\nCity: $location\nBlood group: $bloodGroup\nUnits: $quantity\nPlease confirm directly with the treating hospital or blood bank.'));
+      if (mounted) setState(() => message = 'Copied. Paste into your chosen message. No alert was sent.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not copy details.');
+    }
   }
 
   Future<void> remove(DocumentReference<Map<String,dynamic>> reference) async {
@@ -102,7 +133,10 @@ class _BloodRequestsState extends State<BloodRequests> {
           for (final doc in docs) ListTile(
             title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Saved request'),
             subtitle: Text('${doc.data()['bloodGroup'] ?? ''} · ${doc.data()['units'] ?? ''} units · Not sent'),
-            trailing: IconButton(tooltip: 'Delete saved request', onPressed: busy ? null : () => remove(doc.reference), icon: const Icon(Icons.delete_outline)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(tooltip: 'Copy request details', onPressed: busy ? null : () => copyRequest(doc.data()), icon: const Icon(Icons.copy_outlined)),
+              IconButton(tooltip: 'Delete saved request', onPressed: busy ? null : () => remove(doc.reference), icon: const Icon(Icons.delete_outline)),
+            ]),
           )
         ]);
       }),
