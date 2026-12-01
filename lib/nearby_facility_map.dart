@@ -79,6 +79,26 @@ class _NearbyFacilityMapState extends State<NearbyFacilityMap> {
       const SnackBar(content: Text('Unable to open directions. Try searching the facility name in Maps.')));
   }
 
+  Future<void> openFacilityDialer(NearbyFacility facility) async {
+    final number = facility.phone;
+    if (number == null) return;
+    final confirmed = await showDialog<bool>(context: context, useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Open facility phone number?'),
+        content: Text('$number is listed on OpenStreetMap and may be outdated. Confirm the facility before sharing any personal information.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open dialer')),
+        ],
+      ));
+    if (!mounted || confirmed != true) return;
+    try {
+      if (await launchUrl(Uri(scheme: 'tel', path: number), mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Unable to open dialer. Listed number: $number')));
+  }
+
   void detail(NearbyFacility facility) {
     showModalBottomSheet<void>(context: context, builder: (context) => SafeArea(
       child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min,
@@ -86,6 +106,10 @@ class _NearbyFacilityMapState extends State<NearbyFacilityMap> {
         Text(facility.name, style: Theme.of(context).textTheme.titleLarge),
         Text('${facility.kind == FacilityKind.bloodBank ? "Blood bank" : "Hospital"} · ${facility.distanceKm.toStringAsFixed(1)} km straight-line, approximate'),
         const Text('OpenStreetMap listing. Confirm location, hours and blood availability directly before visiting.'),
+        if (facility.address != null) Text('Listed address: ${facility.address}'),
+        if (facility.phone != null) OutlinedButton.icon(onPressed: () => openFacilityDialer(facility),
+          icon: const Icon(Icons.phone_outlined), label: const Text('Contact facility')),
+        if (facility.phone == null) const Text('No phone number listed.'),
         FilledButton.icon(onPressed: () => directions(facility),
           icon: const Icon(Icons.directions), label: const Text('Get directions')),
       ]))));
