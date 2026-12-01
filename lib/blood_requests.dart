@@ -58,9 +58,10 @@ class _BloodRequestsState extends State<BloodRequests> {
         'state': 'notSent',
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if (!mounted) return;
+      if (!mounted || !authorized) return;
+      form.currentState?.reset();
       hospital.clear(); city.clear(); units.text = '1';
-      setState(() { consent = false; message = 'Request details saved privately. No alert was sent.'; });
+      setState(() { group = null; consent = false; message = 'Request details saved privately. No alert was sent.'; });
     } catch (_) {
       if (mounted) setState(() => message = 'Could not save request details. Check connection and permissions.');
     } finally { if (mounted) setState(() => busy = false); }
@@ -76,6 +77,7 @@ class _BloodRequestsState extends State<BloodRequests> {
     final copy = action == _ShareAction.copy;
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(copy ? 'Copy blood request?' : 'Prepare a text message?'),
         content: SingleChildScrollView(child: Text(
@@ -143,7 +145,7 @@ class _BloodRequestsState extends State<BloodRequests> {
         TextFormField(controller: city, enabled: !busy, maxLength: 100,
           decoration: const InputDecoration(labelText: 'City'),
           validator: (v) => validDonorCity(v ?? '') ? null : 'Enter the city'),
-        DropdownButtonFormField<String>(initialValue: group,
+        DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
           decoration: const InputDecoration(labelText: 'Requested blood group'),
           items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
           onChanged: busy ? null : (v) => setState(() => group = v),
