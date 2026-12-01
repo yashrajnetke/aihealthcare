@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aihealthcare/blood_bank_finder.dart';
@@ -63,5 +64,22 @@ void main() {
     expect(attempted, bloodBankMapUri('Pune'));
     expect(find.text('Copy search link'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+  testWidgets('Stalled Maps handler times out and restores controls', (tester) async {
+    final pending = Completer<bool>();
+    await tester.pumpWidget(MaterialApp(home: BloodBankFinder(
+      openExternal: (_) => pending.future,
+    )));
+    await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.tap(find.text('Find hospitals'));
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy search link'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Find hospitals')).onPressed, isNotNull);
+    pending.complete(false);
+    await tester.pump();
   });
 }
