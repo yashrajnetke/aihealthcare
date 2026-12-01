@@ -1,7 +1,48 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class HealthBackend {
+  // Public OAuth client identifier from the existing Firebase Android config.
+  // This is not a client secret or service-account credential.
+  static const googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue: '859147327696-4gp2a2m8cm4npsl01nb4gbp5nfm6n1av.apps.googleusercontent.com',
+  );
+  static Future<void>? _googleInitialization;
+
+  static Future<void> _initializeGoogle() async {
+    try {
+      await (_googleInitialization ??= GoogleSignIn.instance.initialize(
+        serverClientId: googleServerClientId,
+      ));
+    } catch (_) {
+      _googleInitialization = null;
+      rethrow;
+    }
+  }
+
+  Future<bool> loginWithGoogle() async {
+    await _initializeGoogle();
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      final token = account.authentication.idToken;
+      if (token == null || token.isEmpty) {
+        throw FirebaseAuthException(code: 'missing-google-id-token');
+      }
+      final result = await FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: token),
+      );
+      if (result.user == null) {
+        throw FirebaseAuthException(code: 'missing-firebase-user');
+      }
+      return true;
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
+  }
+
   static Future<void> initialize() async {
     const key = String.fromEnvironment('FIREBASE_API_KEY');
     if (key.isEmpty) {
@@ -30,5 +71,19 @@ class HealthBackend {
     FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);
   Future<void> reset(String email) =>
     FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
-  Future<void> logout() => FirebaseAuth.instance.signOut();
+  Future<void> logout() async {
+    final auth = FirebaseAuth.instance;
+    final googleUser = auth.currentUser?.providerData.any(
+      (provider) => provider.providerId == 'google.com',
+    ) ?? false;
+    try {
+      if (googleUser || _googleInitialization != null) {
+        await _initializeGoogle();
+        await GoogleSignIn.instance.signOut();
+      }
+    } finally {
+      // Always end the Firebase session, even if Google sign-out fails.
+      await auth.signOut();
+    }
+  }
 }
