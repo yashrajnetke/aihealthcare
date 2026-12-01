@@ -1,0 +1,46 @@
+"""Exercise the login UI of the built APK on a fresh Android emulator."""
+import re
+import subprocess
+import sys
+import time
+from xml.etree import ElementTree
+
+PACKAGE = "com.diems.aih"
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], text=True, timeout=45).strip()
+
+
+def wait_for_label(label):
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
+            tree = ElementTree.fromstring(adb("exec-out", "cat", "/sdcard/window.xml"))
+            for node in tree.iter("node"):
+                if node.get("package") != PACKAGE:
+                    continue
+                if label in (node.get("text"), node.get("content-desc")):
+                    return node
+        except (subprocess.CalledProcessError, ElementTree.ParseError):
+            pass
+        time.sleep(2)
+    raise RuntimeError(f"Login UI did not display {label!r} within 90 seconds")
+
+
+def main(apk):
+    print(adb("install", "-r", apk), flush=True)
+    component = adb("shell", "cmd", "package", "resolve-activity", "--brief", PACKAGE).splitlines()[-1]
+    if not component.startswith(PACKAGE + "/"):
+        raise RuntimeError(f"Launcher missing for {PACKAGE}")
+    print(adb("shell", "am", "start", "-W", "-n", component), flush=True)
+    sign_in = wait_for_label("Sign in")
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", sign_in.attrib["bounds"]))
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    wait_for_label("Enter a valid email and password if required.")
+    print("Installed APK launched and handled empty login on the emulator.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
