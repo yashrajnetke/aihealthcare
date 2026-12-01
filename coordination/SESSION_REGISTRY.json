@@ -2,23 +2,29 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T16:05:00Z",
+  "lastUpdated": "2026-12-01T16:06:00Z",
   "roles": {
     "01": {
-      "status": "CLAIMED",
-      "executionId": "docs-20261201-1605-76bf",
-      "taskId": "DOC-001",
-      "branch": "feature/initial-flutter-app",
-      "ownedFiles": [
-        "README.md"
-      ],
-      "startingCommit": "86e66987d140d50a027585439eb89be451520715",
-      "currentCommit": "86e66987d140d50a027585439eb89be451520715",
-      "lastCheckpoint": "2026-12-01T16:05:00Z",
-      "leaseExpires": "2026-12-01T16:35:00Z",
-      "dependencies": [],
-      "testResults": "APK metadata and source review",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "docs-20261201-1605-76bf",
+        "taskId": "DOC-001",
+        "branch": "feature/initial-flutter-app",
+        "ownedFiles": [
+          "README.md"
+        ],
+        "startingCommit": "86e66987d140d50a027585439eb89be451520715",
+        "currentCommit": "86e66987d140d50a027585439eb89be451520715",
+        "lastCheckpoint": "2026-12-01T16:06:00Z",
+        "leaseExpires": "2026-12-01T16:06:00Z",
+        "dependencies": [],
+        "testResults": "Audit verified 128 Android run listings and 81 APK ZIP metadata entries; exact latest successful run jobs and source comparisons checked. No APK binary extraction or device testing.",
+        "blockers": [
+          "Reported 120+ MB raw APK not identified; archive metadata not raw/installed size.",
+          "Live Firebase, Gemini and device functionality remain unverified."
+        ]
+      }
     },
     "02": {
       "status": "AVAILABLE",

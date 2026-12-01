@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T16:05:00Z",
+  "lastUpdated": "2026-12-01T16:06:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -432,17 +432,23 @@
       "role": "01",
       "feature": "README feature matrix and historical APK artifact audit",
       "priority": "P1",
-      "status": "CLAIMED",
-      "owner": "docs-20261201-1605-76bf",
+      "status": "VERIFIED",
+      "owner": null,
       "branch": "feature/initial-flutter-app",
       "files": [
         "README.md"
       ],
       "dependencies": [],
       "acceptance": "Record checked source revision, build attempt inventory and artifact sizes, distinguish local automated checks from production verification, preserve application code",
-      "testStatus": "Metadata inspected",
+      "testStatus": "Audit verified 128 Android run listings and 81 APK ZIP metadata entries; exact latest successful run jobs and source comparisons checked. No APK binary extraction or device testing.",
       "startCommit": "86e66987d140d50a027585439eb89be451520715",
-      "blockers": []
+      "blockers": [
+        "Reported 120+ MB raw APK not identified; archive metadata not raw/installed size.",
+        "Live Firebase, Gemini and device functionality remain unverified."
+      ],
+      "lastCheckpoint": "2026-12-01T16:06:00Z",
+      "completedBy": "docs-20261201-1605-76bf",
+      "nextAction": "Refresh README after future verified builds and integration; obtain original APK for raw size comparison."
     }
   ]
 }
