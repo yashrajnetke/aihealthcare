@@ -279,3 +279,32 @@ test('clinical reports and clinician-entered prescriptions are consent controlle
   await assert.rejects(()=>invoke(list,doctor),e=>e.code==='permission-denied');
   await invoke(consent,patient,{enabled:false});
 });
+
+test('push opt-in, account ownership, generic payload and invalid token cleanup',async()=>{
+  const sent=[];
+  const api=require('../functions/plus_push_notifications')(db,()=>({send:async m=>{sent.push(m);if(m.token==='invalid_test_token_1234567890')throw Object.assign(new Error('test only'),{code:'messaging/registration-token-not-registered'});return 'synthetic-message-id';}}));
+  const reg='registerNotificationDeviceV1',unreg='unregisterNotificationDeviceV1',token='synthetic_token_1234567890';
+  const invoke=(name,uid,data,verified=true)=>api[name].run({data,auth:{uid,token:{email_verified:verified}}});
+  await assert.rejects(()=>invoke(reg,'pushPatient',{token,consent:false}),e=>e.code==='invalid-argument');
+  await assert.rejects(()=>invoke(reg,'pushPatient',{token,consent:true},false),e=>e.code==='permission-denied');
+  await invoke(reg,'pushPatient',{token,consent:true});
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushPatient',eventId:'synthetic'}});
+  assert.equal(sent.length,1);
+  assert.deepEqual(sent[0].notification,{title:'AI Health Care',body:'Open the app to check your latest updates.'});
+  assert.equal(sent[0].data,undefined);
+  await invoke(reg,'pushSecondAccount',{token,consent:true});
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushPatient',eventId:'synthetic'}});
+  assert.equal(sent.length,1);
+  await invoke(unreg,'pushPatient',{token});
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushSecondAccount',eventId:'synthetic'}});
+  assert.equal(sent.length,2);
+  await invoke(unreg,'pushSecondAccount',{token});
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushSecondAccount',eventId:'synthetic'}});
+  assert.equal(sent.length,2);
+  const bad='invalid_test_token_1234567890';
+  await invoke(reg,'pushPatient',{token:bad,consent:true});
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushPatient',eventId:'synthetic'}});
+  assert.equal(sent.length,3);
+  await api.appointmentUpdatePushV1.run({params:{uid:'pushPatient',eventId:'synthetic'}});
+  assert.equal(sent.length,3);
+});
