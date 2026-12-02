@@ -107,3 +107,29 @@ test('patient-to-Plus appointment field mapping and return status in shared data
     assert.ok(events.some(e=>e.state==='confirmed'));
   }
 });
+
+test('patient hospital request reaches assigned Plus staff; reservation and admission round-trip',async()=>{
+  const api=require('../functions/hospital_beds')(db);
+  const hospitalId='syncBedHospital',staffId='syncBedStaff',patientId='syncBedPatient',otherId='syncBedOther',bedId='syncBed01';
+  const now=Date.now();
+  await db.collection('verifiedHospitalsV1').doc(hospitalId).set({active:true,verified:true,name:'Synthetic bed hospital',cityKey:'sync test city',phone:'0000000000'});
+  await db.collection('hospitalBedSlotsV1').doc(bedId).set({hospitalId,type:'general',state:'available',updatedMs:now});
+  await db.collection('hospitalBedStaffV1').doc(staffId).set({active:true,hospitalId});
+  await db.collection('masterProviderMembersV1').doc(staffId).set({active:true,role:'hospital',duty:'bedManager',organizationId:hospitalId,accessUntilMs:now+3600000,minAuthTime:0});
+  const invoke=(name,uid,data={},factor='totp')=>api[name].run({data,auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:factor}}}});
+  const offers=await invoke('listHospitalBedOffersV1',patientId,{city:'sync test city',type:'general'});
+  assert.ok(offers.hospitals.some(r=>r.hospitalId===hospitalId&&r.availability==='reportedAvailable'));
+  const request=await invoke('requestHospitalBedV1',patientId,{hospitalId,type:'general',token:'syncBedRequestToken123456789',consent:true});
+  assert.equal(request.state,'requested');
+  const id=request.id;
+  assert.deepEqual((await invoke('listAssignedHospitalBedRequestsV1',staffId)).requests.find(r=>r.id===id),request);
+  await assert.rejects(()=>invoke('listAssignedHospitalBedRequestsV1',staffId,{},'phone'),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke('listAssignedHospitalBedRequestsV1',otherId),e=>e.code==='permission-denied');
+  assert.equal((await invoke('confirmHospitalBedV1',staffId,{id,bedId,admissionReviewed:true})).state,'hospitalConfirmed');
+  assert.equal((await invoke('listHospitalBedRequestsV1',patientId)).requests.find(r=>r.id===id).state,'hospitalConfirmed');
+  assert.equal((await invoke('updateHospitalBedRequestV1',staffId,{id,action:'admit',reviewed:true})).state,'admitted');
+  assert.equal((await invoke('listHospitalBedRequestsV1',patientId)).requests.find(r=>r.id===id).state,'admitted');
+  await db.collection('masterProviderMembersV1').doc(staffId).update({active:false});
+  await assert.rejects(()=>invoke('updateHospitalBedRequestV1',staffId,{id,action:'release',reviewed:true}),e=>e.code==='permission-denied');
+  assert.equal((await db.collection('hospitalBedSlotsV1').doc(bedId).get()).data().state,'occupied');
+});
