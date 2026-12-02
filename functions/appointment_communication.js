@@ -59,7 +59,7 @@ module.exports=function(db){
     if(c.role==='doctor'&&c.t?.enabled!==true)throw deny();
     const q=await tx.get(c.ref.collection('messages').orderBy('sequence','asc').limit(50));
     const open=c.r.state==='confirmed'&&Number.isSafeInteger(c.r.startMs)&&c.r.startMs+7*86400000>Date.now();
-    return {role:c.role,enabled:c.t?.enabled===true&&open,messages:q.docs.map(d=>{const v=d.data();return {id:d.id,sequence:v.sequence,role:v.role,text:v.text,createdMs:v.createdMs};}),topics:topics[c.role]};
+    return {role:c.role,consentEnabled:c.t?.enabled===true,canEnable:open,enabled:c.t?.enabled===true&&open,messages:q.docs.map(d=>{const v=d.data();return {id:d.id,sequence:v.sequence,role:v.role,text:v.text,createdMs:v.createdMs};}),topics:topics[c.role]};
   }));
   const sendAppointmentCommunicationV1=onCall(opts,async req=>{
     const token=req.data?.token,text=req.data?.text;
