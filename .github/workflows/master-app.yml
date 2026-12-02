@@ -126,3 +126,48 @@ jobs:
           CI: 'true'
           GCLOUD_PROJECT: demo-aihealthcare
         run: emulator-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-aihealthcare --config firebase.plus-dev.json "node --test emulator-tests/plus-developer.cjs"
+
+  offline-demo-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: master_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=android --org com.diems --project-name aihplus .
+      - run: rm -f test/widget_test.dart analysis_options.yaml
+      - name: Isolate demo Android application identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path('android/app/build.gradle.kts')
+          if not gradle.exists():
+              gradle = Path('android/app/build.gradle')
+          s = gradle.read_text()
+          import re
+          s, count = re.subn(r'(applicationId\s*(?:=\s*)?")com\.diems\.aihplus(")', r'\g<1>com.diems.aihplus.demo\g<2>', s)
+          assert count == 1, 'Unable to isolate demo application ID'
+          gradle.write_text(s)
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          s = manifest.read_text().replace('android:label="aihplus"', 'android:label="AIHC Plus Demo"')
+          assert 'android:label="AIHC Plus Demo"' in s
+          manifest.write_text(s)
+          PY
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos lib/demo_main.dart test/demo_flow_test.dart
+      - run: flutter test test/demo_flow_test.dart
+      - run: flutter build apk --debug --target lib/demo_main.dart
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus-Demo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIHealthCarePlus-offline-developer-demo
+          path: master_app/build/app/outputs/flutter-apk/AIHealthCarePlus-Demo.apk
+          if-no-files-found: error
