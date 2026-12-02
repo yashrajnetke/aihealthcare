@@ -50,3 +50,30 @@ test('organization-scoped authorization, stock concurrency and physical bed revi
   assert.equal(audit.length,2);
   assert.deepEqual(new Set(audit.map(x=>x.action)),new Set(['reportedStockUpdate','physicalBedReview']));
 });
+
+test('doctor invitation, independent review and explicit grant are all required',async()=>{
+  const registration=require('../functions/plus_doctor_registration')(db);
+  const invoke=(name,uid,data={},factor='totp')=>registration[name].run({data,auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:factor}}}});
+  const submit='submitPlusDoctorRegistrationV1', review='reviewPlusDoctorRegistrationV1';
+  const data={council:'Test council',registrationNumber:'T-123',consent:true};
+  await assert.rejects(()=>invoke(submit,'doctorA',data),e=>e.code==='permission-denied');
+  await db.collection('plusDoctorInvitesV1').doc('doctorA').set({active:true,organizationId:'h1',expiresMs:Date.now()+60000});
+  await assert.rejects(()=>invoke(submit,'doctorA',data,'phone'),e=>e.code==='permission-denied');
+  assert.equal((await invoke(submit,'doctorA',data)).status,'pendingHospitalReview');
+  await db.collection('masterProviderMembersV1').doc('doctorA').set({active:true,organizationId:'h1',role:'hospital',duty:'doctor',accessUntilMs:Date.now()+60000,minAuthTime:0});
+  await deny('getMasterProviderAccessV1','doctorA',{},'permission-denied');
+  const approval={subjectUid:'doctorA',decision:'approve',evidenceRef:'evidence1',validUntilMs:Date.now()+86400000};
+  await assert.rejects(()=>invoke(review,'doctorA',approval),e=>e.code==='invalid-argument');
+  await db.collection('plusCredentialReviewersV1').doc('reviewerA').set({active:true,role:'hospitalCredentialReviewer',organizationId:'h1',accessUntilMs:Date.now()+60000});
+  await db.collection('plusCredentialReviewersV1').doc('reviewerB').set({active:true,role:'platformCredentialReviewer',accessUntilMs:Date.now()+60000});
+  await assert.rejects(()=>invoke(review,'reviewerB',approval),e=>e.code==='permission-denied');
+  assert.equal((await invoke(review,'reviewerA',approval)).status,'pendingPlatformReview');
+  await deny('getMasterProviderAccessV1','doctorA',{},'permission-denied');
+  await db.collection('plusCredentialReviewersV1').doc('reviewerA').update({role:'platformCredentialReviewer'});
+  await assert.rejects(()=>invoke(review,'reviewerA',approval),e=>e.code==='permission-denied');
+  assert.equal((await invoke(review,'reviewerB',approval)).status,'approved');
+  assert.equal((await call('getMasterProviderAccessV1','doctorA')).duty,'doctor');
+  await deny('listMasterBedsV1','doctorA',{},'permission-denied');
+  await db.collection('plusDoctorCredentialsV1').doc('doctorA').update({status:'revoked'});
+  await deny('getMasterProviderAccessV1','doctorA',{},'permission-denied');
+});
