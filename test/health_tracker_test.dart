@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:aihealthcare/health_tracker.dart';
 
 void main() {
@@ -25,5 +26,26 @@ void main() {
     expect(validHeartRateReading(72, time, future, start, end), isFalse);
     expect(validHeartRateReading(72, end, time, start, end), isFalse);
     expect(validHeartRateReading(72, time, time, end, start), isFalse);
+  });
+  test('backgrounded reads remain invalid after returning to foreground', () {
+    final guard = HealthReadGuard();
+    final oldRead = guard.begin();
+    expect(guard.accepts(oldRead, AppLifecycleState.resumed), isTrue);
+    guard.invalidate();
+    expect(guard.accepts(oldRead, AppLifecycleState.resumed), isFalse);
+    final newRead = guard.begin();
+    expect(guard.accepts(newRead, AppLifecycleState.paused), isFalse);
+    expect(guard.accepts(newRead, AppLifecycleState.hidden), isFalse);
+    expect(guard.accepts(newRead, AppLifecycleState.inactive), isFalse);
+    expect(guard.accepts(newRead, null), isFalse);
+    expect(guard.accepts(newRead, AppLifecycleState.resumed), isTrue);
+  });
+  test('permission lifecycle changes before a fresh query do not block the new query', () {
+    final guard = HealthReadGuard();
+    guard.invalidate();
+    final query = guard.begin();
+    expect(guard.accepts(query, AppLifecycleState.resumed), isTrue);
+    guard.invalidate();
+    expect(guard.accepts(query, AppLifecycleState.resumed), isFalse);
   });
 }
