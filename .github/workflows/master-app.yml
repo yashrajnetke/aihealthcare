@@ -5,6 +5,7 @@ on:
     paths:
       - 'master_app/**'
       - 'functions/master_provider*.js'
+      - 'functions/plus_*.js'
       - 'emulator-tests/master-provider.cjs'
       - '.github/workflows/master-app.yml'
   workflow_dispatch:
@@ -50,7 +51,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --check functions/master_provider.js
-      - run: node --test functions/master_provider_policy.test.js
+      - run: node --check functions/plus_doctor_registration.js
+      - run: node --test functions/master_provider_policy.test.js functions/plus_access_policy.test.js
   provider-emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 20
