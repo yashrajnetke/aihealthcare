@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T05:15:00Z",
+  "lastUpdated": "2026-12-02T05:20:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -939,8 +939,8 @@
       "role": "05",
       "feature": "Client appointment inbox strict timestamp/identifier and cross-session safety",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "audit-20261202-0515-inbox",
+      "status": "TESTING",
+      "owner": null,
       "branch": "feature/audit-inbox-client-1202",
       "files": [
         "lib/appointment_inbox.dart",
@@ -948,9 +948,14 @@
       ],
       "dependencies": [],
       "acceptance": "Reject malformed responses; do not retain previous account notices; regression tests pass.",
-      "testStatus": "NOT_RUN",
+      "testStatus": "Regression tests added, CI pending on latest revision",
       "startCommit": "dabe9b71f84e8229c25d795edaafc400568974ed",
-      "blockers": []
+      "blockers": [
+        "Exact PR CI and physical authenticated device verification pending"
+      ],
+      "pr": 33,
+      "latestCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
+      "lastCheckpoint": "2026-12-02T05:20:00Z"
     }
   ]
 }

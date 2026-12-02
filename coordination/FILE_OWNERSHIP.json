@@ -1,18 +1,7 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T05:15:00Z",
-  "active": [
-    {
-      "taskId": "QA-INBOX-CLIENT-1202",
-      "owner": "audit-20261202-0515-inbox",
-      "branch": "feature/audit-inbox-client-1202",
-      "paths": [
-        "lib/appointment_inbox.dart",
-        "test/appointment_inbox_test.dart"
-      ],
-      "leaseExpires": "2026-12-02T05:45:00Z"
-    }
-  ],
+  "lastUpdated": "2026-12-02T05:20:00Z",
+  "active": [],
   "coordinationTransactions": [
     "coordination/SESSION_REGISTRY.json",
     "coordination/TASK_REGISTRY.json",
@@ -115,6 +104,15 @@
         "test/health_reminder_recovery_test.dart"
       ],
       "reason": "PR #29 submitted; reserve files until validation and integration."
+    },
+    {
+      "taskId": "QA-INBOX-CLIENT-1202",
+      "branch": "feature/audit-inbox-client-1202",
+      "paths": [
+        "lib/appointment_inbox.dart",
+        "test/appointment_inbox_test.dart"
+      ],
+      "reason": "PR #33 awaiting CI and review"
     }
   ],
   "sharedFiles": [
