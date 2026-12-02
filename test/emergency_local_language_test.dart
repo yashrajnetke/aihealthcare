@@ -21,12 +21,16 @@ void main() {
     await tester.tap(find.text('रद्द करा'));
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
-    await tester.ensureVisible(find.text('हिन्दी'));
+    // Return to the top of the scrollable before selecting another language.
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(find.text('हिन्दी').hitTestable(), findsOneWidget);
     await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();
     expect(find.text('आपातकालीन सहायता'), findsOneWidget);
     final hindiDial = find.text('112 डायलर खोलें (भारत)');
     await tester.ensureVisible(hindiDial);
+    await tester.pumpAndSettle();
     await tester.tap(hindiDial);
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
