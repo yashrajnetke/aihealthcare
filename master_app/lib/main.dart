@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -40,7 +41,7 @@ class MasterApp extends StatelessWidget {
 }
 Future<Map<String,dynamic>> api(String name, Map<String,dynamic> args,String owner) async {
   if(FirebaseAuth.instance.currentUser?.uid!=owner) throw StateError('Session changed');
-  final result=await FirebaseFunctions.instanceFor(region:'us-central1').httpsCallable(name).call<dynamic>(args);
+  final result=await FirebaseFunctions.instanceFor(region:'us-central1').httpsCallable(name,options:HttpsCallableOptions(timeout:const Duration(seconds:20))).call<dynamic>(args);
   if(FirebaseAuth.instance.currentUser?.uid!=owner||result.data is! Map) throw StateError('Invalid session or response');
   return Map<String,dynamic>.from(result.data as Map);
 }
@@ -127,13 +128,28 @@ class StaffDashboard extends StatefulWidget{
 }
 class _StaffDashboardState extends State<StaffDashboard>{
   String section='',message=''; bool busy=false;
+  Timer? syncTimer;
+  DateTime? lastSync;
+  int failures=0;
+  DateTime? retryAfter;
+  @override void initState(){
+    super.initState();
+    section=widget.role=='bloodBank'?'Blood stock':widget.duty=='doctor'?'Appointments':'Bed requests';
+    WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)perform(reload);});
+    syncTimer=Timer.periodic(const Duration(seconds:5),(_){
+      if(!mounted||busy||FirebaseAuth.instance.currentUser?.uid!=widget.uid||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed||ModalRoute.of(context)?.isCurrent!=true)return;
+      if(retryAfter?.isAfter(DateTime.now())==true)return;
+      perform(reload);
+    });
+  }
+  @override void dispose(){syncTimer?.cancel();super.dispose();}
   List<Map<String,dynamic>> data=[];
   bool get hospital=>widget.role=='hospital';
   Future<void> perform(Future<void> Function() work) async{
     if(busy)return;
     setState((){busy=true;message='';});
     try{await work();}
-    catch(_){if(mounted)setState((){data=[];message='Could not verify the operation. Refresh or contact your administrator.';});}
+    catch(_){if(mounted)setState((){data=[];lastSync=null;failures++;retryAfter=DateTime.now().add(Duration(seconds:failures>=3?60:15));message='Live update unavailable. Refresh or contact your administrator.';});}
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> load(String name) => perform(() async {
@@ -141,6 +157,8 @@ class _StaffDashboardState extends State<StaffDashboard>{
     await reload();
   });
   Future<void> reload() async{
+    final grant=await api('getMasterProviderAccessV1',{},widget.uid);
+    if(grant['role']!=widget.role||grant['duty']!=widget.duty)throw StateError('Staff authorization changed');
     final (endpoint,key,args)=switch(section){
       'Appointments'=>('listAppointmentsV1','appointments',<String,dynamic>{'providerView':true}),
       'Bed requests'=>('listAssignedHospitalBedRequestsV1','requests',<String,dynamic>{}),
@@ -148,7 +166,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
       _=>('listMasterBloodStockV1','stock',<String,dynamic>{}),
     };
     final result=rows((await api(endpoint,args,widget.uid))[key]);
-    if(mounted)setState(()=>data=result);
+    if(mounted)setState((){data=result;lastSync=DateTime.now();failures=0;retryAfter=null;});
   }
   Future<bool> confirm(String label) async=>await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
     title:Text(label),content:const Text('Confirm that you have reviewed the current physical or clinical workflow and are authorized to perform this action.'),
@@ -203,10 +221,16 @@ class _StaffDashboardState extends State<StaffDashboard>{
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
       Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood stock'])
         ChoiceChip(label:Text(name),selected:section==name,onSelected:busy?null:(_)=>load(name))]),
+      if(lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
+      if(!busy&&lastSync!=null&&data.isEmpty)const Text('No matching server records.'),
       if(section.isNotEmpty)OutlinedButton(onPressed:busy?null:()=>load(section),child:const Text('Refresh')),
       if(section=='Blood stock')FilledButton(onPressed:busy?null:()=>stockEditor(),child:const Text('Report new stock category')),
       for(final row in data)Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(section=='Blood stock'?'${row['group']} · ${row['component']} · ${row['units']} reported units':'${row['id']} · ${row['state']}'),
+        if(section=='Appointments')Text([row['providerName'],row['facility'],row['city']].whereType<String>().join(' · ')),
+        if(section=='Appointments'&&row['startMs'] is num)Text(MaterialLocalizations.of(context).formatMediumDate(DateTime.fromMillisecondsSinceEpoch((row['startMs'] as num).toInt()).toLocal())+' · '+TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch((row['startMs'] as num).toInt()).toLocal()).format(context)),
+        if(section=='Bed requests')Text([row['hospitalName'],row['type']].whereType<String>().join(' · ')),
+        if(section=='Bed inventory')Text('Bed type: '+(row['type']?.toString()??'Unknown')),
         if(section=='Blood stock')Text('Updated: ${row['updatedMs']} (server milliseconds)'),
         if(section=='Appointments'&&row['state']=='requested')...[
           TextButton(onPressed:busy?null:()=>change(row,'confirm'),child:const Text('Confirm appointment')),
