@@ -1,4 +1,4 @@
-name: Master staff app validation
+name: AI Health Care Plus validation
 on:
   pull_request:
     branches: [feature/initial-flutter-app]
@@ -25,18 +25,21 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android --org com.diems --project-name aihmaster .
+      - run: flutter create --platforms=android --org com.diems --project-name aihplus .
       - name: Remove generated template test and lint configuration only
         run: rm -f test/widget_test.dart analysis_options.yaml
+      - name: Set Android launcher label
+        run: sed -i 's/android:label="aihplus"/android:label="AI Health Care Plus"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Compile unconfigured staff development app (not a release)
         run: flutter build apk --debug
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: aihmaster-debug-unconfigured
-          path: master_app/build/app/outputs/flutter-apk/app-debug.apk
+          name: AIHealthCarePlus-debug-unconfigured
+          path: master_app/build/app/outputs/flutter-apk/AIHealthCarePlus.apk
           if-no-files-found: error
   policy:
     runs-on: ubuntu-latest
