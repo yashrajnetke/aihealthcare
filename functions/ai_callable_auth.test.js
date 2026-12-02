@@ -24,6 +24,7 @@ function fixture() {
     './master_provider': () => ({}),
     './plus_doctor_registration': () => ({}),
     './hospital_beds': () => ({}),
+    './directed_blood_requests': () => ({}),
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
     exports, require: name => {
