@@ -10,6 +10,17 @@ bool validHeartRateReading(num value, DateTime from, DateTime to,
     value.isFinite && value > 0 && !end.isBefore(start) &&
     !from.isBefore(start) && !to.isBefore(from) && !to.isAfter(end);
 
+/// A query may publish only while the same foreground read is current.
+/// Authorization dialogs run before begin(), so granting permission does
+/// not accidentally invalidate the subsequent foreground query.
+class HealthReadGuard {
+  int _generation = 0;
+  int begin() => ++_generation;
+  void invalidate() { _generation++; }
+  bool accepts(int operation, AppLifecycleState? state) =>
+      operation == _generation && state == AppLifecycleState.resumed;
+}
+
 class HealthTracker extends StatefulWidget {
   const HealthTracker({super.key});
   @override
@@ -25,7 +36,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
   DateTime? refreshedAt;
   String? source;
   String status = '';
-  int generation = 0;
+  final readGuard = HealthReadGuard();
 
   @override
   void initState() {
@@ -35,7 +46,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
 
   @override
   void dispose() {
-    generation++;
+    readGuard.invalidate();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -50,9 +61,9 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       setState(() {
-        if (!busy) generation++;
+        readGuard.invalidate();
         clearReadings();
         status = 'Readings cleared while the app was inactive. Refresh to view them.';
       });
@@ -74,7 +85,6 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
       ),
     );
     if (agreed != true || !mounted || busy) return;
-    final operation = ++generation;
     setState(() { busy = true; clearReadings(); status = ''; });
     try {
       if (!Platform.isAndroid) {
@@ -96,12 +106,17 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
         if (mounted) setState(() => status = 'Health Connect read permission was not granted. Review it in Android settings.');
         return;
       }
+      if (!mounted) return;
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        setState(() => status = 'Return to the app and refresh to view readings.');
+        return;
+      }
+      final operation = readGuard.begin();
       final now = DateTime.now();
       final start = DateTime(now.year, now.month, now.day);
       if (readSteps) {
         final count = await health.getTotalStepsInInterval(start, now);
-        if (!mounted || operation != generation ||
-            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        if (!mounted || !readGuard.accepts(operation, WidgetsBinding.instance.lifecycleState)) return;
         setState(() {
           steps = count != null && count >= 0 ? count : null;
           refreshedAt = now;
@@ -117,8 +132,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
             validHeartRateReading(value.numericValue, record.dateFrom,
                 record.dateTo, start, now);
         }).toList()..sort((a, b) => b.dateTo.compareTo(a.dateTo));
-        if (!mounted || operation != generation ||
-            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        if (!mounted || !readGuard.accepts(operation, WidgetsBinding.instance.lifecycleState)) return;
         setState(() {
           refreshedAt = now;
           if (valid.isEmpty) {
