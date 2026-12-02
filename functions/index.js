@@ -76,4 +76,6 @@ Object.assign(exports, require('./appointments')(db));
 
 Object.assign(exports, require('./hospital_resources')(db));
 
+Object.assign(exports, require('./blood_coordination')(db));
+
 Object.assign(exports, require('./prescription_records').prescriptionFunctions(db));

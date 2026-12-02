@@ -22,6 +22,7 @@ function fixture() {
     './request_policy': {},
     './appointments': () => ({}),
     './hospital_resources': () => ({}),
+    './blood_coordination': () => ({}),
     './prescription_records': {prescriptionFunctions: () => ({})},
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
