@@ -27,6 +27,7 @@ async function main(){
       const batch=db.batch();
       batch.set(lifecycle,{closed:true,closedAtMs:Date.now()});
       batch.set(member,{active:false,accessUntilMs:0,minAuthTime:Math.floor(Date.now()/1000)+1},{merge:true});
+      batch.set(db.collection('hospitalBedStaffV1').doc(uid),{active:false},{merge:true});
       await batch.commit();
       if(existing){await auth.updateUser(uid,{disabled:true});await auth.revokeRefreshTokens(uid);await auth.deleteUser(uid);}
       process.stdout.write('Local development access closed. Account removed if present.\n');
@@ -49,7 +50,38 @@ async function main(){
       minAuthTime:password?Math.floor(now/1000):Math.max(0,prior?.minAuthTime??0)};
     const batch=db.batch();
     batch.set(db.collection('verifiedHospitalsV1').doc(org),{active:true,verified:true,name:'Synthetic development hospital',cityKey:'test city',phone:'0000000000'});
+    // All fixture records are synthetic and remain in the local emulator.
     batch.set(member,grant);
+    batch.set(db.collection('hospitalBedStaffV1').doc(uid),{active:true,hospitalId:org});
+    const fixtures=[
+      ['dev-general-01','general','available'],
+      ['dev-general-02','general','needsReview'],
+      ['dev-icu-01','icu','available'],
+      ['dev-oxygen-01','oxygen','unavailable'],
+      ['dev-pediatric-01','pediatric','available'],
+    ];
+    // Never reset existing inventory during ordinary access renewal.
+    if(action==='setup'){
+      for(const [id,type,state] of fixtures){
+        const ref=db.collection('hospitalBedSlotsV1').doc(id);
+        if(!(await ref.get()).exists)batch.create(ref,{hospitalId:org,type,state,updatedMs:now,synthetic:true});
+      }
+      const request=db.collection('hospitalBedRequestsV1').doc('dev-request-01');
+      if(!(await request.get()).exists)batch.create(request,{
+        patientUid:'synthetic-patient-01',hospitalId:org,type:'general',
+        state:'requested',hospitalName:'Synthetic development hospital',
+        phone:'0000000000',expiresMs:now+15*60*1000,
+        createdAt:require('firebase-admin/firestore').FieldValue.serverTimestamp(),synthetic:true
+      });
+      const bank='synthetic-dev-blood-bank';
+      batch.set(db.collection('verifiedBloodBanksV1').doc(bank),{active:true,verified:true,name:'Synthetic development blood bank',cityKey:'test city',phone:'0000000000',synthetic:true});
+      for(const group of ['A+','A-','B+','B-','AB+','AB-','O+','O-']){
+        for(const component of ['redCells','platelets','plasma','wholeBlood']){
+          const ref=db.collection('bloodBankReportedStockV1').doc(bank+'_'+group.replace('+','pos').replace('-','neg')+'_'+component);
+          if(!(await ref.get()).exists)batch.create(ref,{organizationId:bank,group,component,units:0,version:1,updatedMs:now,synthetic:true});
+        }
+      }
+    }
     batch.set(lifecycle,{closed:false,lastRenewedMs:now});
     await batch.commit();
     process.stdout.write('LOCAL EMULATOR ONLY\nEmail: '+email+'\n'+
