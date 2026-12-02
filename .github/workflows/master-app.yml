@@ -1,0 +1,42 @@
+name: Master staff app validation
+on:
+  pull_request:
+    branches: [feature/initial-flutter-app]
+    paths:
+      - 'master_app/**'
+      - 'functions/master_provider*.js'
+      - '.github/workflows/master-app.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staff-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: master_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=android --org com.diems --project-name aihmaster .
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Compile unconfigured staff development app (not a release)
+        run: flutter build apk --debug
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check functions/master_provider.js
+      - run: node --test functions/master_provider_policy.test.js
