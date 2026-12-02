@@ -1,0 +1,26 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function verifiedOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    // Patient-owned attachments only; random identifiers avoid sensitive filenames.
+    // Content type is untrusted metadata, not proof of file contents.
+    match /medicalReportsV1/{uid}/{reportId} {
+      allow get, delete: if verifiedOwner(uid)
+        && reportId.matches('^[a-f0-9]{32}$');
+      allow create: if verifiedOwner(uid)
+        && reportId.matches('^[a-f0-9]{32}$')
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png']
+        && request.resource.metadata.keys().hasOnly([]);
+      // No client replacement, metadata edits, collection listing or provider access.
+      allow update, list: if false;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
