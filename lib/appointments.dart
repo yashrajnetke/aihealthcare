@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'location_field.dart';
 import 'appointment_communication.dart';
+import 'clinical_records.dart';
 
 class Appointments extends StatefulWidget {
   const Appointments({super.key, this.providerView = false});
@@ -155,6 +156,8 @@ class _AppointmentsState extends State<Appointments> {
         ],
         if(!available && !widget.providerView && ['confirmed','canceled','providerCanceled'].contains(state))
           OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>AppointmentCommunication(api:call,appointmentId:row['id'] as String))),child:const Text('Appointment communication')),
+        if(!available && !widget.providerView && ['confirmed','canceled','providerCanceled'].contains(state))
+          OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ClinicalRecords(api:call,appointmentId:row['id'] as String))),child:const Text('Medical reports and prescriptions')),
         if(!available && future && widget.providerView && state=='confirmed')
           OutlinedButton(onPressed:busy?null:()=>act(row,'withdraw'),child:const Text('Withdraw appointment')),
         if(!available && future && !widget.providerView && ['requested','confirmed'].contains(state))
