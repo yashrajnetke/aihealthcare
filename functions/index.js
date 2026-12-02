@@ -14,7 +14,9 @@ exports.healthEducationV1 = onCall({
   region: 'us-central1', secrets: [apiKey], timeoutSeconds: 45,
   maxInstances: 2, concurrency: 10,
 }, async (request) => {
-  if (!request.auth || request.auth.token.email_verified !== true) {
+  const uid = request?.auth?.uid;
+  if (request?.auth?.token?.email_verified !== true || typeof uid !== 'string' ||
+      uid.length < 1 || uid.length > 128 || /[\/\x00-\x1f\x7f]/.test(uid)) {
     throw new HttpsError('permission-denied', 'A verified email account is required.');
   }
   const question = validateQuestion(request.data);
@@ -29,7 +31,7 @@ exports.healthEducationV1 = onCall({
   const day = now.toISOString().slice(0, 10);
   const minute = Math.floor(now.getTime() / 60000);
   const quota = db.collection('internalAiQuotaV1');
-  const userRef = quota.doc('user_' + request.auth.uid);
+  const userRef = quota.doc('user_' + uid);
   const globalRef = quota.doc('global');
   await db.runTransaction(async (tx) => {
     const [u,g] = await Promise.all([tx.get(userRef), tx.get(globalRef)]);
