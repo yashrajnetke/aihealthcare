@@ -7,7 +7,7 @@ void main() {
     expect(validPrescriptionId(newPrescriptionId()), isTrue);
     expect(prescriptionText('',120), isFalse);
     expect(prescriptionText('',500,optional:true), isTrue);
-    expect(prescriptionText('a'*121,120), isFalse);
+    expect(prescriptionText(List.filled(121,'a').join(),120), isFalse);
     expect(prescriptionDate(DateTime(2025,1,2)), '2025-01-02');
   });
   testWidgets('save requires consent and sends self-reported record', (tester) async {
