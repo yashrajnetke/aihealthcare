@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T05:30:00Z",
+  "lastUpdated": "2026-12-02T06:05:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -965,8 +965,8 @@
       "role": "08",
       "feature": "Discard in-flight Health Connect readings after app backgrounding",
       "priority": "P1",
-      "status": "IN_PROGRESS",
-      "owner": "audit-20261202-health-privacy",
+      "status": "TESTING",
+      "owner": null,
       "branch": "feature/audit-health-privacy-1202",
       "files": [
         "lib/health_tracker.dart",
@@ -974,9 +974,14 @@
       ],
       "dependencies": [],
       "acceptance": "Preserve authorization flow; invalidate data retrieval on backgrounding; add regression coverage.",
-      "testStatus": "NOT_RUN",
+      "testStatus": "Two regression tests authored; [{\"id\":46821868649,\"name\":\"Independent feature validation\",\"status\":\"in_progress\",\"conclusion\":null}]",
       "startCommit": "43ecdc6317d288c18fc72361af6f41d760353843",
-      "blockers": []
+      "blockers": [
+        "Exact PR CI and real Android Health Connect lifecycle behavior require verification."
+      ],
+      "pr": 34,
+      "latestCommit": "0739e174914b28bc689b8252c778cfc8949bfaea",
+      "lastCheckpoint": "2026-12-02T06:05:00Z"
     }
   ]
 }

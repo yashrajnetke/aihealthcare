@@ -1,18 +1,7 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T05:30:00Z",
-  "active": [
-    {
-      "taskId": "HT-PRIVACY-1202",
-      "owner": "audit-20261202-health-privacy",
-      "branch": "feature/audit-health-privacy-1202",
-      "paths": [
-        "lib/health_tracker.dart",
-        "test/health_tracker_test.dart"
-      ],
-      "leaseExpires": "2026-12-02T06:00:00Z"
-    }
-  ],
+  "lastUpdated": "2026-12-02T06:05:00Z",
+  "active": [],
   "coordinationTransactions": [
     "coordination/SESSION_REGISTRY.json",
     "coordination/TASK_REGISTRY.json",
@@ -124,6 +113,15 @@
         "test/appointment_inbox_test.dart"
       ],
       "reason": "PR #33 awaiting CI and review"
+    },
+    {
+      "taskId": "HT-PRIVACY-1202",
+      "branch": "feature/audit-health-privacy-1202",
+      "paths": [
+        "lib/health_tracker.dart",
+        "test/health_tracker_test.dart"
+      ],
+      "reason": "PR #34 awaiting CI and integration review"
     }
   ],
   "sharedFiles": [
