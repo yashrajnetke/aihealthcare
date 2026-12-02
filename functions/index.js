@@ -77,3 +77,5 @@ Object.assign(exports, require('./appointments')(db));
 // AIHC Plus scoped callables; release only after integration and security review.
 Object.assign(exports, require('./master_provider')(db));
 Object.assign(exports, require('./plus_doctor_registration')(db));
+
+Object.assign(exports, require('./hospital_beds')(db));
