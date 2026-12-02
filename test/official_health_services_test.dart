@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, [officialHealthServiceUri(OfficialHealthService.bloodStock)]);
     final error = find.text('Unable to open the official website. Check your connection and try again.');
-    await tester.ensureVisible(error);
+    await tester.scrollUntilVisible(error, -80, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(error, findsOneWidget);
     expect(tester.takeException(), isNull);
