@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'location_field.dart';
+import 'appointment_communication.dart';
 
 class Appointments extends StatefulWidget {
   const Appointments({super.key, this.providerView = false});
@@ -152,6 +153,8 @@ class _AppointmentsState extends State<Appointments> {
           FilledButton(onPressed:busy?null:()=>act(row,'confirm'),child:const Text('Confirm appointment')),
           OutlinedButton(onPressed:busy?null:()=>act(row,'decline'),child:const Text('Decline')),
         ],
+        if(!available && !widget.providerView && ['confirmed','canceled','providerCanceled'].contains(state))
+          OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>AppointmentCommunication(api:call,appointmentId:row['id'] as String))),child:const Text('Appointment communication')),
         if(!available && future && widget.providerView && state=='confirmed')
           OutlinedButton(onPressed:busy?null:()=>act(row,'withdraw'),child:const Text('Withdraw appointment')),
         if(!available && future && !widget.providerView && ['requested','confirmed'].contains(state))
