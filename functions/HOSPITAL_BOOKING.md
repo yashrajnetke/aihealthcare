@@ -1,0 +1,8 @@
+# Hospital appointment and emergency bed booking
+The existing appointment flow is retained: city, configured doctor slots, request, provider confirmation. A ticket-style presentation should show only server-confirmed bookings as confirmed.
+
+New isolated bed functions use admin-only Firestore collections `verifiedHospitalsV1`, `hospitalBedSlotsV1`, `hospitalBedStaffV1`, `hospitalBedRequestsV1` and `internalBedRequestQuotaV1`. Existing default-deny rules must be preserved. No client may set staff privileges, hospital verification or inventory. Hospital partners must provision verified contact details and update inventory from their real admission system; offers become unknown after five minutes. No example data is seeded.
+
+Patient requests do not reserve anything. An authorized staff member must review the admission and select a fresh individual bed; the transaction reserves the bed only if it is still available and the request is pending. This is not clinical triage, ambulance dispatch or a guarantee of treatment. Staff must directly coordinate admission and release/cancel/reconcile beds with hospital systems. The patient must not delay emergency care or travel solely based on an app status; contact emergency services (112 in India) or the hospital directly.
+
+Before enabling exports or releasing: implement hospital staff console and actual partner inventory integration, staff cancellation/release and reconciliation, expiration and patient contact process, transactional emulator tests including concurrent confirmation, data retention/consent review, verify index requirements, Flutter navigation and ticket UI, physical device checks. No production deployment or hospital connection is performed by this branch.
