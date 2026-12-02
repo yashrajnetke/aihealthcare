@@ -79,3 +79,5 @@ Object.assign(exports, require('./master_provider')(db));
 Object.assign(exports, require('./plus_doctor_registration')(db));
 
 Object.assign(exports, require('./hospital_beds')(db));
+
+Object.assign(exports, require('./directed_blood_requests')(db));
