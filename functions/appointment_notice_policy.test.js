@@ -36,3 +36,12 @@ test('malformed stored timestamps are discarded without failing other inbox entr
   assert.deepEqual(records.map(record=>publicNotice('abc_requested',record)).filter(Boolean),
     [{id:'abc_requested',appointmentId:'abc',state:'requested',role:'patient',read:false,createdMs:1234}]);
 });
+
+test('notice timestamps stay inside the Firestore millisecond range',()=>{
+  const data={appointmentId:'abc',state:'requested',role:'patient',read:false};
+  const maximum=253402300799999;
+  assert.equal(publicNotice('abc_requested',{...data,createdAt:{toMillis:()=>maximum}}).createdMs,maximum);
+  for (const value of [maximum+1,8640000000000001,Number.MAX_SAFE_INTEGER]) {
+    assert.equal(publicNotice('abc_requested',{...data,createdAt:{toMillis:()=>value}}),null);
+  }
+});
