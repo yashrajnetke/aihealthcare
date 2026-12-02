@@ -133,3 +133,32 @@ test('patient hospital request reaches assigned Plus staff; reservation and admi
   await assert.rejects(()=>invoke('updateHospitalBedRequestV1',staffId,{id,action:'release',reviewed:true}),e=>e.code==='permission-denied');
   assert.equal((await db.collection('hospitalBedSlotsV1').doc(bedId).get()).data().state,'occupied');
 });
+
+test('directed blood request sync, exact fields, deduplication, consent and bank isolation',async()=>{
+  const api=require('../functions/directed_blood_requests')(db);
+  const bank='syncBloodBank',staff='syncBloodStaff',other='syncBloodOther',patient='syncBloodPatient',now=Date.now();
+  for(const [id,org] of [[staff,bank],[other,'syncOtherBank']]){
+    await db.collection('verifiedBloodBanksV1').doc(org).set({active:true,verified:true,name:'Synthetic '+org,cityKey:'sync test city',phone:'0000000000'});
+    await db.collection('masterProviderMembersV1').doc(id).set({active:true,role:'bloodBank',duty:'stockManager',organizationId:org,accessUntilMs:now+3600000,minAuthTime:0});
+  }
+  const invoke=(name,uid,data={},factor='totp')=>api[name].run({data,auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:factor}}}});
+  const payload={organizationId:bank,token:'syncBloodToken1234567890',bloodGroup:'O+',component:'redCells',units:2,consent:true};
+  await assert.rejects(()=>invoke('createDirectedBloodRequestV1',patient,{...payload,consent:false}),e=>e.code==='invalid-argument');
+  const created=await invoke('createDirectedBloodRequestV1',patient,payload);
+  assert.equal(created.state,'requested');
+  assert.equal(created.units,2);
+  assert.equal(created.bloodGroup,'O+');
+  assert.equal(created.component,'redCells');
+  assert.equal((await invoke('createDirectedBloodRequestV1',patient,payload)).id,created.id);
+  await assert.rejects(()=>invoke('createDirectedBloodRequestV1',patient,{...payload,units:3}),e=>e.code==='failed-precondition');
+  assert.deepEqual((await invoke('listAssignedBloodRequestsV1',staff)).requests.find(r=>r.id===created.id),created);
+  assert.ok(!(await invoke('listAssignedBloodRequestsV1',other)).requests.some(r=>r.id===created.id));
+  await assert.rejects(()=>invoke('listAssignedBloodRequestsV1',staff,{},'phone'),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke('updateDirectedBloodRequestV1',other,{id:created.id,action:'acknowledge'}),e=>e.code==='permission-denied');
+  assert.equal((await invoke('updateDirectedBloodRequestV1',staff,{id:created.id,action:'acknowledge'})).state,'acknowledged');
+  assert.equal((await invoke('listMyDirectedBloodRequestsV1',patient)).requests.find(r=>r.id===created.id).state,'acknowledged');
+  assert.ok(!(await invoke('listMyDirectedBloodRequestsV1','unrelatedPatient')).requests.some(r=>r.id===created.id));
+  await db.collection('masterProviderMembersV1').doc(staff).update({active:false});
+  await assert.rejects(()=>invoke('updateDirectedBloodRequestV1',staff,{id:created.id,action:'close'}),e=>e.code==='permission-denied');
+  assert.equal((await invoke('updateDirectedBloodRequestV1',patient,{id:created.id,action:'cancel'})).state,'canceled');
+});
