@@ -210,13 +210,13 @@
       "role": "04",
       "feature": "Independent AI input privacy and safety regression coverage",
       "priority": "P1",
-      "status": "READY_FOR_REVIEW",
+      "status": "TESTING",
       "files": [
         "functions/ai_input_privacy.test.js"
       ],
       "dependencies": [],
       "acceptance": "Real existing validation tested; no external requests or overlap with provider answer PR",
-      "testStatus": "Node 22.16.0: 6 passed, 0 failed; exact source and test Git blob hashes verified. PR CI pending; no live calls.",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819589981 pending.",
       "blockers": [
         "Integration CI and review pending",
         "PII inside free-text questions is not automatically redacted; live callable transport and model safety remain unverified."
@@ -225,7 +225,7 @@
       "branch": "feature/aihc-ai-AI-002-c83e",
       "startCommit": "4783b0056b610e4855a0590498130541c355653a",
       "completedBy": "ai-20261201-154500-c83e",
-      "latestCommit": "9151f11c48427584ea7a2b88072fdb218b337fc1",
+      "latestCommit": "3c77514235bf73ea7f9ba11e405ca16bfc2823d7",
       "pr": 6,
       "pullRequest": "https://github.com/yashrajnetke/aihealthcare/pull/6",
       "lastCheckpoint": "2026-12-01T15:47:00Z"
@@ -305,7 +305,7 @@
       "role": "05",
       "feature": "Prevent adjacent OCR labels from becoming imported personal data",
       "priority": "P1",
-      "status": "READY_FOR_REVIEW",
+      "status": "TESTING",
       "owner": null,
       "branch": "feature/aihc-testing-QA-003-c4e8",
       "files": [
@@ -314,14 +314,15 @@
       ],
       "dependencies": [],
       "acceptance": "Reject standalone known document labels as field values; preserve existing extraction and ambiguity tests; no production changes",
-      "testStatus": "Not run; regression test authored",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819593340 pending.",
       "startCommit": "0df0938affc9e5e44f3bd92024be95fdce88354e",
       "blockers": [
         "Flutter/Dart unavailable locally; no feature-branch CI run observed. Integration owner must run analyzer and regression tests before merge."
       ],
       "commit": "a28a30c9de902e323579dc32719f70daf2d9dca7",
       "pr": 8,
-      "lastCheckpoint": "2026-12-01T15:52:30Z"
+      "lastCheckpoint": "2026-12-01T15:52:30Z",
+      "latestCommit": "28def725aa77b22408440e29c9b93db04111cb2a"
     },
     {
       "id": "AI-003",
@@ -381,7 +382,7 @@
       "role": "04",
       "feature": "Harden AI input control-character and model identifier validation",
       "priority": "P1",
-      "status": "READY_FOR_REVIEW",
+      "status": "TESTING",
       "owner": null,
       "branch": "feature/aihc-ai-AI-004-f6d2",
       "files": [
@@ -390,14 +391,15 @@
       ],
       "dependencies": [],
       "acceptance": "Reject unsupported control characters and malformed configuration; retain consent, bounds, multilingual text, normal line breaks; run existing and new Node tests",
-      "testStatus": "Node 22.16.0: 4 passed, 0 failed; committed blob hashes match tested files.",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819598794 pending.",
       "startCommit": "9d403e9d7af3ec1eb019d55175410c32dd3db750",
       "blockers": [
         "Integration CI and review pending; live Gemini and deployed Firebase not verified."
       ],
       "commit": "2f7b09065db6b10df6efb8e8385d666910d3b7f4",
       "pr": 11,
-      "lastCheckpoint": "2026-12-01T16:01:00Z"
+      "lastCheckpoint": "2026-12-01T16:01:00Z",
+      "latestCommit": "56a07a74f801dc9ad6ef5c3815ab2e7e275b1b08"
     },
     {
       "id": "BE-005",
@@ -939,7 +941,7 @@
       "role": "05",
       "feature": "Client appointment inbox strict timestamp/identifier and cross-session safety",
       "priority": "P1",
-      "status": "TESTING",
+      "status": "MERGED",
       "owner": null,
       "branch": "feature/audit-inbox-client-1202",
       "files": [
@@ -948,14 +950,15 @@
       ],
       "dependencies": [],
       "acceptance": "Reject malformed responses; do not retain previous account notices; regression tests pass.",
-      "testStatus": "Regression tests added, CI pending on latest revision",
+      "testStatus": "Exact independent CI 46816239942 passed; reviewed two-file patch and identical base/current blobs; merged. Combined Android 46819453024 pending.",
       "startCommit": "dabe9b71f84e8229c25d795edaafc400568974ed",
       "blockers": [
         "Exact PR CI and physical authenticated device verification pending"
       ],
       "pr": 33,
       "latestCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
-      "lastCheckpoint": "2026-12-02T05:20:00Z"
+      "lastCheckpoint": "2026-12-02T05:20:00Z",
+      "mergeCommit": "c24f8eea72a904aabd0c8ef40bff2a2a1daee906"
     }
   ]
 }
