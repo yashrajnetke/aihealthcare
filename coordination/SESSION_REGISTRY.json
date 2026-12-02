@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-02T06:43:36.405Z",
+  "lastUpdated": "2026-12-02T06:45:24.309Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -47,21 +47,26 @@
       }
     },
     "03": {
-      "status": "ACTIVE",
-      "executionId": "completion-20261202-donation-validation",
-      "taskId": "BE-DONATION-VALIDATION-1202",
-      "branch": "feature/aihc-donation-validation-1202",
-      "ownedFiles": [
-        "firestore.rules",
-        "emulator-tests/rules.cjs"
-      ],
-      "startingCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
-      "currentCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
-      "lastCheckpoint": "2026-12-02T06:43:36.405Z",
-      "leaseExpires": "2026-12-02T07:13:36.409Z",
-      "dependencies": [],
-      "testResults": "Pending",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "completion-20261202-donation-validation",
+        "taskId": "BE-DONATION-VALIDATION-1202",
+        "branch": "feature/aihc-donation-validation-1202",
+        "ownedFiles": [
+          "firestore.rules",
+          "emulator-tests/rules.cjs"
+        ],
+        "startingCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
+        "currentCommit": "115e71b86f04ac37d0c96b5ce097200f7535854f",
+        "lastCheckpoint": "2026-12-02T06:45:24.309Z",
+        "leaseExpires": "2026-12-02T06:45:24.309Z",
+        "dependencies": [],
+        "testResults": "Emulator regression cases authored; exact PR CI not yet verified",
+        "blockers": [
+          "Firestore emulator CI and integration review pending; deployed rule comparison required before any production change"
+        ]
+      }
     },
     "04": {
       "status": "AVAILABLE",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T06:43:36.405Z",
+  "lastUpdated": "2026-12-02T06:45:24.309Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -1010,8 +1010,8 @@
       "role": "03",
       "feature": "Enforce donation field types, date and blood-group validation in server rules",
       "priority": "P0",
-      "status": "IN_PROGRESS",
-      "owner": "completion-20261202-donation-validation",
+      "status": "TESTING",
+      "owner": null,
       "branch": "feature/aihc-donation-validation-1202",
       "files": [
         "firestore.rules",
@@ -1019,9 +1019,14 @@
       ],
       "dependencies": [],
       "acceptance": "Preserve provenance and existing legacy reads. Reject malformed self-reported create/update writes; verify emulator tests.",
-      "testStatus": "NOT_RUN",
+      "testStatus": "Emulator regression cases authored; exact PR CI not yet verified",
       "startCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
-      "blockers": []
+      "blockers": [
+        "Firestore emulator CI and integration review pending; deployed rule comparison required before any production change"
+      ],
+      "pr": 35,
+      "latestCommit": "115e71b86f04ac37d0c96b5ce097200f7535854f",
+      "lastCheckpoint": "2026-12-02T06:45:24.309Z"
     }
   ]
 }
