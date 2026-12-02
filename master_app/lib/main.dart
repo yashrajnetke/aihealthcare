@@ -2,6 +2,7 @@ import 'dart:async';
 import 'doctor_schedule.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
+import 'push_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -110,13 +111,14 @@ class StaffGate extends StatefulWidget{
 }
 class _StaffGateState extends State<StaffGate>{
   late Future<Map<String,dynamic>> access=api('getMasterProviderAccessV1',{},widget.uid);
+  @override void initState(){super.initState();unawaited(PushPreferences.restore(widget.uid).catchError((Object _){}));}
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:access,builder:(context,snapshot){
     final role=snapshot.data?['role'];
     final duty=snapshot.data?['duty'];
     if(snapshot.connectionState==ConnectionState.done&&((role=='hospital'&&['doctor','bedManager'].contains(duty))||(role=='bloodBank'&&duty=='stockManager'))){
       return StaffDashboard(uid:widget.uid,role:role as String,duty:duty as String);
     }
-    return Scaffold(appBar:AppBar(title:const Text('Staff access'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
+    return Scaffold(appBar:AppBar(title:const Text('Staff access'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
       body:Center(child:snapshot.connectionState!=ConnectionState.done?const CircularProgressIndicator():Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Approved staff membership could not be verified.'),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorRegistration(uid:widget.uid))),child:const Text('Invited doctor registration')),
@@ -223,9 +225,10 @@ class _StaffDashboardState extends State<StaffDashboard>{
     await perform(()async{await api('updateMasterBloodStockV1',result,widget.uid);await reload();});
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
+      OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>PushSettings(uid:widget.uid))),icon:const Icon(Icons.notifications_outlined),label:const Text('Push notifications')),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),icon:const Icon(Icons.verified_user_outlined),label:const Text('Authorized credential review')),
       if(widget.duty=='doctor')FilledButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorSchedule(api:(name,args)=>api(name,args,widget.uid)))),icon:const Icon(Icons.calendar_month),label:const Text('Consultation schedule')),
       Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood requests','Blood stock'])
