@@ -73,3 +73,4 @@ exports.healthEducationV1 = onCall({
 });
 
 Object.assign(exports, require('./appointments')(db));
+Object.assign(exports, require('./emergency_blood'));
