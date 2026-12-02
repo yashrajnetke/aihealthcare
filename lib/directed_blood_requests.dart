@@ -73,7 +73,7 @@ class _DirectedBloodRequestsState extends State<DirectedBloodRequests>{
     const SizedBox(height:16),
     TextField(controller:city,enabled:!busy,decoration:const InputDecoration(labelText:'City'),onChanged:(_)=>setState((){banks=[];bank=null;invalidate();})),
     OutlinedButton(onPressed:busy?null:search,child:const Text('Find verified blood banks')),
-    DropdownButtonFormField<String>(initialValue:bank,decoration:const InputDecoration(labelText:'Blood bank'),items:banks.map((r)=>DropdownMenuItem(value:r['organizationId'] as String,child:Text(r['bankName'] as String,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState((){bank=v;invalidate();}),isExpanded:true),
+    DropdownButtonFormField<String>(key:ValueKey(banks.map((r)=>r['organizationId']).join(',')+':'+(bank??'')),initialValue:bank,decoration:const InputDecoration(labelText:'Blood bank'),items:banks.map((r)=>DropdownMenuItem(value:r['organizationId'] as String,child:Text(r['bankName'] as String,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState((){bank=v;invalidate();}),isExpanded:true),
     const SizedBox(height:12),
     DropdownButtonFormField<String>(initialValue:group,decoration:const InputDecoration(labelText:'Blood group'),items:groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:busy?null:(v)=>setState((){group=v!;invalidate();})),
     const SizedBox(height:12),
