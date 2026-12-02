@@ -26,11 +26,18 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihmaster .
+      - name: Remove generated template test and lint configuration only
+        run: rm -f test/widget_test.dart analysis_options.yaml
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Compile unconfigured staff development app (not a release)
         run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aihmaster-debug-unconfigured
+          path: master_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
   policy:
     runs-on: ubuntu-latest
     steps:
