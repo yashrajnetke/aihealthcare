@@ -13,6 +13,16 @@ module.exports = function hospitalResourceFunctions(db) {
     }
     return uid;
   }
+  const getHospitalResourceAssignmentV1 = onCall(options, async req => {
+    const uid = actor(req);
+    const m = (await staff.doc(uid).get()).data();
+    if (m?.active !== true || !validId(m.facilityId)) {
+      throw new HttpsError('permission-denied', 'Authorized facility staff required.');
+    }
+    const f = (await facilities.doc(m.facilityId).get()).data();
+    if (!validFacility(f)) throw new HttpsError('permission-denied', 'Facility unavailable.');
+    return {facilityId:m.facilityId, name:f.name.trim(), city:f.cityKey};
+  });
   const publishHospitalResourcesV1 = onCall(options, async req => {
     const uid = actor(req);
     const facilityId = req.data?.facilityId;
@@ -41,9 +51,19 @@ module.exports = function hospitalResourceFunctions(db) {
     return {report:result};
   });
   const listHospitalResourcesV1 = onCall(options, async req => {
-    actor(req);
+    const uid = actor(req);
     const city = cityKey(req.data?.city);
     if (!city) throw new HttpsError('invalid-argument', 'Enter a city.');
+    const quota = db.collection('internalHospitalResourceQuotaV1').doc(uid);
+    await db.runTransaction(async tx => {
+      const minute = Math.floor(Date.now()/60000);
+      const old = (await tx.get(quota)).data();
+      const n = old?.minute === minute ? old.count : 0;
+      if (!Number.isSafeInteger(n) || n < 0 || n >= 5) {
+        throw new HttpsError('resource-exhausted', 'Try again later.');
+      }
+      tx.set(quota,{minute,count:n+1});
+    });
     const snap = await reports.where('cityKey','==',city).limit(50).get();
     const now = Date.now();
     const candidates = await Promise.all(snap.docs.map(async doc => {
@@ -56,5 +76,5 @@ module.exports = function hospitalResourceFunctions(db) {
       checkedAtMs:now, truncated:snap.size === 50,
       notice:'Hospital-reported counts are not reservations. Contact the hospital to confirm.'};
   });
-  return {publishHospitalResourcesV1,listHospitalResourcesV1};
+  return {getHospitalResourceAssignmentV1,publishHospitalResourcesV1,listHospitalResourcesV1};
 };
