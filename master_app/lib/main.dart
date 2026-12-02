@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'doctor_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -224,6 +225,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),icon:const Icon(Icons.verified_user_outlined),label:const Text('Authorized credential review')),
+      if(widget.duty=='doctor')FilledButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorSchedule(api:(name,args)=>api(name,args,widget.uid)))),icon:const Icon(Icons.calendar_month),label:const Text('Consultation schedule')),
       Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood requests','Blood stock'])
         ChoiceChip(label:Text(name),selected:section==name,onSelected:busy?null:(_)=>load(name))]),
       if(lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
