@@ -77,3 +77,33 @@ test('doctor invitation, independent review and explicit grant are all required'
   await db.collection('plusDoctorCredentialsV1').doc('doctorA').update({status:'revoked'});
   await deny('getMasterProviderAccessV1','doctorA',{},'permission-denied');
 });
+
+test('patient-to-Plus appointment field mapping and return status in shared database',async()=>{
+  const appointments=require('../functions/appointments')(db);
+  const patient='syncPatient', doctor='syncDoctor', other='syncOther', org='syncHospital', slotId='syncSlot';
+  const now=Date.now(), startMs=now+3600000;
+  await db.collection('verifiedHospitalsV1').doc(org).set({active:true,verified:true});
+  await db.collection('masterProviderMembersV1').doc(doctor).set({active:true,role:'hospital',duty:'doctor',organizationId:org,accessUntilMs:now+3600000,minAuthTime:0});
+  await db.collection('plusDoctorCredentialsV1').doc(doctor).set({status:'approved',organizationId:org,hospitalReviewer:'reviewer1',platformReviewer:'reviewer2',validUntilMs:now+3600000});
+  for(const uid of [doctor,other])await db.collection('appointmentProvidersV1').doc(uid).set({active:true});
+  await db.collection('appointmentSlotsV1').doc(slotId).set({providerUid:doctor,providerName:'Synthetic doctor',facility:'Synthetic hospital',cityKey:'test city',startMs,state:'available'});
+  const invoke=(name,uid,data={})=>appointments[name].run({data,auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:'totp'}}}});
+  const offered=(await invoke('listAppointmentSlotsV1',patient,{city:'Test City'})).slots;
+  assert.ok(offered.some(row=>row.id===slotId));
+  const requested=await invoke('requestAppointmentV1',patient,{slotId,consent:true});
+  assert.equal(requested.state,'requested');
+  const id=requested.id;
+  assert.equal((await call('getMasterProviderAccessV1',doctor)).duty,'doctor');
+  const expected={id,providerName:'Synthetic doctor',facility:'Synthetic hospital',city:'test city',startMs,state:'requested'};
+  assert.deepEqual((await invoke('listAppointmentsV1',doctor,{providerView:true})).appointments.find(r=>r.id===id),expected);
+  assert.deepEqual((await invoke('listAppointmentsV1',patient)).appointments.find(r=>r.id===id),expected);
+  assert.ok(!(await invoke('listAppointmentsV1',other,{providerView:true})).appointments.some(r=>r.id===id));
+  await assert.rejects(()=>invoke('updateAppointmentV1',other,{id,action:'confirm'}));
+  assert.equal((await invoke('updateAppointmentV1',doctor,{id,action:'confirm'})).state,'confirmed');
+  assert.deepEqual((await invoke('listAppointmentsV1',patient)).appointments.find(r=>r.id===id),{...expected,state:'confirmed'});
+  for(const uid of [patient,doctor]){
+    const events=(await invoke('listAppointmentInboxV1',uid)).events;
+    assert.ok(events.some(e=>e.state==='requested'));
+    assert.ok(events.some(e=>e.state==='confirmed'));
+  }
+});
