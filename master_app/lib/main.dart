@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -6,6 +7,15 @@ import 'package:cloud_functions/cloud_functions.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
+    const localDev=bool.fromEnvironment('AIHC_LOCAL_DEV');
+    if(localDev){
+      if(!kDebugMode)throw StateError('Development mode is debug only');
+      await Firebase.initializeApp(options:const FirebaseOptions(apiKey:'demo-local-only',appId:'1:123456789:android:1234567890abcdef',messagingSenderId:'123456789',projectId:'demo-aihealthcare'));
+      await FirebaseAuth.instance.useAuthEmulator('10.0.2.2',9099);
+      FirebaseFunctions.instanceFor(region:'us-central1').useFunctionsEmulator('10.0.2.2',5001);
+      runApp(const MasterApp());
+      return;
+    }
     const appId=String.fromEnvironment('FIREBASE_APP_ID');
     const apiKey=String.fromEnvironment('FIREBASE_API_KEY');
     const sender=String.fromEnvironment('FIREBASE_SENDER_ID');
@@ -19,6 +29,7 @@ Future<void> main() async {
 class MasterApp extends StatelessWidget {
   const MasterApp({super.key});
   @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care Plus',
+    builder:(context,child)=>const bool.fromEnvironment('AIHC_LOCAL_DEV')&&kDebugMode?Banner(message:'LOCAL DEV',location:BannerLocation.topEnd,child:child??const SizedBox.shrink()):child??const SizedBox.shrink(),
     theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true),
     home:StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
