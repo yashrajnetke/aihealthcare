@@ -7,7 +7,7 @@ const req=createRequire(resolve(__dirname,'../functions/package.json'));
 const {initializeApp,deleteApp}=req('firebase-admin/app');
 const {getFirestore}=req('firebase-admin/firestore');
 let app,db,api;
-const call=(name,uid,data={},verified=true)=>api[name].run({data,auth:uid?{uid,token:{email_verified:verified}}:undefined});
+const call=(name,uid,data={},verified=true)=>api[name].run({data,auth:uid?{uid,token:{email_verified:verified,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:'totp'}}}:undefined});
 const deny=(name,uid,data,code,verified=true)=>assert.rejects(async()=>call(name,uid,data,verified),e=>e.code===code);
 before(async()=>{
   requireLocalEmulator();
@@ -15,7 +15,7 @@ before(async()=>{
   db=getFirestore(app);
   api=require('../functions/master_provider')(db);
   for(const [id,role,org] of [['staffA','hospital','h1'],['staffB','hospital','h2'],['bankA','bloodBank','b1'],['bankB','bloodBank','b2']]){
-    await db.collection('masterProviderMembersV1').doc(id).set({active:true,role,organizationId:org});
+    await db.collection('masterProviderMembersV1').doc(id).set({active:true,role,organizationId:org,duty:role==='hospital'?'bedManager':'stockManager',accessUntilMs:Date.now()+3600000,minAuthTime:0});
     await db.collection(role==='hospital'?'verifiedHospitalsV1':'verifiedBloodBanksV1').doc(org).set({active:true,verified:true});
   }
   await db.collection('hospitalBedSlotsV1').doc('bedA').set({hospitalId:'h1',state:'needsReview',type:'icu',updatedMs:Date.now()-1000});
@@ -26,7 +26,7 @@ test('organization-scoped authorization, stock concurrency and physical bed revi
   await deny('getMasterProviderAccessV1',null,{},'permission-denied');
   await deny('getMasterProviderAccessV1','patient',{},'permission-denied');
   await deny('getMasterProviderAccessV1','bankA',{},'permission-denied',false);
-  assert.deepEqual(await call('getMasterProviderAccessV1','bankA'),{role:'bloodBank',organizationId:'b1'});
+  assert.deepEqual(await call('getMasterProviderAccessV1','bankA'),{role:'bloodBank',organizationId:'b1',duty:'stockManager'});
   const stock={group:'O+',component:'redCells',units:12,version:0,reviewed:true};
   await deny('updateMasterBloodStockV1','staffA',stock,'permission-denied');
   const results=await Promise.allSettled([call('updateMasterBloodStockV1','bankA',stock),call('updateMasterBloodStockV1','bankA',{...stock,units:13})]);
