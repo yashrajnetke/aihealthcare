@@ -15,6 +15,7 @@ import 'health_reminders.dart';
 import 'emergency_assistance.dart';
 import 'visit_history.dart';
 import 'appointments.dart';
+import 'hospital_resources.dart';
 import 'appointment_inbox.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
@@ -129,6 +130,7 @@ class _ShellState extends State<Shell> {
       const SizedBox(height: 12),
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
+      action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
@@ -161,6 +163,7 @@ class _ShellState extends State<Shell> {
     const ProfileEditor(),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+    action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
     OutlinedButton.icon(onPressed: () async {
