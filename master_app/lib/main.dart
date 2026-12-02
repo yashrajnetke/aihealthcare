@@ -23,14 +23,15 @@ Future<void> main() async {
     await Firebase.initializeApp(options:const FirebaseOptions(apiKey:apiKey,appId:appId,messagingSenderId:sender,projectId:'aihc-81ac1'));
     runApp(const MasterApp());
   } catch (_) {
-    runApp(const MaterialApp(home:Scaffold(body:Center(child:Text('AI Health Care Plus Firebase configuration required.')))));
+    runApp(MaterialApp(home:Scaffold(body:SafeArea(child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:56),const Text('Secure connection unavailable',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:12),const Text('Check your connection or contact your administrator. No staff data has been loaded.',textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:()=>main(),child:const Text('Retry connection'))])))))));
   }
 }
 class MasterApp extends StatelessWidget {
   const MasterApp({super.key});
   @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care Plus',
     builder:(context,child)=>const bool.fromEnvironment('AIHC_LOCAL_DEV')&&kDebugMode?Banner(message:'LOCAL DEV',location:BannerLocation.topEnd,child:child??const SizedBox.shrink()):child??const SizedBox.shrink(),
-    theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true),
+    debugShowCheckedModeBanner:false,
+    theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true,inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
     home:StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
       final user=snapshot.data;
@@ -57,6 +58,7 @@ class _StaffLoginState extends State<StaffLogin>{
   @override void dispose(){email.dispose();password.dispose();super.dispose();}
   Future<void> login() async {
     if(busy)return;
+    if(email.text.trim().isEmpty||password.text.isEmpty){setState(()=>error='Enter your work email and password.');return;}
     setState((){busy=true;error='';});
     try{await FirebaseAuth.instance.signInWithEmailAndPassword(email:email.text.trim(),password:password.text);}
     on FirebaseAuthMultiFactorException catch(e){
@@ -87,8 +89,12 @@ class _StaffLoginState extends State<StaffLogin>{
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('AI Health Care Plus')),body:ListView(padding:const EdgeInsets.all(24),children:[
     const Icon(Icons.local_hospital,size:56),const Text('Authorized hospital and blood bank staff only. Accounts are provisioned by administrators.'),
-    TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Work email')),
-    TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password')),
+    const SizedBox(height:24),
+    TextField(enabled:!busy,autofillHints:const [AutofillHints.email],controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Work email')),
+    const SizedBox(height:16),
+    TextField(enabled:!busy,autofillHints:const [AutofillHints.password],controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password')),
+    const SizedBox(height:20),
+    if(busy)const LinearProgressIndicator(),
     FilledButton(onPressed:busy?null:login,child:const Text('Staff sign in')),
     if(error.isNotEmpty)Text(error),
   ]));
@@ -102,19 +108,21 @@ class _StaffGateState extends State<StaffGate>{
   late Future<Map<String,dynamic>> access=api('getMasterProviderAccessV1',{},widget.uid);
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:access,builder:(context,snapshot){
     final role=snapshot.data?['role'];
-    if(snapshot.connectionState==ConnectionState.done&&['hospital','bloodBank'].contains(role)){
-      return StaffDashboard(uid:widget.uid,role:role as String);
+    final duty=snapshot.data?['duty'];
+    if(snapshot.connectionState==ConnectionState.done&&((role=='hospital'&&['doctor','bedManager'].contains(duty))||(role=='bloodBank'&&duty=='stockManager'))){
+      return StaffDashboard(uid:widget.uid,role:role as String,duty:duty as String);
     }
     return Scaffold(appBar:AppBar(title:const Text('Staff access'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
       body:Center(child:snapshot.connectionState!=ConnectionState.done?const CircularProgressIndicator():Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Approved staff membership could not be verified.'),
+        OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorRegistration(uid:widget.uid))),child:const Text('Invited doctor registration')),
         OutlinedButton(onPressed:()=>setState(()=>access=api('getMasterProviderAccessV1',{},widget.uid)),child:const Text('Retry'))
       ])));
   });
 }
 class StaffDashboard extends StatefulWidget{
-  const StaffDashboard({super.key,required this.uid,required this.role});
-  final String uid,role;
+  const StaffDashboard({super.key,required this.uid,required this.role,required this.duty});
+  final String uid,role,duty;
   @override State<StaffDashboard> createState()=>_StaffDashboardState();
 }
 class _StaffDashboardState extends State<StaffDashboard>{
@@ -193,7 +201,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
-      Wrap(spacing:8,children:[for(final name in hospital?['Appointments','Bed requests','Bed inventory']:['Blood stock'])
+      Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood stock'])
         ChoiceChip(label:Text(name),selected:section==name,onSelected:busy?null:(_)=>load(name))]),
       if(section.isNotEmpty)OutlinedButton(onPressed:busy?null:()=>load(section),child:const Text('Refresh')),
       if(section=='Blood stock')FilledButton(onPressed:busy?null:()=>stockEditor(),child:const Text('Report new stock category')),
