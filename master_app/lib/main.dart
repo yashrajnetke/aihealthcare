@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'doctor_schedule.dart';
+import 'appointment_communication.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -247,6 +248,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
         if(section=='Appointments'&&row['state']=='requested')...[
           TextButton(onPressed:busy?null:()=>change(row,'confirm'),child:const Text('Confirm appointment')),
           TextButton(onPressed:busy?null:()=>change(row,'decline'),child:const Text('Decline'))],
+        if(section=='Appointments'&&row['state']=='confirmed')OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>AppointmentCommunication(api:(name,args)=>api(name,args,widget.uid),appointmentId:row['id'] as String))),child:const Text('Appointment communication')),
         if(section=='Appointments'&&row['state']=='confirmed')TextButton(onPressed:busy?null:()=>change(row,'withdraw'),child:const Text('Withdraw')),
         if(section=='Bed requests'&&row['state']=='requested')...[
           FilledButton(onPressed:busy?null:()=>assign(row),child:const Text('Assign reviewed bed')),
