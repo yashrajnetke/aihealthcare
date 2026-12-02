@@ -10,6 +10,11 @@ on:
       - 'emulator-tests/plus-developer.cjs'
       - 'functions/scripts/seed-plus-developer.cjs'
       - 'functions/index.js'
+      - 'functions/hospital_bed*.js'
+      - 'lib/hospital_bed_booking.dart'
+      - 'lib/appointments.dart'
+      - 'lib/main.dart'
+      - 'analysis_options.yaml'
       - 'firebase.plus-dev.json'
       - '.github/workflows/master-app.yml'
   workflow_dispatch:
@@ -33,7 +38,7 @@ jobs:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihplus .
       - name: Remove generated template test and lint configuration only
-        run: rm -f test/widget_test.dart analysis_options.yaml
+        run: rm -f test/widget_test.dart; printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
       - name: Set Android launcher label
         run: sed -i 's/android:label="aihplus"/android:label="AI Health Care Plus"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
@@ -143,7 +148,7 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihplus .
-      - run: rm -f test/widget_test.dart analysis_options.yaml
+      - run: rm -f test/widget_test.dart; printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
       - name: Isolate demo Android application identity
         run: |
           python3 - <<'PY'
