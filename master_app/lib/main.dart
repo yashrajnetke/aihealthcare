@@ -223,6 +223,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
+      OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),icon:const Icon(Icons.verified_user_outlined),label:const Text('Authorized credential review')),
       Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood requests','Blood stock'])
         ChoiceChip(label:Text(name),selected:section==name,onSelected:busy?null:(_)=>load(name))]),
       if(lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
