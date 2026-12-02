@@ -55,5 +55,27 @@ module.exports=function doctorRegistration(db){
       return status({...r,...patch});
     });
   });
-  return {submitPlusDoctorRegistrationV1,getPlusDoctorRegistrationStatusV1,reviewPlusDoctorRegistrationV1};
+  const listPlusCredentialReviewQueueV1=onCall(opts,async req=>{
+    const uid=actor(req),r=(await reviewers.doc(uid).get()).data(),now=Date.now();
+    if(r?.active!==true||!Number.isSafeInteger(r.accessUntilMs)||r.accessUntilMs<=now)
+      throw new HttpsError('permission-denied','Active credential reviewer required.');
+    let query;
+    if(r.role==='hospitalCredentialReviewer'&&p.id(r.organizationId)){
+      const h=(await hospitals.doc(r.organizationId).get()).data();
+      if(h?.active!==true||h.verified!==true)throw new HttpsError('permission-denied','Verified hospital required.');
+      query=credentials.where('organizationId','==',r.organizationId).where('status','==','pendingHospitalReview');
+    }else if(r.role==='platformCredentialReviewer'){
+      query=credentials.where('status','==','pendingPlatformReview');
+    }else throw new HttpsError('permission-denied','Credential reviewer required.');
+    const snap=await query.limit(50).get(),rows=[];
+    for(const doc of snap.docs){
+      const c=doc.data();
+      if(doc.id===uid||!p.id(c.organizationId)||c.hospitalReviewer===uid)continue;
+      const h=(await hospitals.doc(c.organizationId).get()).data();
+      if(h?.active!==true||h.verified!==true)continue;
+      rows.push({subjectUid:doc.id,organizationId:c.organizationId,council:c.council,registrationNumber:c.registrationNumber,status:c.status});
+    }
+    return {role:r.role,requests:rows};
+  });
+  return {submitPlusDoctorRegistrationV1,getPlusDoctorRegistrationStatusV1,reviewPlusDoctorRegistrationV1,listPlusCredentialReviewQueueV1};
 };
