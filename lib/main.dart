@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'push_settings.dart';
 import 'auth_gate.dart';
 import 'app_guide.dart';
 import 'backend.dart';
@@ -7,6 +10,7 @@ import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
+import 'directed_blood_requests.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -16,6 +20,7 @@ import 'emergency_assistance.dart';
 import 'visit_history.dart';
 import 'appointments.dart';
 import 'appointment_inbox.dart';
+import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 
 void main() => runApp(const HealthApp());
@@ -112,6 +117,7 @@ class _ShellState extends State<Shell> {
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
+      action(Icons.send_outlined, 'Send blood bank request', 'Request review by a verified blood bank', () => open(const DirectedBloodRequests())),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share request details', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Nearby map or search by city', () => open(const BloodBankFinder())),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
@@ -125,6 +131,7 @@ class _ShellState extends State<Shell> {
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
+      action(Icons.bed_outlined, 'Hospital bed booking', 'Request verified hospital bed review', () => open(const HospitalBedBooking())),
       action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
       action(Icons.emergency_outlined, 'Emergency assistance', 'Open emergency dialer or find hospitals', () => open(const EmergencyAssistance())),
       const SizedBox(height: 12),
@@ -136,6 +143,7 @@ class _ShellState extends State<Shell> {
     const Icon(Icons.person, size: 64),
     const AccountVerification(),
     const ProfileEditor(),
+    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
