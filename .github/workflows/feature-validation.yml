@@ -2,6 +2,9 @@ name: Independent feature validation
 on:
   push:
     branches: [feature/appointment-inbox-v1, feature/app-preferences-v1]
+  pull_request:
+    branches: [feature/initial-flutter-app]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read

@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:health/health.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+/// Accept only readings whose complete time interval belongs to this query.
+/// This is data integrity validation, not a clinical heart-rate assessment.
+bool validHeartRateReading(num value, DateTime from, DateTime to,
+    DateTime start, DateTime end) =>
+    value.isFinite && value > 0 && !end.isBefore(start) &&
+    !from.isBefore(start) && !to.isBefore(from) && !to.isAfter(end);
+
 class HealthTracker extends StatefulWidget {
   const HealthTracker({super.key});
   @override
@@ -105,8 +112,10 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
           types: types, startTime: start, endTime: now);
         final valid = records.where((record) {
           final value = record.value;
-          return value is NumericHealthValue && value.numericValue.isFinite &&
-            value.numericValue > 0 && !record.dateTo.isAfter(now);
+          return record.type == HealthDataType.HEART_RATE &&
+            value is NumericHealthValue &&
+            validHeartRateReading(value.numericValue, record.dateFrom,
+                record.dateTo, start, now);
         }).toList()..sort((a, b) => b.dateTo.compareTo(a.dateTo));
         if (!mounted || operation != generation ||
             WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
