@@ -16,6 +16,7 @@ import 'emergency_assistance.dart';
 import 'visit_history.dart';
 import 'appointments.dart';
 import 'appointment_inbox.dart';
+import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 
 void main() => runApp(const HealthApp());
@@ -125,6 +126,7 @@ class _ShellState extends State<Shell> {
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
+      action(Icons.bed_outlined, 'Hospital bed booking', 'Request verified hospital bed review', () => open(const HospitalBedBooking())),
       action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
       action(Icons.emergency_outlined, 'Emergency assistance', 'Open emergency dialer or find hospitals', () => open(const EmergencyAssistance())),
       const SizedBox(height: 12),
