@@ -35,12 +35,36 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - name: Compile unconfigured staff development app (not a release)
-        run: flutter build apk --debug
-      - run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus.apk
-      - uses: actions/upload-artifact@v4
+      - name: Compile with validated Firebase client configuration when available
+        id: configured
+        env:
+          PLUS_CONFIG: ${{ vars.AIHC_PLUS_FIREBASE_CONFIG }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          raw = os.environ.get('PLUS_CONFIG', '')
+          if not raw:
+              print('::warning::No Plus Firebase registration configuration. Compile-only validation; no APK distributed.')
+              subprocess.run(['flutter', 'build', 'apk', '--debug'], check=True)
+          else:
+              cfg = json.loads(raw)
+              project = cfg['project_info']
+              assert project['project_id'] == 'aihc-81ac1', 'Unexpected Firebase project'
+              clients = [c for c in cfg['client'] if c['client_info'].get('android_client_info', {}).get('package_name') == 'com.diems.aihplus']
+              assert len(clients) == 1, 'Register com.diems.aihplus in Firebase first'
+              client = clients[0]
+              values = {'FIREBASE_APP_ID': client['client_info']['mobilesdk_app_id'], 'FIREBASE_API_KEY': client['api_key'][0]['current_key'], 'FIREBASE_SENDER_ID': project['project_number']}
+              assert all(isinstance(v, str) and v.strip() for v in values.values()), 'Incomplete client configuration'
+              assert values['FIREBASE_APP_ID'].startswith('1:' + values['FIREBASE_SENDER_ID'] + ':android:'), 'Unexpected Android app ID'
+              subprocess.run(['flutter', 'build', 'apk', '--debug'] + ['--dart-define=' + k + '=' + v for k,v in values.items()], check=True)
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out: out.write('ready=true\n')
+          PY
+      - if: steps.configured.outputs.ready == 'true'
+        run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus.apk
+      - if: steps.configured.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: AIHealthCarePlus-debug-unconfigured
+          name: AIHealthCarePlus-debug-firebase-configured
           path: master_app/build/app/outputs/flutter-apk/AIHealthCarePlus.apk
           if-no-files-found: error
   policy:
