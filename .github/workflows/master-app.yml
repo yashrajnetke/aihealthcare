@@ -11,6 +11,9 @@ on:
       - 'functions/scripts/seed-plus-developer.cjs'
       - 'functions/index.js'
       - 'functions/hospital_bed*.js'
+      - 'functions/directed_blood_requests.js'
+      - 'lib/directed_blood_requests.dart'
+      - 'firestore.directed-blood.indexes.json'
       - 'lib/hospital_bed_booking.dart'
       - 'lib/appointments.dart'
       - 'lib/main.dart'
@@ -38,7 +41,9 @@ jobs:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihplus .
       - name: Remove generated template test and lint configuration only
-        run: rm -f test/widget_test.dart; printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
+        run: |
+          rm -f test/widget_test.dart
+          printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
       - name: Set Android launcher label
         run: sed -i 's/android:label="aihplus"/android:label="AI Health Care Plus"/' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
@@ -123,7 +128,7 @@ jobs:
       - run: npm install --prefix functions --no-audit --no-fund
       - name: Verify callable exports
         working-directory: functions
-        run: node -e "const a=require('./index'); for(const n of ['getMasterProviderAccessV1','listMasterBedsV1','reviewMasterBedV1','listMasterBloodStockV1','updateMasterBloodStockV1','submitPlusDoctorRegistrationV1','getPlusDoctorRegistrationStatusV1','reviewPlusDoctorRegistrationV1']) if(typeof a[n]!=='function') throw Error(n+' missing')"
+        run: node -e "const a=require('./index'); for(const n of ['getMasterProviderAccessV1','listMasterBedsV1','reviewMasterBedV1','listMasterBloodStockV1','updateMasterBloodStockV1','submitPlusDoctorRegistrationV1','getPlusDoctorRegistrationStatusV1','reviewPlusDoctorRegistrationV1','listHospitalBedOffersV1','requestHospitalBedV1','listHospitalBedRequestsV1','listAssignedHospitalBedRequestsV1','listAssignableHospitalBedsV1','confirmHospitalBedV1','updateHospitalBedRequestV1','listDirectedBloodBanksV1','createDirectedBloodRequestV1','listMyDirectedBloodRequestsV1','listAssignedBloodRequestsV1','updateDirectedBloodRequestV1']) if(typeof a[n]!=='function') throw Error(n+' missing')"
         env:
           GCLOUD_PROJECT: demo-aihealthcare
       - name: Test dummy account and synthetic data lifecycle
@@ -148,7 +153,9 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihplus .
-      - run: rm -f test/widget_test.dart; printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
+      - run: |
+          rm -f test/widget_test.dart
+          printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
       - name: Isolate demo Android application identity
         run: |
           python3 - <<'PY'
