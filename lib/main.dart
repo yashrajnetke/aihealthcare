@@ -7,6 +7,7 @@ import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
+import 'directed_blood_requests.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -113,6 +114,7 @@ class _ShellState extends State<Shell> {
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
+      action(Icons.send_outlined, 'Send blood bank request', 'Request review by a verified blood bank', () => open(const DirectedBloodRequests())),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share request details', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Nearby map or search by city', () => open(const BloodBankFinder())),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
