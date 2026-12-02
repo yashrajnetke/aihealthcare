@@ -13,12 +13,12 @@ Future<void> main() async {
     await Firebase.initializeApp(options:const FirebaseOptions(apiKey:apiKey,appId:appId,messagingSenderId:sender,projectId:'aihc-81ac1'));
     runApp(const MasterApp());
   } catch (_) {
-    runApp(const MaterialApp(home:Scaffold(body:Center(child:Text('Master app Firebase configuration required.')))));
+    runApp(const MaterialApp(home:Scaffold(body:Center(child:Text('AI Health Care Plus Firebase configuration required.')))));
   }
 }
 class MasterApp extends StatelessWidget {
   const MasterApp({super.key});
-  @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care Master',
+  @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care Plus',
     theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true),
     home:StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
@@ -51,7 +51,7 @@ class _StaffLoginState extends State<StaffLogin>{
     catch(_){if(mounted)setState(()=>error='Sign-in failed. Contact your administrator.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('AI Health Care Master')),body:ListView(padding:const EdgeInsets.all(24),children:[
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('AI Health Care Plus')),body:ListView(padding:const EdgeInsets.all(24),children:[
     const Icon(Icons.local_hospital,size:56),const Text('Authorized hospital and blood bank staff only. Accounts are provisioned by administrators.'),
     TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Work email')),
     TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password')),
@@ -156,7 +156,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     await perform(()async{await api('updateMasterBloodStockV1',result,widget.uid);await reload();});
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(hospital?'Hospital master':'Blood bank master'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
       Wrap(spacing:8,children:[for(final name in hospital?['Appointments','Bed requests','Bed inventory']:['Blood stock'])
