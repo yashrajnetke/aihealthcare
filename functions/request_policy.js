@@ -6,10 +6,22 @@ function replyLanguage(code) {
 }
 
 function quotaCount(record, field, periodField, period) {
-  if (record[periodField] !== period) return 0;
+  const storedPeriod = record[periodField];
+  // A delayed transaction must not overwrite a newer quota window.
+  if (storedPeriod === undefined) {
+    if (Object.keys(record).length !== 0) throw new Error('Invalid stored quota period');
+    return 0;
+  }
+  if (typeof period === 'number') {
+    if (!Number.isSafeInteger(storedPeriod) || storedPeriod < 0) throw new Error('Invalid stored quota period');
+  } else if (typeof storedPeriod !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(storedPeriod) ||
+      !Number.isFinite(Date.parse(storedPeriod)) || new Date(storedPeriod).toISOString().slice(0, 10) !== storedPeriod) {
+    throw new Error('Invalid stored quota period');
+  }
+  if (storedPeriod > period) throw new Error('Invalid stored quota period');
   const value = record[field];
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid stored quota');
-  return value;
+  return storedPeriod === period ? value : 0;
 }
 
 const educationModes = Object.freeze({

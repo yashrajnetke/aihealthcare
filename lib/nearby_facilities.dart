@@ -40,6 +40,9 @@ String? facilityAddress(Map tags) {
 }
 
 List<NearbyFacility> parseNearbyFacilities(Object? data, LatLng origin) {
+  if (!validPoint(origin.latitude, origin.longitude)) {
+    throw ArgumentError('Invalid search origin');
+  }
   if (data is! Map || data['elements'] is! List || data['remark'] != null) {
     throw const FormatException('Incomplete facility response');
   }
@@ -54,12 +57,12 @@ List<NearbyFacility> parseNearbyFacilities(Object? data, LatLng origin) {
     final center = item['center'] is Map ? item['center'] as Map : item;
     final lat = center['lat'], lon = center['lon'];
     if (lat is! num || lon is! num || !validPoint(lat.toDouble(), lon.toDouble())) continue;
-    if (!['node', 'way', 'relation'].contains(item['type']) || item['id'] is! int) continue;
+    if (!['node', 'way', 'relation'].contains(item['type']) ||
+        item['id'] is! int || (item['id'] as int) <= 0) continue;
     final id = "${item['type']}:${item['id']}";
-    if (!seen.add(id)) continue;
     final distance = Geolocator.distanceBetween(origin.latitude, origin.longitude,
       lat.toDouble(), lon.toDouble()) / 1000;
-    if (distance > 5.1) continue;
+    if (!distance.isFinite || distance > 5.1 || !seen.add(id)) continue;
     final rawName = tags['name'];
     final name = rawName is String && rawName.trim().isNotEmpty
       ? rawName.trim() : blood ? 'Unnamed blood bank' : 'Unnamed hospital';
@@ -78,6 +81,12 @@ Uri facilityDirections(NearbyFacility facility) => Uri.https(
     'destination': '${facility.point.latitude},${facility.point.longitude}'});
 
 class NearbyFacilityService {
+  NearbyFacilityService({http.Client Function()? clientFactory,
+    this.deadline = const Duration(seconds: 40)})
+      : _clientFactory = clientFactory ?? http.Client.new;
+  final http.Client Function() _clientFactory;
+  final Duration deadline;
+
   Future<List<NearbyFacility>> search(LatLng origin) async {
     final approximate = approximatePoint(origin.latitude, origin.longitude);
     final at = '(around:5000,${approximate.latitude},${approximate.longitude})';
@@ -85,19 +94,21 @@ class NearbyFacilityService {
       'nwr$at["amenity"="hospital"];nwr$at["healthcare"="hospital"];'
       'nwr$at["amenity"="blood_bank"];nwr$at["healthcare"="blood_bank"];'
       ');out center;';
-    final client = http.Client();
+    final client = _clientFactory();
     try {
-      final request = http.Request('POST', Uri.https('overpass-api.de', '/api/interpreter'))
-        ..headers['User-Agent'] = 'AIHealthCare/0.1 (com.diems.aih)'
-        ..bodyFields = {'data': query};
-      final response = await client.send(request).timeout(const Duration(seconds: 25));
-      if (response.statusCode != 200) throw StateError('Map service unavailable');
-      final bytes = <int>[];
-      await for (final chunk in response.stream.timeout(const Duration(seconds: 15))) {
-        bytes.addAll(chunk);
-        if (bytes.length > 4 * 1024 * 1024) throw StateError('Map response too large');
-      }
-      return parseNearbyFacilities(jsonDecode(utf8.decode(bytes)), approximate);
+      return await (() async {
+        final request = http.Request('POST', Uri.https('overpass-api.de', '/api/interpreter'))
+          ..headers['User-Agent'] = 'AIHealthCare/0.1 (com.diems.aih)'
+          ..bodyFields = {'data': query};
+        final response = await client.send(request).timeout(const Duration(seconds: 25));
+        if (response.statusCode != 200) throw StateError('Map service unavailable');
+        final bytes = <int>[];
+        await for (final chunk in response.stream.timeout(const Duration(seconds: 15))) {
+          bytes.addAll(chunk);
+          if (bytes.length > 4 * 1024 * 1024) throw StateError('Map response too large');
+        }
+        return parseNearbyFacilities(jsonDecode(utf8.decode(bytes)), approximate);
+      })().timeout(deadline);
     } finally {
       client.close();
     }

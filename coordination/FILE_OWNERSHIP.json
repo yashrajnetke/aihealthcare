@@ -1,14 +1,7 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-01T15:49:00Z",
-  "active": [
-    {
-      "path": ".github/workflows/android.yml",
-      "role": "01",
-      "executionId": "lead-20261201-154900-2ad8",
-      "leaseExpires": "2026-12-01T16:19:00Z"
-    }
-  ],
+  "lastUpdated": "2026-12-02T05:20:00Z",
+  "active": [],
   "coordinationTransactions": [
     "coordination/SESSION_REGISTRY.json",
     "coordination/TASK_REGISTRY.json",
@@ -45,6 +38,81 @@
         "functions/ai_input_privacy.test.js"
       ],
       "reason": "Pending integration review; release active execution lease but reserve submitted file until merge/rejection."
+    },
+    {
+      "taskId": "QA-003",
+      "branch": "feature/aihc-testing-QA-003-c4e8",
+      "paths": [
+        "lib/document_profile_parser.dart",
+        "test/document_profile_parser_test.dart"
+      ],
+      "reason": "Submitted PR #8; preserve until integration review"
+    },
+    {
+      "taskId": "AI-003",
+      "branch": "feature/aihc-ai-AI-003-f94d",
+      "paths": [
+        "lib/health_chat.dart",
+        "test/health_chat_privacy_test.dart"
+      ],
+      "reason": "Draft PR pending validation; reserve submitted files until integration review."
+    },
+    {
+      "taskId": "AI-004",
+      "branch": "feature/aihc-ai-AI-004-f6d2",
+      "paths": [
+        "functions/validation.js",
+        "functions/validation.test.js"
+      ],
+      "reason": "Submitted PR #11; reserve until integration review"
+    },
+    {
+      "taskId": "BE-005",
+      "branch": "feature/aihc-backend-BE-005-7c2a",
+      "paths": [
+        "functions/prescription_records.js",
+        "functions/prescription_policy.js",
+        "functions/prescription_policy.test.js",
+        "functions/prescription_records.test.js",
+        "functions/PRESCRIPTION_RECORDS.md"
+      ],
+      "reason": "Draft PR #12; preserve until review"
+    },
+    {
+      "taskId": "AI-007",
+      "branch": "feature/aihc-ai-AI-007-7d9c",
+      "paths": [
+        "functions/index.js",
+        "functions/ai_callable_auth.test.js"
+      ],
+      "reason": "PR #27 submitted; reserve until review and integration"
+    },
+    {
+      "taskId": "QA-008-9d7a",
+      "branch": "feature/aihc-testing-QA-008-9d7a",
+      "paths": [
+        "functions/appointment_notice_policy.js",
+        "functions/appointment_notice_policy.test.js"
+      ],
+      "reason": "PR #28 submitted; reserve files until integration review."
+    },
+    {
+      "taskId": "HT-002",
+      "branch": "feature/aihc-health-HT-002-9d4f",
+      "paths": [
+        "lib/health_reminders.dart",
+        "test/health_reminder_recovery_test.dart"
+      ],
+      "reason": "PR #29 submitted; reserve files until validation and integration."
+    },
+    {
+      "taskId": "QA-INBOX-CLIENT-1202",
+      "branch": "feature/audit-inbox-client-1202",
+      "paths": [
+        "lib/appointment_inbox.dart",
+        "test/appointment_inbox_test.dart"
+      ],
+      "reason": "PR #33 awaiting CI and review"
     }
   ],
   "sharedFiles": [
