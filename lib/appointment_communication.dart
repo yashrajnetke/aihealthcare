@@ -10,7 +10,7 @@ class AppointmentCommunication extends StatefulWidget{
   @override State<AppointmentCommunication> createState()=>_AppointmentCommunicationState();
 }
 class _AppointmentCommunicationState extends State<AppointmentCommunication>{
-  bool busy=false,enabled=false;
+  bool busy=false,enabled=false,consentEnabled=false,canEnable=false;
   String role='',message='';
   String? selected,token;
   final random=Random.secure();
@@ -32,14 +32,14 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
     if(busy)return;
     setState(()=>busy=true);
     try{await work();if(mounted)setState(()=>retryAfter=null);}
-    catch(_){if(mounted)setState((){enabled=false;role='';messages=[];topics=[];selected=null;message='Communication unavailable. Contact the clinic directly.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
+    catch(_){if(mounted)setState((){enabled=false;consentEnabled=false;canEnable=false;role='';messages=[];topics=[];message='Communication unavailable. Contact the clinic directly.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> load()async{
     final r=await call('listAppointmentCommunicationV1',{});
     final nextTopics=(r['topics'] as List).cast<String>();
     final next=(r['messages'] as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
-    if(mounted)setState((){role=r['role'] as String;enabled=r['enabled']==true;topics=nextTopics;messages=next;if(!topics.contains(selected)){selected=null;token=null;}message='';});
+    if(mounted)setState((){role=r['role'] as String;enabled=r['enabled']==true;consentEnabled=r['consentEnabled']==true;canEnable=r['canEnable']==true;topics=nextTopics;messages=next;if(!topics.contains(selected)){selected=null;token=null;}message='';});
   }
   Future<void> refresh()=>run(load);
   Future<void> consent(bool value)async{
@@ -64,7 +64,7 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
     appBar:AppBar(title:const Text('Appointment communication'),actions:[IconButton(tooltip:'Refresh messages',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Administrative messages only. No emergency monitoring, medical advice, prescriptions or medical documents. Contact the clinic directly for urgent needs.'),
-      if(role=='patient')SwitchListTile(value:enabled,onChanged:busy?null:consent,title:const Text('Allow assigned doctor communication')),
+      if(role=='patient')SwitchListTile(value:consentEnabled,onChanged:busy||(!consentEnabled&&!canEnable)?null:consent,title:const Text('Allow assigned doctor communication')),
       if(!enabled&&role.isNotEmpty)const Text('Communication is currently disabled or the appointment is no longer eligible.'),
       for(final row in messages)Card(child:ListTile(title:Text(row['text'] as String),subtitle:Text(row['role']=='patient'?'Patient':'Doctor'))),
       if(enabled)...[
