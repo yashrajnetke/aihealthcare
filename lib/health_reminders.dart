@@ -92,13 +92,14 @@ class ReminderService {
 }
 
 class HealthReminders extends StatefulWidget {
-  const HealthReminders({super.key});
+  const HealthReminders({super.key, this.service});
+  final ReminderService? service;
   @override
   State<HealthReminders> createState() => _HealthRemindersState();
 }
 
 class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingObserver {
-  final service = ReminderService();
+  late final ReminderService service = widget.service ?? ReminderService();
   DateTime? selected;
   DateTime? scheduled;
   bool busy = false;
@@ -177,11 +178,12 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
 
   Future<void> remove() async {
     if (busy) return;
+    final recovering = !loaded;
     setState(() { busy = true; message = ''; });
     try {
       await service.cancel();
       if (await service.pending() != null) throw StateError('Cancellation not confirmed');
-      if (mounted) setState(() { scheduled = null; loaded = true; message = 'Reminder canceled.'; });
+      if (mounted) setState(() { scheduled = null; loaded = true; message = recovering ? 'No pending reminder remains on this device.' : 'Reminder canceled.'; });
     } catch (_) {
       if (mounted) setState(() { loaded = false; message = 'Cancellation could not be confirmed. Refresh to check.'; });
     } finally {
@@ -200,6 +202,10 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
       const SizedBox(height: 16),
       if (loaded) Text(scheduled == null ? 'No pending reminder.' : 'Pending: ${format(scheduled!)}'),
       if (loaded && scheduled != null) OutlinedButton(onPressed: busy ? null : remove, child: const Text('Cancel reminder')),
+      if (!loaded && !busy) ...[
+        const Text('If an existing reminder cannot be read, you can explicitly cancel this app’s local reminder. This will not cancel other apps’ notifications.'),
+        OutlinedButton(onPressed: remove, child: const Text('Cancel local reminder (if any)')),
+      ],
       if (loaded) ...[
         OutlinedButton.icon(onPressed: busy ? null : chooseTime, icon: const Icon(Icons.schedule),
           label: Text(selected == null ? 'Choose date and time' : format(selected!))),
