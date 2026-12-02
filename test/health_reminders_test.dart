@@ -16,5 +16,16 @@ void main() {
     expect(parseReminderPayload('invalid'), isNull);
     expect(parseReminderPayload('local-reminder-v1:bad'), isNull);
     expect(parseReminderPayload(null), isNull);
+    for (final invalid in [
+      '2026-02-30T13:30:00.000Z',
+      '2026-12-01T25:30:00.000Z',
+      '2026-12-01T13:30:00.000',
+      '2026-12-01T19:00:00.000+05:30',
+      '2026-12-01T13:30:00.000Z ',
+    ]) {
+      expect(parseReminderPayload('local-reminder-v1:$invalid'), isNull);
+    }
+    final fractional = DateTime.utc(2026, 12, 1, 13, 30, 0, 123, 456);
+    expect(parseReminderPayload('local-reminder-v1:${fractional.toIso8601String()}')?.toUtc(), fractional);
   });
 }

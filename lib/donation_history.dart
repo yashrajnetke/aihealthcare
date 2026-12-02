@@ -6,6 +6,12 @@ bool validDonationDate(DateTime date, DateTime today) =>
     !DateUtils.dateOnly(date).isAfter(DateUtils.dateOnly(today)) &&
     !date.isBefore(DateTime(1900));
 
+// Cached or locally pending records are not evidence of a confirmed server read.
+bool confirmedDonationSnapshot({
+  required bool isFromCache,
+  required bool hasPendingWrites,
+}) => !isFromCache && !hasPendingWrites;
+
 const donationGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 bool editableDonation(Map<String, dynamic> data, DateTime today) {
@@ -27,7 +33,7 @@ class _DonationHistoryState extends State<DonationHistory> {
   final groups = donationGroups;
   late final String? uid = FirebaseAuth.instance.currentUser?.uid;
   late final records = FirebaseFirestore.instance.collection('users').doc(uid!).collection('donations');
-  late final stream = records.snapshots();
+  late final stream = records.snapshots(includeMetadataChanges: true);
   DateTime date = DateUtils.dateOnly(DateTime.now());
   String? group;
   DocumentReference<Map<String,dynamic>>? editing;
@@ -157,7 +163,15 @@ class _DonationHistoryState extends State<DonationHistory> {
         StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
           if (snapshot.hasError) return const Text('Unable to load donation history.');
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final docs = snapshot.data!.docs.toList();
+          if (!authorized) return const Text('Sign in required');
+          final data = snapshot.data!;
+          if (!confirmedDonationSnapshot(
+            isFromCache: data.metadata.isFromCache,
+            hasPendingWrites: data.metadata.hasPendingWrites,
+          )) {
+            return const Text('Waiting for server confirmation. Check your connection.');
+          }
+          final docs = data.docs.toList();
           int stamp(QueryDocumentSnapshot<Map<String,dynamic>> d) {
             final value = d.data()['donationDate'];
             return value is Timestamp ? value.millisecondsSinceEpoch : 0;
