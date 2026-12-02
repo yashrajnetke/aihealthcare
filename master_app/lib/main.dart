@@ -117,6 +117,7 @@ class _StaffGateState extends State<StaffGate>{
       body:Center(child:snapshot.connectionState!=ConnectionState.done?const CircularProgressIndicator():Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Approved staff membership could not be verified.'),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorRegistration(uid:widget.uid))),child:const Text('Invited doctor registration')),
+        OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),child:const Text('Authorized credential reviewer')),
         OutlinedButton(onPressed:()=>setState(()=>access=api('getMasterProviderAccessV1',{},widget.uid)),child:const Text('Retry'))
       ])));
   });
@@ -288,4 +289,77 @@ class _DoctorRegistrationState extends State<DoctorRegistration>{
     OutlinedButton(onPressed:busy?null:()=>submit(true),child:const Text('Check verification status')),
     if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message)),
   ]));
+}
+
+class CredentialReviewQueue extends StatefulWidget{
+  const CredentialReviewQueue({super.key,required this.uid});
+  final String uid;
+  @override State<CredentialReviewQueue> createState()=>_CredentialReviewQueueState();
+}
+class _CredentialReviewQueueState extends State<CredentialReviewQueue>{
+  String role='',message='';
+  bool busy=false;
+  List<Map<String,dynamic>> records=[];
+  @override void initState(){super.initState();WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)load();});}
+  Future<void> reload()async{
+    final result=await api('listPlusCredentialReviewQueueV1',{},widget.uid);
+    final next=rows(result['requests']);
+    if(mounted)setState((){role=result['role'] as String;records=next;message=next.isEmpty?'No pending credential reviews.':'';});
+  }
+  Future<void> execute(Future<void> Function() work)async{
+    if(busy)return;
+    setState(()=>busy=true);
+    try{await work();}
+    catch(_){if(mounted)setState((){role='';records=[];message='Reviewer access or service unavailable. Contact your administrator.';});}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> load()=>execute(reload);
+  Future<void> review(Map<String,dynamic> row,String decision)async{
+    if(busy)return;
+    String evidence='';
+    bool checked=false;
+    final platform=role=='platformCredentialReviewer';
+    final now=DateTime.now();
+    DateTime until=now.add(const Duration(days:90));
+    final data=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(context,setLocal)=>AlertDialog(
+      title:Text(decision=='approve'?'Approve verified credentials?':'Reject credentials?'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const Text('Verify the registration independently through the approved professional registry and record the evidence reference. Do not enter confidential documents or patient information.'),
+        const SizedBox(height:12),
+        TextField(maxLength:128,decoration:const InputDecoration(labelText:'Internal evidence reference'),onChanged:(v)=>setLocal(()=>evidence=v.trim())),
+        if(platform&&decision=='approve')OutlinedButton(onPressed:()async{
+          final date=await showDatePicker(context:context,initialDate:until,firstDate:now.add(const Duration(days:1)),lastDate:now.add(const Duration(days:364)));
+          if(date!=null&&context.mounted)setLocal(()=>until=date);
+        },child:Text('Re-verification: '+MaterialLocalizations.of(context).formatMediumDate(until))),
+        CheckboxListTile(value:checked,onChanged:(v)=>setLocal(()=>checked=v==true),title:const Text('I independently reviewed this credential and evidence.')),
+      ])),actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Back')),
+        FilledButton(onPressed:checked&&RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(evidence)?()=>Navigator.pop(ctx,{'subjectUid':row['subjectUid'],'decision':decision,'evidenceRef':evidence,'validUntilMs':until.millisecondsSinceEpoch}):null,child:const Text('Submit review'))
+      ])));
+    if(data==null||!mounted)return;
+    await execute(()async{
+      final result=await api('reviewPlusDoctorRegistrationV1',data,widget.uid);
+      await reload();
+      if(mounted)setState(()=>message='Server recorded: '+(result['status'] as String)+'. Approval is not an access grant.');
+    });
+  }
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Credential review')),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+      const Text('Authorized reviewers only. Hospital and platform approval must be independent.'),
+      if(role.isNotEmpty)Text(role=='hospitalCredentialReviewer'?'Hospital review queue':'Platform review queue'),
+      OutlinedButton(onPressed:busy?null:load,child:const Text('Refresh review queue')),
+      for(final row in records)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(row['council']?.toString()??'Council unavailable',style:Theme.of(context).textTheme.titleMedium),
+        Text('Registration: '+(row['registrationNumber']?.toString()??'')),
+        Text('Organization: '+(row['organizationId']?.toString()??'')),
+        Text('Account reference: '+(row['subjectUid']?.toString()??'')),
+        Wrap(spacing:8,children:[
+          FilledButton(onPressed:busy?null:()=>review(row,'approve'),child:const Text('Approve')),
+          OutlinedButton(onPressed:busy?null:()=>review(row,'reject'),child:const Text('Reject')),
+        ]),
+      ]))),
+      if(busy)const LinearProgressIndicator(),
+      if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message))
+    ])));
 }
