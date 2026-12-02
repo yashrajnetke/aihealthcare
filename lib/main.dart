@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'push_settings.dart';
 import 'auth_gate.dart';
 import 'app_guide.dart';
 import 'backend.dart';
@@ -140,6 +142,7 @@ class _ShellState extends State<Shell> {
     const Icon(Icons.person, size: 64),
     const AccountVerification(),
     const ProfileEditor(),
+    if(FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
