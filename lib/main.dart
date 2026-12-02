@@ -7,6 +7,7 @@ import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
+import 'blood_coordination.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -124,6 +125,7 @@ class _ShellState extends State<Shell> {
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
+      action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
@@ -163,6 +165,7 @@ class _ShellState extends State<Shell> {
     const ProfileEditor(),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+    action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => open(const BloodCoordination(providerView: true))),
     action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
