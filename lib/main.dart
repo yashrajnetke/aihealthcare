@@ -7,6 +7,7 @@ import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
+import 'blood_coordination.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -15,6 +16,7 @@ import 'health_reminders.dart';
 import 'emergency_assistance.dart';
 import 'visit_history.dart';
 import 'appointments.dart';
+import 'hospital_resources.dart';
 import 'appointment_inbox.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
@@ -123,12 +125,14 @@ class _ShellState extends State<Shell> {
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
+      action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
+      action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
@@ -161,6 +165,8 @@ class _ShellState extends State<Shell> {
     const ProfileEditor(),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+    action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => open(const BloodCoordination(providerView: true))),
+    action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
     OutlinedButton.icon(onPressed: () async {
