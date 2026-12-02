@@ -17,6 +17,7 @@ import 'visit_history.dart';
 import 'appointments.dart';
 import 'appointment_inbox.dart';
 import 'app_preferences.dart';
+import 'official_health_services.dart';
 
 void main() => runApp(const HealthApp());
 
@@ -127,6 +128,7 @@ class _ShellState extends State<Shell> {
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
