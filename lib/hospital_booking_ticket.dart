@@ -9,12 +9,15 @@ class HospitalBookingTicket extends StatelessWidget {
   final String? timeLabel;
   final bool isBed;
 
-  bool get confirmed => isBed ? status == 'hospitalConfirmed' : status == 'confirmed';
+  bool get confirmed => isBed ? ['hospitalConfirmed','admitted'].contains(status) : status == 'confirmed';
   String get statusLabel => switch (status) {
     'hospitalConfirmed' when isBed => 'Hospital confirmed',
     'confirmed' when !isBed => 'Provider confirmed',
     'requested' => 'Awaiting confirmation',
     'declined' => 'Declined',
+    'expired' => 'Request expired',
+    'admitted' when isBed => 'Admission recorded by hospital',
+    'released' when isBed => 'Reservation released by hospital',
     'canceled' || 'providerCanceled' => 'Canceled',
     _ => 'Status unverified',
   };
