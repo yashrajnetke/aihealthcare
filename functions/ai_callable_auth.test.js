@@ -28,6 +28,7 @@ function fixture() {
     './plus_doctor_schedule': () => ({}),
     './appointment_communication': () => ({}),
     './plus_clinical_records': () => ({}),
+    './plus_push_notifications': () => ({}),
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
     exports, require: name => {
