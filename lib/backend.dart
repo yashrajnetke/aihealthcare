@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'push_settings.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -73,6 +74,7 @@ class HealthBackend {
     FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
   Future<void> logout() async {
     final auth = FirebaseAuth.instance;
+    await PushPreferences.logoutCleanup();
     final googleUser = auth.currentUser?.providerData.any(
       (provider) => provider.providerId == 'google.com',
     ) ?? false;
