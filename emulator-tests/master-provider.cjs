@@ -174,3 +174,35 @@ test('directed blood request sync, exact fields, deduplication, consent and bank
   await assert.rejects(()=>invoke('updateDirectedBloodRequestV1',staff,{id:created.id,action:'close'}),e=>e.code==='permission-denied');
   assert.equal((await invoke('updateDirectedBloodRequestV1',patient,{id:created.id,action:'cancel'})).state,'canceled');
 });
+
+test('verified Plus doctor schedule publishes patient-visible slots, rejects conflicts and revoked staff',async()=>{
+  const schedule=require('../functions/plus_doctor_schedule')(db),appointments=require('../functions/appointments')(db);
+  const doctor='scheduleDoctor',patient='schedulePatient',org='scheduleHospital',other='scheduleOther',now=Date.now(),startMs=Math.ceil((now+86400000)/1800000)*1800000;
+  await db.collection('verifiedHospitalsV1').doc(org).set({active:true,verified:true,name:'Synthetic schedule hospital',cityKey:'schedule city'});
+  for(const uid of [doctor,other]){
+    await db.collection('masterProviderMembersV1').doc(uid).set({active:true,role:'hospital',duty:'doctor',organizationId:org,accessUntilMs:now+3600000,minAuthTime:0});
+    await db.collection('plusDoctorCredentialsV1').doc(uid).set({status:'approved',organizationId:org,hospitalReviewer:'reviewer1',platformReviewer:'reviewer2',validUntilMs:now+3600000});
+    await db.collection('appointmentProvidersV1').doc(uid).set({active:true,organizationId:org,providerName:'Synthetic '+uid});
+  }
+  const invoke=(module,name,uid,data={},factor='totp')=>module[name].run({data,auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:factor}}}});
+  const publish='publishPlusDoctorSlotV1',list='listPlusDoctorScheduleV1',withdraw='withdrawPlusDoctorSlotV1',payload={startMs,reviewed:true};
+  await assert.rejects(()=>invoke(schedule,publish,patient,payload),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke(schedule,publish,doctor,payload,'phone'),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke(schedule,publish,doctor,{...payload,reviewed:false}),e=>e.code==='invalid-argument');
+  await assert.rejects(()=>invoke(schedule,publish,doctor,{...payload,startMs:startMs+1}),e=>e.code==='invalid-argument');
+  const result=await Promise.all([invoke(schedule,publish,doctor,payload),invoke(schedule,publish,doctor,payload)]);
+  assert.equal(result[0].id,result[1].id);
+  const slotId=result[0].id;
+  assert.equal((await invoke(schedule,list,doctor)).slots.length,1);
+  assert.equal((await invoke(schedule,list,other)).slots.length,0);
+  const offers=await invoke(appointments,'listAppointmentSlotsV1',patient,{city:'schedule city'});
+  assert.deepEqual(offers.slots.find(r=>r.id===slotId),{id:slotId,providerName:'Synthetic '+doctor,facility:'Synthetic schedule hospital',city:'schedule city',startMs});
+  await assert.rejects(()=>invoke(schedule,withdraw,other,{id:slotId,reviewed:true}),e=>e.code==='permission-denied');
+  await invoke(appointments,'requestAppointmentV1',patient,{slotId,consent:true});
+  await assert.rejects(()=>invoke(schedule,withdraw,doctor,{id:slotId,reviewed:true}),e=>e.code==='failed-precondition');
+  const second=await invoke(schedule,publish,doctor,{startMs:startMs+1800000,reviewed:true});
+  assert.equal((await invoke(schedule,withdraw,doctor,{id:second.id,reviewed:true})).state,'withdrawn');
+  assert.ok(!(await invoke(appointments,'listAppointmentSlotsV1',patient,{city:'schedule city'})).slots.some(r=>r.id===second.id));
+  await db.collection('plusDoctorCredentialsV1').doc(doctor).update({status:'revoked'});
+  await assert.rejects(()=>invoke(schedule,list,doctor),e=>e.code==='permission-denied');
+});
