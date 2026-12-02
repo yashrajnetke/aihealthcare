@@ -206,3 +206,38 @@ test('verified Plus doctor schedule publishes patient-visible slots, rejects con
   await db.collection('plusDoctorCredentialsV1').doc(doctor).update({status:'revoked'});
   await assert.rejects(()=>invoke(schedule,list,doctor),e=>e.code==='permission-denied');
 });
+
+test('appointment communication is consent-bound, idempotent, role scoped and revocable',async()=>{
+  const api=require('../functions/appointment_communication')(db);
+  const patient='messagePatient',doctor='messageDoctor',org='messageHospital',appointmentId='messageAppointment',slotId='messageSlot',now=Date.now();
+  await db.collection('verifiedHospitalsV1').doc(org).set({active:true,verified:true});
+  await db.collection('masterProviderMembersV1').doc(doctor).set({active:true,role:'hospital',duty:'doctor',organizationId:org,accessUntilMs:now+3600000,minAuthTime:0});
+  await db.collection('plusDoctorCredentialsV1').doc(doctor).set({status:'approved',organizationId:org,hospitalReviewer:'reviewer1',platformReviewer:'reviewer2',validUntilMs:now+3600000});
+  await db.collection('appointmentProvidersV1').doc(doctor).set({active:true,organizationId:org});
+  await db.collection('appointmentSlotsV1').doc(slotId).set({providerUid:doctor,organizationId:org,state:'confirmed'});
+  await db.collection('appointmentRequestsV1').doc(appointmentId).set({patientUid:patient,providerUid:doctor,slotId,state:'confirmed',startMs:now+3600000});
+  const invoke=(name,uid,data={},factor='totp')=>api[name].run({data:{appointmentId,...data},auth:{uid,token:{email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_second_factor:factor}}}});
+  const consent='setAppointmentCommunicationConsentV1',list='listAppointmentCommunicationV1',send='sendAppointmentCommunicationV1';
+  await assert.rejects(()=>invoke(list,doctor),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke(consent,doctor,{consent:true}),e=>e.code==='permission-denied');
+  assert.equal((await invoke(consent,patient,{consent:true})).enabled,true);
+  await assert.rejects(()=>invoke(list,'otherPatient'),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke(list,doctor,{},'phone'),e=>e.code==='permission-denied');
+  const text=(await invoke(list,patient)).topics[0],payload={text,token:'messageToken1234567890'};
+  const first=await invoke(send,patient,payload);
+  assert.deepEqual(await invoke(send,patient,payload),first);
+  const inbox=await invoke(list,doctor);
+  assert.equal(inbox.messages.length,1);
+  assert.equal(inbox.messages[0].text,text);
+  await assert.rejects(()=>invoke(send,doctor,{text:'Unapproved free text',token:'messageTokenDoctor123456'}),e=>e.code==='permission-denied');
+  await invoke(send,doctor,{text:inbox.topics[0],token:'messageTokenDoctor123456'});
+  assert.equal((await invoke(list,patient)).messages.length,2);
+  await invoke(consent,patient,{consent:false});
+  await assert.rejects(()=>invoke(list,doctor),e=>e.code==='permission-denied');
+  assert.equal((await invoke(list,patient)).messages.length,2);
+  await invoke(consent,patient,{consent:true});
+  await db.collection('masterProviderMembersV1').doc(doctor).update({active:false});
+  await assert.rejects(()=>invoke(list,doctor),e=>e.code==='permission-denied');
+  await assert.rejects(()=>invoke(send,patient,{...payload,token:'anotherMessageToken123456'}),e=>e.code==='permission-denied');
+  assert.equal((await invoke(consent,patient,{consent:false})).enabled,false);
+});
