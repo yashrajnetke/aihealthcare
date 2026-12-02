@@ -16,8 +16,10 @@ module.exports=function(db,messaging=()=>getMessaging()){
     if(!validToken(token)||consent!==true)throw new HttpsError('invalid-argument','Device token and opt-in required.');
     const ref=devices.doc(hash(token));
     return db.runTransaction(async tx=>{
-      const [old,own]=await Promise.all([tx.get(ref),tx.get(devices.where('uid','==',uid).limit(11))]);
-      if(own.size>=10&&!own.docs.some(d=>d.id===ref.id))throw new HttpsError('resource-exhausted','Device limit reached.');
+      const own=await tx.get(devices.where('uid','==',uid).limit(11));
+      const now=Date.now(),active=own.docs.filter(d=>d.data().expiresMs>now);
+      if(active.length>=10&&!active.some(d=>d.id===ref.id))throw new HttpsError('resource-exhausted','Device limit reached.');
+      for(const d of own.docs)if(d.id!==ref.id&&d.data().expiresMs<=now)tx.delete(d.ref);
       tx.set(ref,{uid,token,enabled:true,expiresMs:Date.now()+days});
       return {enabled:true};
     });
