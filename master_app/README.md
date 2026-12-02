@@ -30,5 +30,15 @@ Account: developer@aihc.test. Run the following from the repository root on a de
 ```sh
 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-aihealthcare node functions/scripts/seed-plus-developer.cjs
 ```
-The script creates or rotates the local account password and prints it only to the local terminal. It provisions an eight-hour synthetic hospital bedManager grant. It refuses remote emulator hosts and any non-demo project. No password is committed. Running it again invalidates the prior password.
+The script creates the local account and prints the initial random password only to the local terminal. Re-running setup preserves the existing password and renews the eight-hour synthetic hospital bedManager grant. It refuses remote emulator hosts and any non-demo project. No password is committed.
 4. From master_app, run the Android debug build with `flutter run --dart-define=AIHC_LOCAL_DEV=true` on the standard Android Studio emulator (10.0.2.2 points to its host). This mode initializes only the demo project; release builds reject it. Local login may be exercised against Auth emulator; the staff access gate will still deny access until isolated callable endpoints and supported MFA enrollment are wired. There is deliberately no MFA bypass, developer super-admin account, or live medical data access. The local configuration does not export or deploy production Functions. Production staff access requires real authorized provisioning, verified credentials as applicable and enrolled MFA.
+
+### Developer account lifetime
+Keep the same local email and password during development. With the same local emulator environment variables as above, append one action to the provisioning command:
+
+- `setup`: create the account if absent, otherwise retain its password and renew its grant.
+- `renew`: renew the eight-hour test grant without changing the password.
+- `rotate`: generate a new random password and revoke existing refresh tokens.
+- `revoke`: close development access, disable the grant, revoke sessions and remove the local auth account. The lifecycle marker prevents setup or renewal from reopening the account in that dataset.
+
+To preserve the local account across emulator restarts, add `--import=.local-plus-emulators --export-on-exit=.local-plus-emulators` to the emulator start command (first run can omit import until the directory exists). Keep that directory private and outside version control; it contains local authentication data. At project completion, explicitly run revoke and remove the local emulator export after retaining only approved synthetic test artifacts. Do not include development credentials, emulator data or development mode in the production release. Completion is not automatically detected by this script.
