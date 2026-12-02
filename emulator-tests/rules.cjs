@@ -1,0 +1,111 @@
+const {test,before,after} = require('node:test');
+const {readFileSync} = require('node:fs');
+const {resolve} = require('node:path');
+const {initializeTestEnvironment,assertSucceeds,assertFails} = require('@firebase/rules-unit-testing');
+const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,limit,serverTimestamp,Timestamp} = require('firebase/firestore');
+const {projectId,requireLocalEmulator} = require('./guard.cjs');
+let env;
+before(async () => {
+  const [host,port] = requireLocalEmulator().split(':');
+  env = await initializeTestEnvironment({projectId,firestore:{host,port:Number(port),
+    rules:readFileSync(resolve(__dirname,'../firestore.rules'),'utf8')}});
+  await env.clearFirestore();
+});
+after(async () => { if (env) await env.cleanup(); });
+const db = uid => uid ? env.authenticatedContext(uid,{email_verified:true}).firestore() : env.unauthenticatedContext().firestore();
+
+test('only owner can read or change personal profile data', async () => {
+  const path = 'users/alice';
+  await assertSucceeds(setDoc(doc(db('alice'),path),{example:true}));
+  await assertSucceeds(getDoc(doc(db('alice'),path)));
+  await assertFails(getDoc(doc(db('bob'),path)));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertFails(updateDoc(doc(db('bob'),path),{example:false}));
+  await assertFails(deleteDoc(doc(db('bob'),path)));
+});
+test('donations preserve provenance and owner isolation', async () => {
+  const path = 'users/alice/donations/d1';
+  const record = {hospital:'Test blood bank',bloodGroup:'O+',donationDate:Timestamp.fromMillis(Date.now()-86400000),
+    source:'self-reported',createdAt:serverTimestamp()};
+  const alice = doc(db('alice'),path), bob = doc(db('bob'),path);
+  await assertFails(setDoc(bob,record));
+  await assertFails(setDoc(doc(db(null),path),record));
+  await assertFails(setDoc(alice,{...record,source:'verified'}));
+  await assertFails(setDoc(alice,{...record,verifiedBy:'untrusted'}));
+  await assertFails(setDoc(alice,{...record,createdAt:Timestamp.fromMillis(1000)}));
+  await assertSucceeds(setDoc(alice,record));
+  await assertSucceeds(getDoc(alice));
+  await assertFails(getDoc(bob));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertFails(updateDoc(bob,{hospital:'Other'}));
+  await assertFails(deleteDoc(bob));
+  await assertFails(updateDoc(alice,{source:'verified'}));
+  await assertFails(updateDoc(alice,{verifiedBy:'untrusted'}));
+  await assertFails(updateDoc(alice,{createdAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(alice,{hospital:'Updated test blood bank'}));
+  await assertSucceeds(deleteDoc(alice));
+
+  for (const [id, data] of [['legacy',{hospital:'Legacy'}],['official',{hospital:'Official',source:'verified'}]]) {
+    const existing = 'users/alice/donations/' + id;
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),existing),data);
+    });
+    const own = doc(db('alice'),existing);
+    await assertSucceeds(getDoc(own));
+    await assertFails(getDoc(doc(db('bob'),existing)));
+    await assertFails(updateDoc(own,{hospital:'Changed'}));
+    await assertFails(setDoc(own,record));
+    await assertFails(deleteDoc(own));
+  }
+});
+test('visit history enforces owner, source, timestamp and allowed fields', async () => {
+  const path = 'users/alice/visitHistoryV1/v1';
+  const visit = {facility:'Test clinic',city:'Test city',visitType:'Check-up',
+    visitedOn:Timestamp.fromMillis(Date.now()-86400000),source:'self-reported',
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+  await assertFails(setDoc(doc(db('bob'),path),visit));
+  await assertFails(setDoc(doc(db('alice'),path),{...visit,source:'official'}));
+  await assertFails(setDoc(doc(db('alice'),path),{...visit,extra:'not allowed'}));
+  await assertFails(setDoc(doc(db('alice'),path),{...visit,visitedOn:Timestamp.fromMillis(Date.now()+86400000)}));
+  await assertSucceeds(setDoc(doc(db('alice'),path),visit));
+  await assertFails(getDoc(doc(db('bob'),path)));
+  await assertSucceeds(updateDoc(doc(db('alice'),path),{city:'Another test city',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(db('alice'),path),{createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await assertSucceeds(deleteDoc(doc(db('alice'),path)));
+});
+test('blood requests remain private drafts, never sent by direct client write', async () => {
+  const path='users/alice/bloodRequestDraftsV1/r1';
+  const draft={hospital:'Test clinic',cityKey:'test city',bloodGroup:'A+',units:1,state:'notSent',createdAt:serverTimestamp()};
+  await assertFails(setDoc(doc(db('alice'),path),{...draft,state:'sent'}));
+  await assertFails(setDoc(doc(db('alice'),path),{...draft,units:21}));
+  await assertFails(setDoc(doc(db('bob'),path),draft));
+  await assertSucceeds(setDoc(doc(db('alice'),path),draft));
+  await assertFails(getDoc(doc(db('bob'),path)));
+  await assertFails(updateDoc(doc(db('alice'),path),{state:'sent'}));
+});
+test('donor search is authenticated and bounded; private fields cannot be published', async () => {
+  const path='donorAvailabilityV1/alice';
+  const value={cityKey:'test city',bloodGroup:'O+',updatedAt:serverTimestamp()};
+  await assertFails(setDoc(doc(db('alice'),path),{...value,phone:'not allowed'}));
+  await assertFails(setDoc(doc(db('bob'),path),value));
+  await assertSucceeds(setDoc(doc(db('alice'),path),value));
+  await assertFails(getDoc(doc(db('bob'),path)));
+  await assertFails(getDocs(query(collection(db(null),'donorAvailabilityV1'),limit(10))));
+  await assertFails(getDocs(collection(db('bob'),'donorAvailabilityV1')));
+  await assertFails(getDocs(query(collection(db('bob'),'donorAvailabilityV1'),limit(51))));
+  await assertSucceeds(getDocs(query(collection(db('bob'),'donorAvailabilityV1'),limit(50))));
+});
+test('all appointment and quota collections are server-only including own inbox', async () => {
+  const paths=['appointmentProvidersV1/alice','appointmentSlotsV1/s1','appointmentRequestsV1/r1',
+    'appointmentInboxV1/alice/events/r1_requested','internalAppointmentQuotaV1/alice','internalAiQuotaV1/user_alice'];
+  await env.withSecurityRulesDisabled(async ctx=>{
+    for(const path of paths) await setDoc(doc(ctx.firestore(),path),{example:true});
+  });
+  for(const path of paths) {
+    for(const uid of ['alice','bob',null]) {
+      await assertFails(getDoc(doc(db(uid),path)));
+      await assertFails(setDoc(doc(db(uid),path),{example:false}));
+      await assertFails(deleteDoc(doc(db(uid),path)));
+    }
+  }
+});

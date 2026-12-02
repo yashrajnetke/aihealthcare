@@ -12,4 +12,16 @@ void main() {
     expect(AppointmentNotice.parse({'id':'x','state':'sent','role':'patient','read':false,'createdMs':1234}), isNull);
     expect(AppointmentNotice.parse(null), isNull);
   });
+  test('notice identifier and timestamp match the server contract', () {
+    final valid = <String, dynamic>{'id':'abc_confirmed','state':'confirmed',
+      'role':'patient','read':false,'createdMs':1234};
+    expect(AppointmentNotice.parse(valid), isNotNull);
+    for (final id in ['abc_requested', '../abc_confirmed', '_confirmed']) {
+      expect(AppointmentNotice.parse({...valid, 'id':id}), isNull, reason:id);
+    }
+    for (final ms in [0, -1, 253402300800000]) {
+      expect(AppointmentNotice.parse({...valid, 'createdMs':ms}), isNull);
+    }
+    expect(AppointmentNotice.parse({...valid, 'createdMs':253402300799999}), isNotNull);
+  });
 }

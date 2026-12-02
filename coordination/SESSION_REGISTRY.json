@@ -2,55 +2,164 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:45:00Z",
+  "lastUpdated": "2026-12-02T05:20:00Z",
   "roles": {
     "01": {
-      "status": "CLAIMED",
-      "executionId": "lead-20261201-154346-8f2c",
-      "taskId": "INT-001",
-      "branch": "feature/aihc-leadership-INT-001-8f2c",
-      "ownedFiles": [
-        "DEVELOPMENT_STATUS.md",
-        "coordination/SESSION_REGISTRY.json",
-        "coordination/TASK_REGISTRY.json",
-        "coordination/FILE_OWNERSHIP.json",
-        "coordination/ARCHITECTURE_CONTRACTS.md",
-        "coordination/INTEGRATION_QUEUE.json",
-        "coordination/TEST_RESULTS.md",
-        "coordination/BUILD_HISTORY.md"
-      ],
-      "startingCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
-      "currentCommit": "dbddd2449140cab26178298255acaba3e873a5fe",
-      "lastCheckpoint": "2026-12-01T15:43:46Z",
-      "leaseExpires": "2026-12-01T16:13:46Z",
-      "dependencies": [],
-      "testResults": "Pending",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "lead-20261201-1725-b7e4",
+        "taskId": "INT-006",
+        "branch": "feature/initial-flutter-app",
+        "ownedFiles": [
+          "coordination/INTEGRATION_QUEUE.json",
+          "coordination/TEST_RESULTS.md"
+        ],
+        "startingCommit": "f9dc69e0478c650b588c063b0643b0d69627d615",
+        "currentCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+        "lastCheckpoint": "2026-12-01T17:27:00Z",
+        "leaseExpires": "2026-12-01T17:27:00Z",
+        "dependencies": [],
+        "testResults": "Five exact independently validated PRs squash merged; combined Android CI 46703226490 in progress.",
+        "blockers": [
+          "Combined CI, live Firebase and physical device acceptance pending"
+        ]
+      }
     },
     "02": {
-      "status": "AVAILABLE"
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "ui-20261201-1712-e7b2",
+        "taskId": "UI-003",
+        "branch": "feature/aihc-ui-UI-003-e7b2",
+        "ownedFiles": [
+          "lib/donation_history.dart",
+          "test/donation_history_test.dart"
+        ],
+        "startingCommit": "86359e29daa678e10defa3ed977cd391a25aac1f",
+        "currentCommit": "1b804548a3265c964f933a2ea0c4d9f618eaa0ce",
+        "lastCheckpoint": "2026-12-01T17:13:00Z",
+        "leaseExpires": "2026-12-01T17:13:00Z",
+        "dependencies": [],
+        "testResults": "PR #19 exact two-file diff reviewed; four metadata assertions authored. CI run 46700401488 queued; Flutter tests not independently executed. No production changes.",
+        "blockers": [
+          "CI pending"
+        ]
+      }
     },
     "03": {
-      "status": "AVAILABLE"
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "be-20261201-1713-e46c",
+        "taskId": "BE-006",
+        "branch": "feature/aihc-backend-BE-006-e46c",
+        "ownedFiles": [
+          "functions/appointment_inbox.js",
+          "functions/appointment_inbox.test.js"
+        ],
+        "startingCommit": "42a0905906844215b12a9da98e8f18c6b1a4ee4e",
+        "currentCommit": "119eff05b15dd4b07cda607e4c68c31b78017079",
+        "lastCheckpoint": "2026-12-01T17:14:30Z",
+        "leaseExpires": "2026-12-01T17:14:30Z",
+        "dependencies": [],
+        "testResults": "Node 22.16.0: regression before 1 passed, 1 failed; after fix 2 passed, 0 failed; syntax check passed; source and test blob hashes match committed files. Fixture-only callable/storage tests.",
+        "blockers": [
+          "Independent PR CI and merge-base review pending",
+          "Live Firebase callable transport and physical-device verification not performed"
+        ]
+      }
     },
     "04": {
-      "status": "CLAIMED",
-      "executionId": "ai-20261201-154500-c83e",
-      "taskId": "AI-002",
-      "branch": "feature/aihc-ai-AI-002-c83e",
-      "ownedFiles": [
-        "functions/ai_input_privacy.test.js"
-      ],
-      "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "currentCommit": "4783b0056b610e4855a0590498130541c355653a",
-      "lastCheckpoint": "2026-12-01T15:45:00Z",
-      "leaseExpires": "2026-12-01T16:15:00Z",
-      "dependencies": [],
-      "testResults": "Not run",
-      "blockers": []
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "ai-20261201-1726-7d9c",
+        "taskId": "AI-007",
+        "branch": "feature/aihc-ai-AI-007-7d9c",
+        "ownedFiles": [
+          "functions/index.js",
+          "functions/ai_callable_auth.test.js"
+        ],
+        "startingCommit": "0c039a7533833d98524ae22ced0a2facc8aa0bc2",
+        "currentCommit": "ad34d761427af6a5432226ae5ecec78fae1498a3",
+        "lastCheckpoint": "2026-12-01T17:28:00Z",
+        "leaseExpires": "2026-12-01T17:28:00Z",
+        "dependencies": [],
+        "testResults": "Node 22.16.0 before 1 passed/1 failed (TypeError); after 2 passed/0 failed; node --check passed; exact source and test blob hashes verified. PR #27 runs 46703397510 and 46703397944 queued.",
+        "blockers": [
+          "Independent PR CI and integration review pending",
+          "No live Firebase or Gemini transport testing or deployment"
+        ]
+      }
     },
     "05": {
-      "status": "AVAILABLE"
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "audit-20261202-0515-inbox",
+        "taskId": "QA-INBOX-CLIENT-1202",
+        "branch": "feature/audit-inbox-client-1202",
+        "ownedFiles": [
+          "lib/appointment_inbox.dart",
+          "test/appointment_inbox_test.dart"
+        ],
+        "startingCommit": "dabe9b71f84e8229c25d795edaafc400568974ed",
+        "currentCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
+        "lastCheckpoint": "2026-12-02T05:20:00Z",
+        "leaseExpires": "2026-12-02T05:20:00Z",
+        "dependencies": [],
+        "testResults": "Regression tests added, CI pending on latest revision",
+        "blockers": [
+          "Exact PR CI and physical authenticated device verification pending"
+        ]
+      }
+    },
+    "06": {
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "blood-20261201-1713-4c91",
+        "taskId": "BD-001",
+        "branch": "feature/aihc-blood-BD-001-4c91",
+        "ownedFiles": [
+          "lib/blood_requests.dart",
+          "test/blood_requests_test.dart"
+        ],
+        "startingCommit": "e891aebee573e20ab9a6d0cf83e0887af2109b05",
+        "currentCommit": "1aa48f9d11173b2d5f48d648b76c80d2ae055fbb",
+        "lastCheckpoint": "2026-12-01T17:15:00Z",
+        "leaseExpires": "2026-12-01T17:15:00Z",
+        "dependencies": [],
+        "testResults": "Two Dart regression tests authored; exact two-file PR diff reviewed. Flutter/Dart not installed locally. [{\"id\":46700796556,\"status\":\"in_progress\",\"conclusion\":null,\"url\":\"https://github.com/yashrajnetke/aihealthcare/actions/runs/46700796556\"}]",
+        "blockers": [
+          "Flutter analyze and regression suite must pass on exact PR revision before merge.",
+          "Live Firestore and actual emergency dispatch not verified or modified."
+        ]
+      }
+    },
+    "08": {
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "health-20261201-1728-9d4f",
+        "taskId": "HT-002",
+        "branch": "feature/aihc-health-HT-002-9d4f",
+        "ownedFiles": [
+          "lib/health_reminders.dart",
+          "test/health_reminder_recovery_test.dart"
+        ],
+        "startingCommit": "402f28094b996b83e91a9c1ba71e059e5f4d1701",
+        "currentCommit": "70c84e0f7651ca0cecc579d833ab8cd8d8306ea4",
+        "lastCheckpoint": "2026-12-01T17:29:00Z",
+        "leaseExpires": "2026-12-01T17:29:00Z",
+        "dependencies": [],
+        "testResults": "Three widget regression tests authored; local Flutter/Dart absent. Exact two-file Git comparison verified; PR CI not yet observed.",
+        "blockers": [
+          "Exact PR Flutter analysis and widget tests must pass; no production or physical-device verification."
+        ]
+      }
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."

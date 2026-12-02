@@ -15,8 +15,14 @@ function publicNotice(id, data) {
   if (!data || !validNoticeId(id) || !validId(data.appointmentId) ||
       noticeId(data.appointmentId,data.state) !== id ||
       !roles.has(data.role) || typeof data.read !== 'boolean') return null;
-  const createdMs = data.createdAt?.toMillis?.();
-  if (!Number.isSafeInteger(createdMs) || createdMs <= 0) return null;
+  let createdMs;
+  try {
+    if (typeof data.createdAt?.toMillis !== 'function') return null;
+    createdMs = data.createdAt.toMillis();
+  } catch {
+    return null;
+  }
+  if (!Number.isSafeInteger(createdMs) || createdMs <= 0 || createdMs > 253402300799999) return null;
   return {id, appointmentId:data.appointmentId, state:data.state,
     role:data.role, read:data.read, createdMs};
 }
