@@ -134,7 +134,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
   DateTime? retryAfter;
   @override void initState(){
     super.initState();
-    section=widget.role=='bloodBank'?'Blood stock':widget.duty=='doctor'?'Appointments':'Bed requests';
+    section=widget.role=='bloodBank'?'Blood requests':widget.duty=='doctor'?'Appointments':'Bed requests';
     WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)perform(reload);});
     syncTimer=Timer.periodic(const Duration(seconds:5),(_){
       if(!mounted||busy||FirebaseAuth.instance.currentUser?.uid!=widget.uid||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed||ModalRoute.of(context)?.isCurrent!=true)return;
@@ -163,6 +163,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
       'Appointments'=>('listAppointmentsV1','appointments',<String,dynamic>{'providerView':true}),
       'Bed requests'=>('listAssignedHospitalBedRequestsV1','requests',<String,dynamic>{}),
       'Bed inventory'=>('listMasterBedsV1','beds',<String,dynamic>{}),
+      'Blood requests'=>('listAssignedBloodRequestsV1','requests',<String,dynamic>{}),
       _=>('listMasterBloodStockV1','stock',<String,dynamic>{}),
     };
     final result=rows((await api(endpoint,args,widget.uid))[key]);
@@ -176,6 +177,8 @@ class _StaffDashboardState extends State<StaffDashboard>{
     await perform(() async{
       if(section=='Appointments'){
         await api('updateAppointmentV1',{'id':row['id'],'action':action},widget.uid);
+      }else if(section=='Blood requests'){
+        await api('updateDirectedBloodRequestV1',{'id':row['id'],'action':action},widget.uid);
       }else if(section=='Bed inventory'){
         await api('reviewMasterBedV1',{'id':row['id'],'state':action,'updatedMs':row['updatedMs'],'reviewed':true},widget.uid);
       }else{
@@ -219,7 +222,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
-      Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood stock'])
+      Wrap(spacing:8,children:[for(final name in hospital?(widget.duty=='doctor'?['Appointments']:['Bed requests','Bed inventory']):['Blood requests','Blood stock'])
         ChoiceChip(label:Text(name),selected:section==name,onSelected:busy?null:(_)=>load(name))]),
       if(lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
       if(!busy&&lastSync!=null&&data.isEmpty)const Text('No matching server records.'),
@@ -230,6 +233,11 @@ class _StaffDashboardState extends State<StaffDashboard>{
         if(section=='Appointments')Text([row['providerName'],row['facility'],row['city']].whereType<String>().join(' · ')),
         if(section=='Appointments'&&row['startMs'] is num)Text(MaterialLocalizations.of(context).formatMediumDate(DateTime.fromMillisecondsSinceEpoch((row['startMs'] as num).toInt()).toLocal())+' · '+TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch((row['startMs'] as num).toInt()).toLocal()).format(context)),
         if(section=='Bed requests')Text([row['hospitalName'],row['type']].whereType<String>().join(' · ')),
+        if(section=='Blood requests')Text([row['bankName'],row['bloodGroup'],row['component'],row['units']?.toString()].whereType<String>().join(' · ')),
+        if(section=='Blood requests'&&row['state']=='requested')...[
+          FilledButton(onPressed:busy?null:()=>change(row,'acknowledge'),child:const Text('Acknowledge review request')),
+          OutlinedButton(onPressed:busy?null:()=>change(row,'decline'),child:const Text('Decline request'))],
+        if(section=='Blood requests'&&row['state']=='acknowledged')OutlinedButton(onPressed:busy?null:()=>change(row,'close'),child:const Text('Close review request')),
         if(section=='Bed inventory')Text('Bed type: '+(row['type']?.toString()??'Unknown')),
         if(section=='Blood stock')Text('Updated: ${row['updatedMs']} (server milliseconds)'),
         if(section=='Appointments'&&row['state']=='requested')...[
