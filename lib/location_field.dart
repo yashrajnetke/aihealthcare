@@ -61,6 +61,7 @@ class LocationFieldState extends State<LocationField> {
   bool locating = false, loading = false;
   String? status;
   int generation = 0;
+  int _cityLoadGeneration = 0;
 
   @override
   void initState() {
@@ -69,7 +70,7 @@ class LocationFieldState extends State<LocationField> {
   }
 
   void focusChanged() {
-    if (!mounted) return;
+    if (!mounted || !widget.enabled) return;
     if (focus.hasFocus) {
       if (cities.isEmpty && !loading) loadCities();
       else updateSuggestions();
@@ -89,26 +90,36 @@ class LocationFieldState extends State<LocationField> {
   @override
   void didUpdateWidget(covariant LocationField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.cityLoader != oldWidget.cityLoader || !widget.enabled) {
+      _cityLoadGeneration++;
+      loading = false;
+      suggestions = [];
+      if (widget.cityLoader != oldWidget.cityLoader) cities = [];
+    }
     if (!widget.enabled && oldWidget.enabled) {
       generation++;
       locating = false;
-      suggestions = [];
+      status = null;
     }
   }
 
   Future<void> loadCities() async {
+    if (!mounted || !widget.enabled) return;
     final code = countryCode;
+    final request = ++_cityLoadGeneration;
+    bool isCurrent() => mounted && widget.enabled &&
+        request == _cityLoadGeneration && countryCode == code;
     setState(() { loading = true; status = null; });
     try {
       final data = await widget.cityLoader(code).timeout(const Duration(seconds: 10));
-      if (!mounted || countryCode != code) return;
+      if (!isCurrent()) return;
       setState(() {
         cities = data;
         loading = false;
       });
       updateSuggestions();
     } catch (_) {
-      if (mounted && countryCode == code) setState(() {
+      if (isCurrent()) setState(() {
         loading = false;
         status = 'City suggestions unavailable. You can type manually.';
       });
@@ -184,6 +195,8 @@ class LocationFieldState extends State<LocationField> {
       final code = (place.isoCountryCode ?? '').trim();
       if (code.isNotEmpty && code != countryCode) {
         setState(() {
+          _cityLoadGeneration++;
+          loading = false;
           countryCode = code;
           countryName = place.country ?? code;
           cities = [];
