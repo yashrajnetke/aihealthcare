@@ -23,6 +23,7 @@ function fixture() {
     './appointments': () => ({}),
     './hospital_resources': () => ({}),
     './blood_coordination': () => ({}),
+    './private_care_planner': {privateCarePlanner: () => ({})},
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
     exports, require: name => {
