@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
+import 'donor_error.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,7 +21,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   final ownCity = TextEditingController();
   String? searchGroup, ownGroup;
   bool consent = false, busy = false, loading = true, listed = false, loaded = false;
-  String status = '';
+  String status = '', registrationError = '', searchError = '';
   int? matchCount;
   String? get uid => FirebaseAuth.instance.currentUser?.uid;
   CollectionReference<Map<String,dynamic>> get directory =>
@@ -27,18 +30,18 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   @override void dispose() { searchCity.dispose(); ownCity.dispose(); super.dispose(); }
 
   Future<void> load() async {
-    setState(() { loading = true; loaded = false; status = ''; });
+    final owner = uid;
+    setState(() { loading = true; loaded = false; registrationError = ''; });
     try {
-      final owner = uid;
-      if (owner == null) throw StateError('Sign in required');
-      final snapshot = await directory.doc(owner).get(const GetOptions(source: Source.server));
+      if (owner == null) throw FirebaseException(plugin: 'cloud_firestore', code: 'unauthenticated');
+      final snapshot = await directory.doc(owner).get(const GetOptions(source: Source.server)).timeout(const Duration(seconds: 20));
       if (!mounted || uid != owner) return;
       final data = snapshot.data();
       ownCity.text = data?['cityKey'] is String ? data!['cityKey'] as String : '';
       ownGroup = donorGroups.contains(data?['bloodGroup']) ? data!['bloodGroup'] as String : null;
       setState(() { listed = snapshot.exists; consent = listed; loaded = true; });
-    } catch (_) {
-      if (mounted) setState(() => status = 'Could not check your registration. Check connection and permissions.');
+    } catch (e) {
+      if (mounted && uid == owner) setState(() => registrationError = donorFailure(e, 'Registration check'));
     } finally { if (mounted) setState(() => loading = false); }
   }
 
@@ -86,28 +89,32 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         listed = !remove; consent = !remove;
         status = remove ? 'Availability withdrawn.' : 'Availability published.';
       });
-    } catch (_) {
-      if (mounted) setState(() => status = 'Unable to change availability. Check connection and permissions.');
+    } catch (e) {
+      if (mounted && uid == owner) setState(() => status = donorFailure(e, remove ? 'Withdraw availability' : 'Publish availability'));
     } finally { if (mounted) setState(() => busy = false); }
   }
 
   Future<void> search() async {
-    if (uid == null || busy) return;
-    if (!validDonorCity(searchCity.text) || !donorGroups.contains(searchGroup)) {
-      setState(() { status = 'Enter a city and select the requested blood group.'; matchCount = null; });
+    if (busy) return;
+    final owner = uid;
+    if (owner == null) {
+      setState(() { searchError = 'Sign in again to search donors.'; matchCount = null; });
       return;
     }
-    setState(() { busy = true; status = ''; matchCount = null; });
+    if (!validDonorCity(searchCity.text) || !donorGroups.contains(searchGroup)) {
+      setState(() { searchError = 'Enter a city and select the requested blood group.'; matchCount = null; });
+      return;
+    }
+    setState(() { busy = true; searchError = ''; matchCount = null; });
     try {
-      final owner = uid;
       final result = await directory.where('cityKey', isEqualTo: donorCityKey(searchCity.text))
           .where('bloodGroup', isEqualTo: searchGroup).limit(50)
-          .count().get();
+          .count().get().timeout(const Duration(seconds: 20));
       final count = result.count;
       if (count == null) throw StateError('Missing donor count');
       if (mounted && uid == owner) setState(() => matchCount = count);
-    } catch (_) {
-      if (mounted) setState(() => status = 'Donor search unavailable. Check connection and permissions.');
+    } catch (e) {
+      if (mounted && uid == owner) setState(() => searchError = donorFailure(e, 'Donor search'));
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -124,10 +131,12 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, label: 'City'),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
+      if (searchError.isNotEmpty) Semantics(liveRegion: true, child: Text(searchError)),
       if (matchCount != null) Text(matchCount == 50 ? '50 or more listings returned (limited search).' : '$matchCount matching availability listings.'),
       const Divider(),
       const Text('Volunteer as a potential donor', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       if (loading || busy) const LinearProgressIndicator(),
+      if (registrationError.isNotEmpty) Semantics(liveRegion: true, child: Text(registrationError)),
       if (!loading && !loaded) OutlinedButton(onPressed: busy ? null : load, child: const Text('Retry registration check')),
       if (loaded) ...[
         Text(listed ? 'Your availability is listed.' : 'You are not listed.'),

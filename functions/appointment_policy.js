@@ -25,7 +25,7 @@ function transition(record, actor, action, now) {
   }
   return null;
 }
-// Never mutate a slot that no longer represents the appointment accepted by the patient.
+// Preserve the exact identity and details of a reserved appointment.
 function matchesReservedSlot(slot, record, requestId) {
   return !!slot && !!record && validId(requestId) &&
     ['requested', 'confirmed'].includes(record.state) &&
@@ -36,4 +36,9 @@ function matchesReservedSlot(slot, record, requestId) {
     validText(record.facility, 150) && slot.facility === record.facility &&
     validText(record.providerName, 100) && slot.providerName === record.providerName;
 }
-module.exports = {validId, cityKey, validSlot, transition, matchesReservedSlot};
+function recoverActiveRequest(slotId, slot, record, patient) {
+  if (!record || record.patientUid !== patient || record.slotId !== slotId ||
+      !matchesReservedSlot(slot, record, slot?.requestId)) return null;
+  return {id:slot.requestId,state:record.state};
+}
+module.exports = {validId, cityKey, validSlot, transition, matchesReservedSlot, recoverActiveRequest};
