@@ -13,6 +13,7 @@ import 'health_chat.dart';
 import 'health_tracker.dart';
 import 'doctor_finder.dart';
 import 'health_reminders.dart';
+import 'private_care_planner.dart';
 import 'prescription_records.dart';
 import 'emergency_assistance.dart';
 import 'visit_history.dart';
@@ -141,6 +142,7 @@ class _ShellState extends State<Shell> {
       const SizedBox(height: 12),
       Text('Everyday health', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education; not emergency or diagnostic care', () => select(3)),
+      action(Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner())),
       action(Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords())),
       action(Icons.notifications_outlined, 'Health reminders', 'Schedule a private reminder on this device', () => open(const HealthReminders())),
       action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),

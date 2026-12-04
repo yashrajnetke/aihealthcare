@@ -23,6 +23,7 @@ function fixture() {
     './appointments': () => ({}),
     './hospital_resources': () => ({}),
     './blood_coordination': () => ({}),
+    './private_care_planner': {privateCarePlanner: () => ({})},
     './prescription_records': {prescriptionFunctions: () => ({})},
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
