@@ -36,3 +36,14 @@ test('rejects mixed visible text and unsupported provider actions', () => {
   }
   assert.equal(readProviderAnswer({candidates:{0:{finishReason:'STOP',content:{parts:[{text:'text'}]}}}}), null);
 });
+
+test('rejects unsupported actions hidden by a thought flag and malformed flag types', () => {
+  for (const key of ['functionCall', 'functionResponse', 'inlineData', 'fileData', 'executableCode', 'codeExecutionResult']) {
+    assert.equal(readProviderAnswer(response('STOP', [{text:'Partial advice'}, {thought:true,[key]:{}}])), null);
+  }
+  for (const thought of [null, 'false', 'true', 0, 1, {}, []]) {
+    assert.equal(readProviderAnswer(response('STOP', [{text:'Partial advice'}, {thought,text:'hidden'}])), null);
+  }
+  assert.equal(readProviderAnswer(response('STOP', [{text:'visible',thought:false}, {text:'hidden',thought:true}])), 'visible');
+  assert.equal(readProviderAnswer(response('STOP', [{text:'visible'}, []])), null);
+});
