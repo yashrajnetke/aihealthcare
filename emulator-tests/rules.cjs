@@ -58,6 +58,28 @@ test('donations preserve provenance and owner isolation', async () => {
     await assertFails(deleteDoc(own));
   }
 });
+test('donation writes validate fields without losing legacy read or delete access', async () => {
+  const path = 'users/alice/donations/validated';
+  const record = {hospital:'Test blood bank',bloodGroup:'O+',donationDate:Timestamp.fromMillis(Date.now()-86400000),
+    source:'self-reported',createdAt:serverTimestamp()};
+  const ref = doc(db('alice'),path);
+  const invalid = [
+    {hospital:''},{hospital:'   '},{hospital:42},{hospital:'x'.repeat(151)},
+    {bloodGroup:'invalid'},{bloodGroup:null},{donationDate:'yesterday'},
+    {donationDate:Timestamp.fromMillis(Date.now()+86400000)},
+    {donationDate:Timestamp.fromDate(new Date('1890-01-01T00:00:00Z'))}
+  ];
+  for (const fields of invalid) await assertFails(setDoc(ref,{...record,...fields}));
+  await assertSucceeds(setDoc(ref,record));
+  for (const fields of invalid) await assertFails(updateDoc(ref,fields));
+  await assertSucceeds(updateDoc(ref,{hospital:'Updated blood bank',bloodGroup:'AB-'}));
+  await assertSucceeds(deleteDoc(ref));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),path),{hospital:'Legacy',source:'self-reported'});
+  });
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(deleteDoc(ref));
+});
 test('visit history enforces owner, source, timestamp and allowed fields', async () => {
   const path = 'users/alice/visitHistoryV1/v1';
   const visit = {facility:'Test clinic',city:'Test city',visitType:'Check-up',
