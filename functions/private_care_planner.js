@@ -1,5 +1,4 @@
 'use strict';
-const {onCall,HttpsError}=require('firebase-functions/v2/https');
 const MAX=100;
 const DAY=86400000;
 const kinds=['bloodCare','followUp','checkUp'];
@@ -23,8 +22,10 @@ function verifiedUid(req){
   return req?.auth?.token?.email_verified===true&&typeof u==='string'&&u.length>=1&&u.length<=128&&
     !/[/\x00-\x1f\x7f]/.test(u)&&u!=='.'&&u!=='..'&&!(u.startsWith('__')&&u.endsWith('__'))?u:null;
 }
-function requireOwner(req){const u=verifiedUid(req);if(!u)throw new HttpsError('permission-denied','Verified account required.');return u;}
 function privateCarePlanner(db){
+  // Keep pure policy helpers importable without the Firebase runtime in unit tests.
+  const {onCall,HttpsError}=require('firebase-functions/v2/https');
+  function requireOwner(req){const u=verifiedUid(req);if(!u)throw new HttpsError('permission-denied','Verified account required.');return u;}
   const opts={region:'us-central1',maxInstances:2,concurrency:10,timeoutSeconds:30};
   const records=u=>db.collection('privateCarePlansV1').doc(u).collection('plans');
   const save=onCall(opts,async req=>{
