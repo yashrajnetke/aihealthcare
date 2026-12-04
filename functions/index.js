@@ -74,6 +74,11 @@ exports.healthEducationV1 = onCall({
 
 Object.assign(exports, require('./appointments')(db));
 
+Object.assign(exports, require('./hospital_resources')(db));
+
+Object.assign(exports, require('./blood_coordination')(db));
+
+Object.assign(exports, require('./private_care_planner').privateCarePlanner(db));
 // AIHC Plus scoped callables; release only after integration and security review.
 Object.assign(exports, require('./master_provider')(db));
 Object.assign(exports, require('./plus_doctor_registration')(db));

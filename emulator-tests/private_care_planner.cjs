@@ -1,0 +1,25 @@
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const {createRequire}=require('node:module');
+const {resolve}=require('node:path');
+const {projectId,requireLocalEmulator}=require('./guard.cjs');
+const req=createRequire(resolve(__dirname,'../functions/package.json'));
+const {initializeApp,deleteApp}=req('firebase-admin/app');
+const {getFirestore}=req('firebase-admin/firestore');
+let app,db,api;
+const call=(n,u,data={},verified=true)=>api[n].run({data,auth:u?{uid:u,token:{email_verified:verified}}:undefined});
+before(()=>{requireLocalEmulator();app=initializeApp({projectId},'private-care-planner-test');db=getFirestore(app);api=require('../functions/private_care_planner').privateCarePlanner(db);});
+after(async()=>{if(app){await db.terminate();await deleteApp(app);}});
+test('private plans are scoped to verified account; duplicate save is idempotent',async()=>{
+  const dates=[1,3].map(n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10));
+  const p={id:'b'.repeat(48),kind:'bloodCare',role:'family',label:'Family member 1',dates,consent:true};
+  await assert.rejects(()=>call('savePrivateCarePlanV1',null,p),e=>e.code==='permission-denied');
+  await assert.rejects(()=>call('savePrivateCarePlanV1','planner_owner',{...p,consent:false}),e=>e.code==='invalid-argument');
+  const a=await call('savePrivateCarePlanV1','planner_owner',p);
+  assert.deepEqual(await call('savePrivateCarePlanV1','planner_owner',p),a);
+  assert.deepEqual((await call('listPrivateCarePlansV1','planner_other')).plans,[]);
+  await call('deletePrivateCarePlanV1','planner_other',{id:p.id,confirmed:true});
+  assert.equal((await call('listPrivateCarePlansV1','planner_owner')).plans.length,1);
+  await call('deletePrivateCarePlanV1','planner_owner',{id:p.id,confirmed:true});
+  assert.deepEqual((await call('listPrivateCarePlansV1','planner_owner')).plans,[]);
+});

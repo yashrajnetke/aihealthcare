@@ -184,6 +184,39 @@
       "headCommit": "e8bc30bb54fc72153d30cacbbe04ef06be0813cd",
       "mergeCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
       "testStatus": "Exact PR head e8bc30bb54fc72153d30cacbbe04ef06be0813cd: Flutter analyze/test and backend syntax/npm test passed run 46700953876; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending."
+    },
+    {
+      "taskId": "QA-INBOX-CLIENT-1202",
+      "branch": "feature/audit-inbox-client-1202",
+      "pr": 33,
+      "status": "MERGED",
+      "headCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
+      "testStatus": "Exact independent CI 46816239942 passed; reviewed two-file patch and identical base/current blobs; merged. Combined Android 46819453024 pending.",
+      "mergeCommit": "c24f8eea72a904aabd0c8ef40bff2a2a1daee906"
+    },
+    {
+      "taskId": "AI-002",
+      "branch": "feature/aihc-ai-AI-002-c83e",
+      "pr": 6,
+      "status": "TESTING",
+      "headCommit": "3c77514235bf73ea7f9ba11e405ca16bfc2823d7",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819589981 pending."
+    },
+    {
+      "taskId": "QA-003",
+      "branch": "feature/aihc-testing-QA-003-c4e8",
+      "pr": 8,
+      "status": "TESTING",
+      "headCommit": "28def725aa77b22408440e29c9b93db04111cb2a",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819593340 pending."
+    },
+    {
+      "taskId": "AI-004",
+      "branch": "feature/aihc-ai-AI-004-f6d2",
+      "pr": 11,
+      "status": "TESTING",
+      "headCommit": "56a07a74f801dc9ad6ef5c3815ab2e7e275b1b08",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819598794 pending."
     }
   ],
   "lastUpdated": "2026-12-01T17:27:00Z"

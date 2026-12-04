@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [rules, appointments]
+        suite: [rules, appointments, hospital_resources, blood_coordination, private_care_planner]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
