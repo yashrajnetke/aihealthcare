@@ -14,15 +14,71 @@ before(async () => {
 after(async () => { if (env) await env.cleanup(); });
 const db = uid => uid ? env.authenticatedContext(uid,{email_verified:true}).firestore() : env.unauthenticatedContext().firestore();
 
-test('only owner can read or change personal profile and donation data', async () => {
-  for (const path of ['users/alice','users/alice/donations/d1']) {
-    await assertSucceeds(setDoc(doc(db('alice'),path),{example:true}));
-    await assertSucceeds(getDoc(doc(db('alice'),path)));
-    await assertFails(getDoc(doc(db('bob'),path)));
-    await assertFails(getDoc(doc(db(null),path)));
-    await assertFails(updateDoc(doc(db('bob'),path),{example:false}));
-    await assertFails(deleteDoc(doc(db('bob'),path)));
+test('only owner can read or change personal profile data', async () => {
+  const path = 'users/alice';
+  await assertSucceeds(setDoc(doc(db('alice'),path),{example:true}));
+  await assertSucceeds(getDoc(doc(db('alice'),path)));
+  await assertFails(getDoc(doc(db('bob'),path)));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertFails(updateDoc(doc(db('bob'),path),{example:false}));
+  await assertFails(deleteDoc(doc(db('bob'),path)));
+});
+test('donations preserve provenance and owner isolation', async () => {
+  const path = 'users/alice/donations/d1';
+  const record = {hospital:'Test blood bank',bloodGroup:'O+',donationDate:Timestamp.fromMillis(Date.now()-86400000),
+    source:'self-reported',createdAt:serverTimestamp()};
+  const alice = doc(db('alice'),path), bob = doc(db('bob'),path);
+  await assertFails(setDoc(bob,record));
+  await assertFails(setDoc(doc(db(null),path),record));
+  await assertFails(setDoc(alice,{...record,source:'verified'}));
+  await assertFails(setDoc(alice,{...record,verifiedBy:'untrusted'}));
+  await assertFails(setDoc(alice,{...record,createdAt:Timestamp.fromMillis(1000)}));
+  await assertSucceeds(setDoc(alice,record));
+  await assertSucceeds(getDoc(alice));
+  await assertFails(getDoc(bob));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertFails(updateDoc(bob,{hospital:'Other'}));
+  await assertFails(deleteDoc(bob));
+  await assertFails(updateDoc(alice,{source:'verified'}));
+  await assertFails(updateDoc(alice,{verifiedBy:'untrusted'}));
+  await assertFails(updateDoc(alice,{createdAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(alice,{hospital:'Updated test blood bank'}));
+  await assertSucceeds(deleteDoc(alice));
+
+  for (const [id, data] of [['legacy',{hospital:'Legacy'}],['official',{hospital:'Official',source:'verified'}]]) {
+    const existing = 'users/alice/donations/' + id;
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),existing),data);
+    });
+    const own = doc(db('alice'),existing);
+    await assertSucceeds(getDoc(own));
+    await assertFails(getDoc(doc(db('bob'),existing)));
+    await assertFails(updateDoc(own,{hospital:'Changed'}));
+    await assertFails(setDoc(own,record));
+    await assertFails(deleteDoc(own));
   }
+});
+test('donation writes validate fields without losing legacy read or delete access', async () => {
+  const path = 'users/alice/donations/validated';
+  const record = {hospital:'Test blood bank',bloodGroup:'O+',donationDate:Timestamp.fromMillis(Date.now()-86400000),
+    source:'self-reported',createdAt:serverTimestamp()};
+  const ref = doc(db('alice'),path);
+  const invalid = [
+    {hospital:''},{hospital:'   '},{hospital:42},{hospital:'x'.repeat(151)},
+    {bloodGroup:'invalid'},{bloodGroup:null},{donationDate:'yesterday'},
+    {donationDate:Timestamp.fromMillis(Date.now()+86400000)},
+    {donationDate:Timestamp.fromDate(new Date('1890-01-01T00:00:00Z'))}
+  ];
+  for (const fields of invalid) await assertFails(setDoc(ref,{...record,...fields}));
+  await assertSucceeds(setDoc(ref,record));
+  for (const fields of invalid) await assertFails(updateDoc(ref,fields));
+  await assertSucceeds(updateDoc(ref,{hospital:'Updated blood bank',bloodGroup:'AB-'}));
+  await assertSucceeds(deleteDoc(ref));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),path),{hospital:'Legacy',source:'self-reported'});
+  });
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(deleteDoc(ref));
 });
 test('visit history enforces owner, source, timestamp and allowed fields', async () => {
   const path = 'users/alice/visitHistoryV1/v1';

@@ -8,6 +8,14 @@ on:
       - 'firebase.json'
       - 'functions/**'
       - '.github/workflows/firebase-emulator.yml'
+  pull_request:
+    branches: [feature/initial-flutter-app]
+    paths:
+      - 'emulator-tests/**'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'functions/**'
+      - '.github/workflows/firebase-emulator.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [rules, appointments]
+        suite: [rules, appointments, hospital_resources, blood_coordination, private_care_planner]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

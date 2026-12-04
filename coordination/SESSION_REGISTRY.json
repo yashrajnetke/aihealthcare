@@ -2,70 +2,92 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-01T15:52:30Z",
+  "lastUpdated": "2026-12-02T06:45:24.309Z",
   "roles": {
     "01": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "lead-20261201-154900-2ad8",
-        "taskId": "INT-002",
-        "branch": "feature/aihc-leadership-INT-002-2ad8",
-        "ownedFiles": [
-          ".github/workflows/android.yml"
-        ],
-        "startingCommit": "bedea49438679b85a10543052be9c0b931e7ac5f",
-        "currentCommit": "d1b45dfdf827318d8463239d5cfc4e7ec73fee89",
-        "lastCheckpoint": "2026-12-01T15:50:30Z",
-        "leaseExpires": "2026-12-01T15:50:30Z",
-        "dependencies": [],
-        "testResults": "Exact PR diff verified: one path-ignore entry; no jobs or tests changed. CI not run on task branch.",
-        "blockers": [
-          "Review and integration required; existing source build checks unchanged."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "integration-20261202-0619",
+      "taskId": "INT-LEGACY-1202",
+      "branch": "feature/integration-legacy-1202",
+      "ownedFiles": [
+        "functions/ai_input_privacy.test.js",
+        "functions/validation.js",
+        "functions/validation.test.js",
+        "lib/document_profile_parser.dart",
+        "test/document_profile_parser_test.dart"
+      ],
+      "startingCommit": "54776b1be5f514adf4d6dc46172a588d64f05b84",
+      "currentCommit": "54776b1be5f514adf4d6dc46172a588d64f05b84",
+      "lastCheckpoint": "2026-12-02T06:19:00Z",
+      "leaseExpires": "2026-12-02T06:49:00Z",
+      "dependencies": [],
+      "testResults": "Pending",
+      "blockers": []
     },
     "02": {
       "status": "AVAILABLE",
       "lastExecution": {
-        "executionId": "ui-20261201-154626-e7e859b5",
-        "taskId": "UI-001",
-        "status": "BLOCKED",
-        "lastCheckpoint": "2026-12-01T15:47:17Z",
-        "blockers": [
-          "Original Figma intro node 1:148 get_design_context returned Starter plan MCP tool-call rate limit; high-fidelity context and screenshot unavailable. No design assets, onboarding code or shared routes modified. Existing auth gate and theme reviewed; onboarding files absent at claim revision. Resume after authorized design context access and integration navigation contract."
+        "status": "RELEASED",
+        "executionId": "ui-20261201-1712-e7b2",
+        "taskId": "UI-003",
+        "branch": "feature/aihc-ui-UI-003-e7b2",
+        "ownedFiles": [
+          "lib/donation_history.dart",
+          "test/donation_history_test.dart"
         ],
-        "testResults": "Not run; no application code changed",
-        "startingCommit": "851bbe17dc7da4a224c20786edd45534729f2618",
-        "currentCommit": "5ce8637e6fd4d2dd2e19b5b33c52d3c4038d6c3d"
+        "startingCommit": "86359e29daa678e10defa3ed977cd391a25aac1f",
+        "currentCommit": "1b804548a3265c964f933a2ea0c4d9f618eaa0ce",
+        "lastCheckpoint": "2026-12-01T17:13:00Z",
+        "leaseExpires": "2026-12-01T17:13:00Z",
+        "dependencies": [],
+        "testResults": "PR #19 exact two-file diff reviewed; four metadata assertions authored. CI run 46700401488 queued; Flutter tests not independently executed. No production changes.",
+        "blockers": [
+          "CI pending"
+        ]
       }
     },
     "03": {
       "status": "AVAILABLE",
-      "lastExecution": "be-20261201-154630-91d2",
-      "lastTask": "BE-004",
-      "lastCheckpoint": "2026-12-01T15:47:30Z",
-      "lastOutcome": "BLOCKED: production Firebase access unavailable; audit evidence persisted"
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "completion-20261202-donation-validation",
+        "taskId": "BE-DONATION-VALIDATION-1202",
+        "branch": "feature/aihc-donation-validation-1202",
+        "ownedFiles": [
+          "firestore.rules",
+          "emulator-tests/rules.cjs"
+        ],
+        "startingCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
+        "currentCommit": "115e71b86f04ac37d0c96b5ce097200f7535854f",
+        "lastCheckpoint": "2026-12-02T06:45:24.309Z",
+        "leaseExpires": "2026-12-02T06:45:24.309Z",
+        "dependencies": [],
+        "testResults": "Emulator regression cases authored; exact PR CI not yet verified",
+        "blockers": [
+          "Firestore emulator CI and integration review pending; deployed rule comparison required before any production change"
+        ]
+      }
     },
     "04": {
       "status": "AVAILABLE",
       "lastExecution": {
         "status": "RELEASED",
-        "executionId": "ai-20261201-154500-c83e",
-        "taskId": "AI-002",
-        "branch": "feature/aihc-ai-AI-002-c83e",
+        "executionId": "ai-20261201-1726-7d9c",
+        "taskId": "AI-007",
+        "branch": "feature/aihc-ai-AI-007-7d9c",
         "ownedFiles": [
-          "functions/ai_input_privacy.test.js"
+          "functions/index.js",
+          "functions/ai_callable_auth.test.js"
         ],
-        "startingCommit": "4783b0056b610e4855a0590498130541c355653a",
-        "currentCommit": "9151f11c48427584ea7a2b88072fdb218b337fc1",
-        "lastCheckpoint": "2026-12-01T15:47:00Z",
-        "leaseExpires": "2026-12-01T15:47:00Z",
+        "startingCommit": "0c039a7533833d98524ae22ced0a2facc8aa0bc2",
+        "currentCommit": "ad34d761427af6a5432226ae5ecec78fae1498a3",
+        "lastCheckpoint": "2026-12-01T17:28:00Z",
+        "leaseExpires": "2026-12-01T17:28:00Z",
         "dependencies": [],
-        "testResults": "Node 22.16.0: 6 passed, 0 failed; exact source and test Git blob hashes verified. PR CI pending; no live calls.",
+        "testResults": "Node 22.16.0 before 1 passed/1 failed (TypeError); after 2 passed/0 failed; node --check passed; exact source and test blob hashes verified. PR #27 runs 46703397510 and 46703397944 queued.",
         "blockers": [
-          "Integration CI and review pending",
-          "PII inside free-text questions is not automatically redacted; live callable transport and model safety remain unverified."
+          "Independent PR CI and integration review pending",
+          "No live Firebase or Gemini transport testing or deployment"
         ]
       }
     },
@@ -73,21 +95,66 @@
       "status": "AVAILABLE",
       "lastExecution": {
         "status": "RELEASED",
-        "executionId": "qa-20261201-155035-c4e8",
-        "taskId": "QA-003",
-        "branch": "feature/aihc-testing-QA-003-c4e8",
+        "executionId": "audit-20261202-0515-inbox",
+        "taskId": "QA-INBOX-CLIENT-1202",
+        "branch": "feature/audit-inbox-client-1202",
         "ownedFiles": [
-          "lib/document_profile_parser.dart",
-          "test/document_profile_parser_test.dart"
+          "lib/appointment_inbox.dart",
+          "test/appointment_inbox_test.dart"
         ],
-        "startingCommit": "0df0938affc9e5e44f3bd92024be95fdce88354e",
-        "currentCommit": "a28a30c9de902e323579dc32719f70daf2d9dca7",
-        "lastCheckpoint": "2026-12-01T15:52:30Z",
-        "leaseExpires": "2026-12-01T15:52:30Z",
+        "startingCommit": "dabe9b71f84e8229c25d795edaafc400568974ed",
+        "currentCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
+        "lastCheckpoint": "2026-12-02T05:20:00Z",
+        "leaseExpires": "2026-12-02T05:20:00Z",
         "dependencies": [],
-        "testResults": "Not run; regression test authored",
+        "testResults": "Regression tests added, CI pending on latest revision",
         "blockers": [
-          "Flutter/Dart unavailable locally; no feature-branch CI run observed. Integration owner must run analyzer and regression tests before merge."
+          "Exact PR CI and physical authenticated device verification pending"
+        ]
+      }
+    },
+    "06": {
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "blood-20261201-1713-4c91",
+        "taskId": "BD-001",
+        "branch": "feature/aihc-blood-BD-001-4c91",
+        "ownedFiles": [
+          "lib/blood_requests.dart",
+          "test/blood_requests_test.dart"
+        ],
+        "startingCommit": "e891aebee573e20ab9a6d0cf83e0887af2109b05",
+        "currentCommit": "1aa48f9d11173b2d5f48d648b76c80d2ae055fbb",
+        "lastCheckpoint": "2026-12-01T17:15:00Z",
+        "leaseExpires": "2026-12-01T17:15:00Z",
+        "dependencies": [],
+        "testResults": "Two Dart regression tests authored; exact two-file PR diff reviewed. Flutter/Dart not installed locally. [{\"id\":46700796556,\"status\":\"in_progress\",\"conclusion\":null,\"url\":\"https://github.com/yashrajnetke/aihealthcare/actions/runs/46700796556\"}]",
+        "blockers": [
+          "Flutter analyze and regression suite must pass on exact PR revision before merge.",
+          "Live Firestore and actual emergency dispatch not verified or modified."
+        ]
+      }
+    },
+    "08": {
+      "status": "AVAILABLE",
+      "lastExecution": {
+        "status": "RELEASED",
+        "executionId": "audit-20261202-health-privacy",
+        "taskId": "HT-PRIVACY-1202",
+        "branch": "feature/audit-health-privacy-1202",
+        "ownedFiles": [
+          "lib/health_tracker.dart",
+          "test/health_tracker_test.dart"
+        ],
+        "startingCommit": "43ecdc6317d288c18fc72361af6f41d760353843",
+        "currentCommit": "0739e174914b28bc689b8252c778cfc8949bfaea",
+        "lastCheckpoint": "2026-12-02T06:05:00Z",
+        "leaseExpires": "2026-12-02T06:05:00Z",
+        "dependencies": [],
+        "testResults": "Two regression tests authored; [{\"id\":46821868649,\"name\":\"Independent feature validation\",\"status\":\"in_progress\",\"conclusion\":null}]",
+        "blockers": [
+          "Exact PR CI and real Android Health Connect lifecycle behavior require verification."
         ]
       }
     }
