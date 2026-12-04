@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "taskId": "BE-001",
+      "branch": "feature/appointment-retry-recovery",
+      "pr": 1,
+      "status": "READY_FOR_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "BE-002",
+      "branch": "feature/appointment-consistency",
+      "pr": 2,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "AI-001",
+      "branch": "feature/ai-response-hardening",
+      "pr": 3,
+      "status": "PENDING_REVIEW",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ]
+    },
+    {
+      "taskId": "QA-001",
+      "branch": "feature/firebase-emulator-v1",
+      "pr": 4,
+      "status": "MERGED",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ],
+      "mergeCommit": "c2219ef35a5df4b2d79b9a87ccee72f760aea83b",
+      "testStatus": "Both Firestore emulator suites passed, run 46681826738."
+    },
+    {
+      "taskId": "BE-003",
+      "branch": "feature/verification-token-recovery",
+      "pr": 5,
+      "status": "MERGED",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ],
+      "mergeCommit": "a970b138deb4ae64847fae328fa46c59eea3300c",
+      "testStatus": "Independent Flutter CI passed, run 46681704879; live token refresh unverified."
+    },
+    {
+      "taskId": "INT-003",
+      "branch": "feature/aihc-leadership-INT-003-4fa9",
+      "pr": 10,
+      "status": "MERGED",
+      "mergeCommit": "77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c",
+      "testStatus": "PR #10 exact head de0e5b72d70c9ee1cbd3ea2dab09c9510ac7da32; run 46685810143 backend syntax/npm test and Flutter analyze/test passed; integration base changes only README and coordination. Squash merge 77d54b8114c6ee9e2a1e1345f44f5bd1d43ff45c; post-merge combined Android not yet verified."
+    },
+    {
+      "taskId": "INT-002",
+      "branch": "feature/aihc-leadership-INT-002-2ad8",
+      "pr": 7,
+      "status": "MERGED",
+      "headCommit": "20aa9c41ba0e5f714d0ed80b2c195f39d3d97c5f",
+      "testStatus": "Exact PR head 20aa9c41ba0e5f714d0ed80b2c195f39d3d97c5f; independent Flutter analysis/tests and backend syntax/npm test passed in run 46697811416. Patch reviewed; intervening base changes disjoint. Squash merged eb49898b1103be83f9e0dedfd6d3edcd9d26c83d; combined post-merge Android, live service and physical-device checks not yet observed.",
+      "mergeCommit": "eb49898b1103be83f9e0dedfd6d3edcd9d26c83d"
+    },
+    {
+      "taskId": "UI-002",
+      "branch": "feature/aihc-ui-UI-002-d82a",
+      "pr": 16,
+      "status": "MERGED",
+      "requires": [
+        "Exact PR Flutter analysis and tests",
+        "Review merge compatibility"
+      ],
+      "headCommit": "136c862bfa12412b1b5f5c1e76504f3a0844cf07",
+      "mergeCommit": "40efdde64b95fbd70b22ad1db6118a4dffed7e9a",
+      "testStatus": "Exact PR head 136c862bfa12412b1b5f5c1e76504f3a0844cf07; independent Flutter analysis/tests and backend syntax/npm test passed in run 46698181647. Patch reviewed; intervening base changes disjoint. Squash merged 40efdde64b95fbd70b22ad1db6118a4dffed7e9a; combined post-merge Android, live service and physical-device checks not yet observed."
+    },
+    {
+      "taskId": "QA-004",
+      "branch": "feature/aihc-testing-QA-004-9e71",
+      "pr": 14,
+      "status": "MERGED",
+      "headCommit": "978c34c07bb61efb75afd090f7073d5ad038c59c",
+      "mergeCommit": "e9749a2f81ec540019327bf83e5b25c8b88875f7",
+      "testStatus": "Exact PR head 978c34c07bb61efb75afd090f7073d5ad038c59c; independent Flutter analysis/tests and backend syntax/npm test passed in run 46697899643. Patch reviewed; intervening base changes disjoint. Squash merged e9749a2f81ec540019327bf83e5b25c8b88875f7; combined post-merge Android, live service and physical-device checks not yet observed."
+    },
+    {
+      "taskId": "AI-005",
+      "branch": "feature/aihc-ai-AI-005-a710",
+      "pr": 15,
+      "status": "MERGED",
+      "headCommit": "3c5ad0777d16cf9ea76f9fd0a2a203a820bda6a1",
+      "mergeCommit": "6a460d1229dbdb9171ce3f46f69fd9e7f06a3a27",
+      "testStatus": "Exact PR head 3c5ad0777d16cf9ea76f9fd0a2a203a820bda6a1; independent Flutter analysis/tests and backend syntax/npm test passed in run 46698112565. Patch reviewed; intervening base changes disjoint. Squash merged 6a460d1229dbdb9171ce3f46f69fd9e7f06a3a27; combined post-merge Android, live service and physical-device checks not yet observed."
+    },
+    {
+      "taskId": "QA-005",
+      "branch": "feature/aihc-testing-QA-005-b7e4",
+      "pr": 17,
+      "status": "MERGED",
+      "headCommit": "9546f44d236443d5fed8af865f1c7d622180cca2",
+      "mergeCommit": "2ebbb11eac485571c2409cd6d52db7eba00849f8",
+      "testStatus": "Exact PR head 9546f44d236443d5fed8af865f1c7d622180cca2; independent Flutter analysis/tests and backend syntax/npm test passed in run 46698370245. Patch reviewed; intervening base changes disjoint. Squash merged 2ebbb11eac485571c2409cd6d52db7eba00849f8; combined post-merge Android, live service and physical-device checks not yet observed."
+    },
+    {
+      "taskId": "UI-003",
+      "branch": "feature/aihc-ui-UI-003-e7b2",
+      "pr": 19,
+      "status": "MERGED",
+      "headCommit": "1b804548a3265c964f933a2ea0c4d9f618eaa0ce",
+      "testStatus": "Exact PR head 1b804548a3265c964f933a2ea0c4d9f618eaa0ce: Flutter analyze/test and backend syntax/npm test passed run 46700401488; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending.",
+      "requires": [
+        "exact revision check",
+        "CI success",
+        "merge-base review"
+      ],
+      "mergeCommit": "3b8fbb96035537c5c72335bc3f4a03dd318e09f2"
+    },
+    {
+      "taskId": "AI-006",
+      "pr": 25,
+      "headCommit": "cec76dd8af7f0220fdf79e8246b9ef0a623b7942",
+      "mergeCommit": "42984f97ef2fb53a6b5223a160c0c1713976777d",
+      "testStatus": "Exact PR head: backend syntax/npm test, Flutter analyze/test passed in run 46700927750; reviewed two-file patch and disjoint intervening coordination changes; merged. Combined CI 46702266560/46702270033/46702266583 not yet verified.",
+      "branch": "feature/aihc-ai-AI-006-c82f",
+      "status": "MERGED"
+    },
+    {
+      "taskId": "QA-007",
+      "pr": 24,
+      "headCommit": "42f3e560a2c06c4f76ae639c2465e85668792fbc",
+      "mergeCommit": "01c0b68fbe8aa264e909d4cca9ba37aba899c6c5",
+      "testStatus": "Exact PR head: Firebase emulator rules and appointment transactions passed run 46700806827; independent backend and Flutter jobs passed run 46700806937. Three-file patch and existing donation client fields reviewed; intervening AI quota and coordination changes disjoint. Combined CI 46702388988/46702388245 pending; no production rules deployed.",
+      "branch": "feature/aihc-testing-QA-007-dn61",
+      "status": "MERGED"
+    },
+    {
+      "taskId": "BE-006",
+      "pr": 22,
+      "branch": "feature/aihc-backend-BE-006-e46c",
+      "status": "MERGED",
+      "headCommit": "119eff05b15dd4b07cda607e4c68c31b78017079",
+      "mergeCommit": "814f38c23459a0a57d0397b93747de572b0b9fee",
+      "testStatus": "Exact PR head 119eff05b15dd4b07cda607e4c68c31b78017079: Flutter analyze/test and backend syntax/npm test passed run 46700726828; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending."
+    },
+    {
+      "taskId": "QA-006",
+      "pr": 18,
+      "branch": "feature/aihc-testing-QA-006-6f3b",
+      "status": "MERGED",
+      "headCommit": "45ab62e80ec945faee0a07a35f4417dcc171beae",
+      "mergeCommit": "233b879127d5930ee94b19dc6ef67e439c069f23",
+      "testStatus": "Exact PR head 45ab62e80ec945faee0a07a35f4417dcc171beae: Flutter analyze/test and backend syntax/npm test passed run 46700315882; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending."
+    },
+    {
+      "taskId": "BD-001",
+      "pr": 23,
+      "branch": "feature/aihc-blood-BD-001-4c91",
+      "status": "MERGED",
+      "headCommit": "1aa48f9d11173b2d5f48d648b76c80d2ae055fbb",
+      "mergeCommit": "be87cad9079e8f8ff78d200cf2ce95e494c6ce92",
+      "testStatus": "Exact PR head 1aa48f9d11173b2d5f48d648b76c80d2ae055fbb: Flutter analyze/test and backend syntax/npm test passed run 46700796556; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending."
+    },
+    {
+      "taskId": "HT-001",
+      "pr": 26,
+      "branch": "feature/aihc-testing-HT-001-4fa82",
+      "status": "MERGED",
+      "headCommit": "e8bc30bb54fc72153d30cacbbe04ef06be0813cd",
+      "mergeCommit": "a8367d93c7e766aaaccf863f8ae8cef3838e4d50",
+      "testStatus": "Exact PR head e8bc30bb54fc72153d30cacbbe04ef06be0813cd: Flutter analyze/test and backend syntax/npm test passed run 46700953876; patch and intervening file changes reviewed; squash merged. Combined post-merge Android run 46703226490 in progress; live/device verification pending."
+    },
+    {
+      "taskId": "QA-INBOX-CLIENT-1202",
+      "branch": "feature/audit-inbox-client-1202",
+      "pr": 33,
+      "status": "MERGED",
+      "headCommit": "5187de371c6925a755618daec39a12d5f3e8b1f9",
+      "testStatus": "Exact independent CI 46816239942 passed; reviewed two-file patch and identical base/current blobs; merged. Combined Android 46819453024 pending.",
+      "mergeCommit": "c24f8eea72a904aabd0c8ef40bff2a2a1daee906"
+    },
+    {
+      "taskId": "AI-002",
+      "branch": "feature/aihc-ai-AI-002-c83e",
+      "pr": 6,
+      "status": "TESTING",
+      "headCommit": "3c77514235bf73ea7f9ba11e405ca16bfc2823d7",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819589981 pending."
+    },
+    {
+      "taskId": "QA-003",
+      "branch": "feature/aihc-testing-QA-003-c4e8",
+      "pr": 8,
+      "status": "TESTING",
+      "headCommit": "28def725aa77b22408440e29c9b93db04111cb2a",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819593340 pending."
+    },
+    {
+      "taskId": "AI-004",
+      "branch": "feature/aihc-ai-AI-004-f6d2",
+      "pr": 11,
+      "status": "TESTING",
+      "headCommit": "56a07a74f801dc9ad6ef5c3815ab2e7e275b1b08",
+      "testStatus": "Reconciled current baseline with identical reviewed feature blobs; exact updated head CI 46819598794 pending."
+    }
+  ],
+  "lastUpdated": "2026-12-01T17:27:00Z"
+}

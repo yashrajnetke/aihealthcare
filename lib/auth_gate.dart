@@ -2,27 +2,58 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'backend.dart';
+import 'emergency_assistance.dart';
+
+// Public emergency navigation never depends on authentication or Firebase.
+Widget emergencyEntry(BuildContext context) => IconButton(
+  key: const ValueKey('public-emergency-entry'),
+  tooltip: 'Emergency assistance (India 112)',
+  icon: const Icon(Icons.emergency_outlined),
+  color: Theme.of(context).colorScheme.error,
+  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const EmergencyAssistance(),
+  )),
+);
+
+Widget authStatusScreen(BuildContext context, Widget content) => Scaffold(
+  appBar: AppBar(title: const Text('AI Health Care'), actions: [emergencyEntry(context)]),
+  body: SafeArea(child: Center(child: SingleChildScrollView(
+    padding: const EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content,
+      const SizedBox(height: 24),
+      const Text('For a life-threatening emergency in India, call 112.', textAlign: TextAlign.center),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EmergencyAssistance())),
+        icon: const Icon(Icons.phone_outlined), label: const Text('Emergency assistance'),
+      ),
+    ]),
+  ))),
+);
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key, required this.child});
+  const AuthGate({super.key, required this.child, this.initializeBackend});
   final Widget child;
+  final Future<void> Function()? initializeBackend;
   @override State<AuthGate> createState() => _AuthGateState();
 }
 class _AuthGateState extends State<AuthGate> {
-  late Future<void> initialization = HealthBackend.initialize();
+  Future<void> initialize() => (widget.initializeBackend ?? HealthBackend.initialize)();
+  late Future<void> initialization = initialize();
   late final Stream<User?> authSession = HealthBackend().session;
   @override Widget build(BuildContext context) => FutureBuilder<void>(
     future: initialization,
     builder: (context, snapshot) {
-      if (snapshot.hasError) return Scaffold(body: Center(child: Column(
+      if (snapshot.hasError) return authStatusScreen(context, Column(
         mainAxisSize: MainAxisSize.min, children: [
-          const Text('Unable to connect to Firebase. Check configuration and connection.'),
-          FilledButton(onPressed: () => setState(() { initialization = HealthBackend.initialize(); }), child: const Text('Retry')),
-        ])));
-      if (snapshot.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          const Text('Unable to connect to Firebase. Check configuration and connection.', textAlign: TextAlign.center),
+          FilledButton(onPressed: () => setState(() { initialization = initialize(); }), child: const Text('Retry')),
+        ]));
+      if (snapshot.connectionState != ConnectionState.done) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Connecting'));
       return StreamBuilder<User?>(stream: authSession, builder: (context, session) {
-        if (session.hasError) return const Scaffold(body: Center(child: Text('Authentication unavailable')));
-        if (session.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (session.hasError) return authStatusScreen(context, const Text('Authentication unavailable'));
+        if (session.connectionState == ConnectionState.waiting) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Checking session'));
         final uid = session.data?.uid;
         if (uid == null) return const LoginScreen();
         return SignedInNavigation(key: ValueKey(uid), child: widget.child);
@@ -190,6 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('AI Health Care'),
+          actions: [emergencyEntry(context)],
           leading: login ? null : IconButton(
             tooltip: 'Back to sign in',
             onPressed: busy ? null : () => changePage(_AuthPage.login),

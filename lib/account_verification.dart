@@ -7,6 +7,7 @@ class AccountVerification extends StatefulWidget {
 }
 class _AccountVerificationState extends State<AccountVerification> {
   bool busy = false;
+  bool tokenRefreshNeeded = false;
   String message = '';
   Future<void> run(bool send) async {
     if (busy) return;
@@ -25,17 +26,36 @@ class _AccountVerificationState extends State<AccountVerification> {
         await user.reload();
         final refreshed = auth.currentUser;
         if (!mounted || refreshed == null || refreshed.uid != user.uid) return;
-        if (refreshed.emailVerified) await refreshed.getIdToken(true);
+        if (refreshed.emailVerified) {
+          final token = await refreshed.getIdTokenResult(true);
+          if (!mounted || auth.currentUser?.uid != user.uid) return;
+          if (token.claims?['email_verified'] != true) {
+            setState(() {
+              tokenRefreshNeeded = true;
+              message = 'Email verified, but service access is not refreshed. Retry verification status.';
+            });
+            return;
+          }
+        }
         if (mounted && auth.currentUser?.uid == user.uid) {
-          setState(() => message = auth.currentUser!.emailVerified
-            ? 'Email verified.' : 'Email verification is still pending.');
+          setState(() {
+            tokenRefreshNeeded = false;
+            message = auth.currentUser!.emailVerified
+              ? 'Email verified. Service access refreshed.' : 'Email verification is still pending.';
+          });
         }
       }
     } on FirebaseAuthException catch (error) {
-      if (mounted) setState(() => message = error.code == 'too-many-requests'
-        ? 'Too many requests. Try again later.' : 'Verification unavailable. Try again.');
+      if (mounted && auth.currentUser?.uid == user.uid) setState(() {
+        if (!send) tokenRefreshNeeded = true;
+        message = error.code == 'too-many-requests'
+          ? 'Too many requests. Try again later.' : 'Verification unavailable. Try again.';
+      });
     } catch (_) {
-      if (mounted) setState(() => message = 'Verification unavailable. Try again.');
+      if (mounted && auth.currentUser?.uid == user.uid) setState(() {
+        if (!send) tokenRefreshNeeded = true;
+        message = 'Verification unavailable. Try again.';
+      });
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -47,12 +67,12 @@ class _AccountVerificationState extends State<AccountVerification> {
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(user.emailVerified ? 'Email verified' : 'Email not verified'),
         Text(user.email!),
-        if (!user.emailVerified) ...[
+        if (!user.emailVerified)
           OutlinedButton(onPressed: busy ? null : () => run(true),
             child: const Text('Send verification email')),
-          TextButton(onPressed: busy ? null : () => run(false),
-            child: const Text('Refresh verification status')),
-        ],
+        TextButton(onPressed: busy ? null : () => run(false),
+          child: const Text('Refresh verification status')),
+        if (tokenRefreshNeeded) const Text('Service access may be out of date. Refresh again when connected.'),
         if (busy) const LinearProgressIndicator(),
         if (message.isNotEmpty) Text(message),
       ],

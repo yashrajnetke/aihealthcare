@@ -33,4 +33,26 @@ void main() {
       expect(bloodRequestMessage(invalid), isNull);
     }
   });
+
+  test('Consent matches only the exact private draft', () {
+    const BloodRequestDraft original = (hospital: 'City Hospital', city: 'Pune', group: 'A+', units: '1');
+    expect(bloodRequestConsentMatches(null, original), isFalse);
+    expect(bloodRequestConsentMatches(original, original), isTrue);
+    expect(bloodRequestConsentMatches(original, (hospital: 'Other', city: 'Pune', group: 'A+', units: '1')), isFalse);
+    expect(bloodRequestConsentMatches(original, (hospital: 'City Hospital', city: 'Mumbai', group: 'A+', units: '1')), isFalse);
+    expect(bloodRequestConsentMatches(original, (hospital: 'City Hospital', city: 'Pune', group: 'O-', units: '1')), isFalse);
+    expect(bloodRequestConsentMatches(original, (hospital: 'City Hospital', city: 'Pune', group: 'A+', units: '2')), isFalse);
+  });
+
+  test('Request fields reject injected lines and preserve multilingual names', () {
+    expect(validBloodRequestField('पुणे', 100), isTrue);
+    expect(validBloodRequestField('A&B + City Hospital', 150), isTrue);
+    expect(validBloodRequestField(List.filled(151, 'a').join(), 150), isFalse);
+    final valid = {'hospital': 'Hospital', 'cityKey': 'pune', 'bloodGroup': 'O-', 'units': 1};
+    for (final value in ['Hospital\nUnits: 999', 'Hospital\rOther', 'Hospital\u0000', 'Hospital\u2028Other', 'Hospital\u2029Other']) {
+      expect(validBloodRequestField(value, 150), isFalse);
+      expect(bloodRequestMessage({...valid, 'hospital': value}), isNull);
+      expect(bloodRequestMessage({...valid, 'cityKey': value}), isNull);
+    }
+  });
 }

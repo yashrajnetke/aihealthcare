@@ -10,6 +10,13 @@ bool validVisitDate(DateTime date, DateTime now) =>
 bool validVisitText(String value, int max) =>
     value.trim().isNotEmpty && value.trim().length <= max;
 
+typedef VisitConsentSnapshot = ({
+  String facility, String city, DateTime date, String type
+});
+
+bool visitConsentMatches(VisitConsentSnapshot? approved, VisitConsentSnapshot current) =>
+    approved != null && approved == current;
+
 const visitTypes = ['Consultation', 'Follow-up', 'Check-up', 'Other'];
 
 class VisitHistory extends StatefulWidget {
@@ -24,7 +31,25 @@ class _VisitHistoryState extends State<VisitHistory> {
   final dateToday = DateUtils.dateOnly(DateTime.now());
   late DateTime date = dateToday;
   String type = visitTypes.first;
-  bool consent = false, busy = false;
+  bool busy = false;
+  VisitConsentSnapshot? approvedVisit;
+  VisitConsentSnapshot get visitSnapshot => (
+    facility: hospital.text, city: city.text, date: date, type: type,
+  );
+  bool get consent => visitConsentMatches(approvedVisit, visitSnapshot);
+
+  void invalidateEditedConsent() {
+    if (approvedVisit != null && !consent && mounted) {
+      setState(() => approvedVisit = null);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    hospital.addListener(invalidateEditedConsent);
+    city.addListener(invalidateEditedConsent);
+  }
   String message = '';
   DocumentReference<Map<String,dynamic>>? editing;
   late final String? uid = FirebaseAuth.instance.currentUser?.uid;
@@ -33,12 +58,16 @@ class _VisitHistoryState extends State<VisitHistory> {
   late final stream = records.orderBy('visitedOn', descending: true).limit(100)
     .snapshots(includeMetadataChanges: true);
 
-  @override void dispose() { hospital.dispose(); city.dispose(); super.dispose(); }
+  @override void dispose() {
+    hospital.removeListener(invalidateEditedConsent);
+    city.removeListener(invalidateEditedConsent);
+    hospital.dispose(); city.dispose(); super.dispose();
+  }
 
   void resetFields() {
     hospital.clear(); city.clear();
     date = DateUtils.dateOnly(DateTime.now());
-    type = visitTypes.first; consent = false; editing = null;
+    type = visitTypes.first; approvedVisit = null; editing = null;
   }
 
   Future<void> save() async {
@@ -87,7 +116,7 @@ class _VisitHistoryState extends State<VisitHistory> {
     setState(() {
       hospital.text = name; city.text = place;
       date = DateUtils.dateOnly(visit.toDate()); type = kind as String;
-      consent = false; editing = record.reference; message = 'Review and save your changes.';
+      approvedVisit = null; editing = record.reference; message = 'Review and save your changes.';
     });
   }
 
@@ -139,13 +168,13 @@ class _VisitHistoryState extends State<VisitHistory> {
           DropdownButtonFormField<String>(key: ValueKey(type), initialValue: type,
             decoration: const InputDecoration(labelText: 'Visit type'),
             items: visitTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-            onChanged: enabled ? (v) { if (v != null) setState(() { type = v; consent = false; }); } : null),
+            onChanged: enabled ? (v) { if (v != null) setState(() { type = v; approvedVisit = null; }); } : null),
           OutlinedButton(onPressed: enabled ? () async {
             final picked = await showDatePicker(context: context, useRootNavigator: false,
               initialDate: date, firstDate: DateTime(1900), lastDate: DateTime.now());
-            if (picked != null && mounted) setState(() { date = picked; consent = false; });
+            if (picked != null && mounted) setState(() { date = picked; approvedVisit = null; });
           } : null, child: Text('Visit date: ${MaterialLocalizations.of(context).formatMediumDate(date)}')),
-          CheckboxListTile(value: consent, onChanged: enabled ? (v) => setState(() => consent = v ?? false) : null,
+          CheckboxListTile(value: consent, onChanged: enabled ? (v) => setState(() => approvedVisit = v == true ? visitSnapshot : null) : null,
             title: const Text('Save this self-reported visit privately in my account.')),
           FilledButton(onPressed: enabled && consent ? save : null,
             child: Text(editing == null ? 'Save visit' : 'Save visit changes')),
