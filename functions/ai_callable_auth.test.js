@@ -24,6 +24,8 @@ function fixture() {
     './hospital_resources': () => ({}),
     './blood_coordination': () => ({}),
     './private_care_planner': {privateCarePlanner: () => ({})},
+    './prescription_records': {prescriptionFunctions: () => ({})},
+
     './master_provider': () => ({}),
     './plus_doctor_registration': () => ({}),
     './hospital_beds': () => ({}),
