@@ -25,6 +25,15 @@ function fixture() {
     './blood_coordination': () => ({}),
     './private_care_planner': {privateCarePlanner: () => ({})},
     './prescription_records': {prescriptionFunctions: () => ({})},
+
+    './master_provider': () => ({}),
+    './plus_doctor_registration': () => ({}),
+    './hospital_beds': () => ({}),
+    './directed_blood_requests': () => ({}),
+    './plus_doctor_schedule': () => ({}),
+    './appointment_communication': () => ({}),
+    './plus_clinical_records': () => ({}),
+    './plus_push_notifications': () => ({}),
   };
   runInNewContext(readFileSync(join(__dirname, 'index.js'), 'utf8'), {
     exports, require: name => {

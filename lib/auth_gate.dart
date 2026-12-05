@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'push_settings.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'backend.dart';
 import 'emergency_assistance.dart';
@@ -71,6 +74,7 @@ class SignedInNavigation extends StatefulWidget {
 
 class _SignedInNavigationState extends State<SignedInNavigation> {
   final navigator = GlobalKey<NavigatorState>();
+  @override void initState(){super.initState();final uid=Firebase.apps.isEmpty?null:FirebaseAuth.instance.currentUser?.uid;if(uid!=null)unawaited(PushPreferences.restore(uid).catchError((Object _){}));}
 
   @override
   Widget build(BuildContext context) => NavigatorPopHandler<Object?>(
