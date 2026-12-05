@@ -5,6 +5,7 @@ import 'push_settings.dart';
 import 'auth_gate.dart';
 import 'app_guide.dart';
 import 'backend.dart';
+import 'staging_firebase.dart';
 import 'profile.dart';
 import 'account_verification.dart';
 import 'donation_history.dart';
@@ -51,7 +52,11 @@ class _HealthAppState extends State<HealthApp> {
   Widget build(BuildContext context) => ThemeScope(controller: controller,
     child: ListenableBuilder(listenable: controller, builder: (context, _) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'AI Health Care',
+    title: aihcStaging ? 'AI Health Care Staging' : 'AI Health Care',
+    builder: (context, child) => aihcStaging
+        ? Banner(message: 'STAGING', location: BannerLocation.topEnd,
+            child: child ?? const SizedBox.shrink())
+        : child ?? const SizedBox.shrink(),
     theme: ThemeData(
       colorSchemeSeed: const Color(0xffd93259),
       useMaterial3: true,

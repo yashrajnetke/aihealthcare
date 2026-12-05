@@ -3,6 +3,7 @@ import 'doctor_schedule.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
 import 'push_settings.dart';
+import 'staging_firebase.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,6 +14,20 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     const localDev=bool.fromEnvironment('AIHC_LOCAL_DEV');
+    if (aihcStaging) {
+      if (localDev) throw StateError('Choose staging or local development');
+      final staging = stagingFirebaseOptions();
+      if (Firebase.apps.any((app) => app.name == '[DEFAULT]')) {
+        final current = Firebase.app().options;
+        if (current.projectId != staging.projectId || current.appId != staging.appId) {
+          throw StateError('Unexpected Firebase staging project');
+        }
+      } else {
+        await Firebase.initializeApp(options: staging);
+      }
+      runApp(const MasterApp());
+      return;
+    }
     if(localDev){
       if(!kDebugMode)throw StateError('Development mode is debug only');
       await Firebase.initializeApp(options:const FirebaseOptions(apiKey:'demo-local-only',appId:'1:123456789:android:1234567890abcdef',messagingSenderId:'123456789',projectId:'demo-aihealthcare'));
@@ -34,7 +49,7 @@ Future<void> main() async {
 class MasterApp extends StatelessWidget {
   const MasterApp({super.key});
   @override Widget build(BuildContext context)=>MaterialApp(title:'AI Health Care Plus',
-    builder:(context,child)=>const bool.fromEnvironment('AIHC_LOCAL_DEV')&&kDebugMode?Banner(message:'LOCAL DEV',location:BannerLocation.topEnd,child:child??const SizedBox.shrink()):child??const SizedBox.shrink(),
+    builder:(context,child)=>(aihcStaging||const bool.fromEnvironment('AIHC_LOCAL_DEV'))&&kDebugMode?Banner(message:aihcStaging?'STAGING':'LOCAL DEV',location:BannerLocation.topEnd,child:child??const SizedBox.shrink()):child??const SizedBox.shrink(),
     debugShowCheckedModeBanner:false,
     theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true,inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
     home:StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
