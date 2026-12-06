@@ -131,3 +131,30 @@ test('all appointment and quota collections are server-only including own inbox'
     }
   }
 });
+
+test('community blood feeds are owner-only and cannot be forged by clients', async () => {
+  for (const name of ['communityRequestsV1','bloodInvitationsV1']){
+    const path='users/blood_owner/'+name+'/example';
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),{state:'open'}));
+    const good=env.authenticatedContext('blood_owner',{email_verified:true}).firestore();
+    const other=env.authenticatedContext('blood_other',{email_verified:true}).firestore();
+    await assertSucceeds(getDoc(doc(good,path)));
+    await assertFails(getDoc(doc(other,path)));await assertFails(getDoc(doc(db(null),path)));
+    await assertFails(getDoc(doc(env.authenticatedContext('blood_owner',{email_verified:false}).firestore(),path)));
+    await assertFails(updateDoc(doc(good,path),{state:'accepted'}));
+    await assertFails(deleteDoc(doc(good,path)));
+  }
+});
+
+test('location requires explicit viewer, finite coordinates, immutable expiry and owner revocation',async()=>{
+ const owner=db('loc_owner'),viewer=db('loc_viewer'),other=db('loc_other'),path='safetySharesV1/loc_owner';
+ const fix={viewer:'loc_viewer',lat:19.0,lng:75.0,startedAt:serverTimestamp(),updatedAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+800000)};
+ await assertFails(setDoc(doc(owner,path),{...fix,lat:91}));
+ await assertFails(setDoc(doc(owner,path),{...fix,expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+ await assertSucceeds(setDoc(doc(owner,path),fix));await assertSucceeds(getDoc(doc(viewer,path)));
+ await assertFails(getDoc(doc(other,path)));await assertFails(getDocs(collection(viewer,'safetySharesV1')));
+ await assertFails(updateDoc(doc(owner,path),{viewer:'loc_other',updatedAt:serverTimestamp()}));
+ await assertFails(updateDoc(doc(viewer,path),{lat:22,updatedAt:serverTimestamp()}));
+ await assertSucceeds(updateDoc(doc(owner,path),{lat:20,updatedAt:serverTimestamp()}));
+ await assertSucceeds(deleteDoc(doc(owner,path)));await assertFails(getDoc(doc(viewer,path)));
+});

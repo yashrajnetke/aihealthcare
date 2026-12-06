@@ -80,3 +80,6 @@ Object.assign(exports, require('./blood_coordination')(db));
 
 Object.assign(exports, require('./private_care_planner').privateCarePlanner(db));
 Object.assign(exports, require('./prescription_records').prescriptionFunctions(db));
+
+Object.assign(exports, require('./community_blood').communityBlood(db).api);
+exports.donationAppointmentRemindersV1=require('./donation_reminders').schedule(db);

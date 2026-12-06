@@ -73,6 +73,7 @@ jobs:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: |
           test -n "$FIREBASE_API_KEY" || { echo 'Missing FIREBASE_API_KEY repository secret'; exit 1; }
+          python3 tool/configure_fcm.py
           flutter build apk --debug --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
       - name: Report actual APK signing certificate fingerprints
         run: |
