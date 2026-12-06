@@ -214,7 +214,7 @@ class _DonationHistoryState extends State<DonationHistory> {
                   'This is not verified donation history or an eligibility check.',
                 ),
               )),
-            ListTile(leading:const Icon(Icons.verified_outlined),title:Text(donationBadge(verified)),subtitle:Text('$verified hospital-verified donations. Self-reported entries do not earn badges.')),
+            ListTile(leading:const Icon(Icons.verified_outlined),title:Text(donationBadge(verified)),subtitle:Text('$verified hospital-verified donations · $verified Blood Coins. Recognition only, with no cash value.')),
             for (final doc in docs) ListTile(
               leading: Icon(doc.data()['source']=='hospital-verified'?Icons.verified:Icons.bloodtype),
               title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Donation record'),

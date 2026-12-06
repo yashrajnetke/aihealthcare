@@ -19,7 +19,7 @@ const validToken=t=>typeof t==='string' && /^[A-Za-z0-9_:\-]{30,4096}$/.test(t);
 const notice={title:'AI Health Care',body:'There is an update in your blood coordination inbox.'};
 function communityBlood(db,send=msg=>getMessaging().send(msg)){
   const users=db.collection('users'), pref=db.collection('bloodAlertPreferencesV1'),
-    devices=db.collection('privateBloodPushV1'), engagement=db.collection('privateBloodEngagementV1'), directory=db.collection('donorAvailabilityV1'), facilities=db.collection('hospitalResourceFacilitiesV1');
+    areas=db.collection('privateDonorAreasV1'),devices=db.collection('privateBloodPushV1'), engagement=db.collection('privateBloodEngagementV1'), directory=db.collection('donorAvailabilityV1'), facilities=db.collection('hospitalResourceFacilitiesV1');
   const own=(u,r)=>users.doc(u).collection('communityRequestsV1').doc(r);
   const inbox=(u,r)=>users.doc(u).collection('bloodInvitationsV1').doc(r);
   const history=u=>users.doc(u).collection('donations').orderBy('donationDate','desc').limit(1);
@@ -29,6 +29,28 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
     const ms=historySnap.docs[0].get('donationDate')?.toMillis?.();
     return !Number.isFinite(ms)||ms>now-GAP;
   }
+  const validArea=(lat,lng)=>Number.isInteger(lat)&&Math.abs(lat)<=4500&&Number.isInteger(lng)&&Math.abs(lng)<=9000;
+  const setDonorAreaV1=callable(async(uid,d)=>{
+    const ref=areas.doc(uid);
+    if(d.enabled===false){await ref.delete();return {enabled:false};}
+    if(d.consent!==true||!validArea(d.latCell,d.lngCell))fail('invalid-argument','Select a valid approximate area.');
+    await db.runTransaction(async tx=>{
+      const l=(await tx.get(directory.doc(uid))).data();
+      if(!fresh(l,Date.now())||!GROUPS.includes(l.bloodGroup))fail('failed-precondition','Renew your directory listing first.');
+      tx.set(ref,{cityKey:l.cityKey,group:l.bloodGroup,latCell:d.latCell,lngCell:d.lngCell,at:Date.now()});
+    });return {enabled:true};
+  });
+  const listDonorAreasV1=callable(async(_,d)=>{
+    const key=cityKey(d.city);if(!key||key==='aurangabad'||!GROUPS.includes(d.group))fail('invalid-argument','Enter city and group.');
+    const snap=await areas.where('cityKey','==',key).where('group','==',d.group).limit(51).get(),groups=new Map(),now=Date.now();
+    await Promise.all(snap.docs.slice(0,50).map(async s=>{
+      const a=s.data();if(!validArea(a.latCell,a.lngCell)||now-a.at>=7*DAY)return;
+      const l=(await directory.doc(s.id).get()).data();
+      if(!fresh(l,now)||l.cityKey!==key||l.bloodGroup!==d.group)return;
+      const id=a.latCell+','+a.lngCell,cell=groups.get(id)||{lat:a.latCell/50,lng:a.lngCell/50,count:0};
+      cell.count++;groups.set(id,cell);
+    }));return {areas:[...groups.values()],limited:snap.size>50};
+  });
   const listBloodFacilitiesV1=callable(async(_,d)=>{
     const key=cityKey(d.city); if(!key||key==='aurangabad')fail('invalid-argument','Specify the city and state.');
     const snap=await facilities.where('cityKey','==',key).limit(100).get();
@@ -113,9 +135,21 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
     const ref=own(uid,rid),r=(await ref.get()).data();
     if(!isOpen(r,Date.now()))return;
     // Bounded invitations per request. Only explicit opt-ins are considered.
-    const snap=await pref.where('cityKey','==',r.cityKey).where('bloodGroup','==',r.group).limit(51).get();
+    const snap=await pref.where('cityKey','==',r.cityKey).where('bloodGroup','==',r.group).limit(101).get();
+    const f=(await facilities.doc(r.facilityId).get()).data();
+    if(!activeFacility(f)){await ref.update({matching:'finished'});return;}
+    const candidates=snap.docs.slice(0,100);
+    if(Number.isFinite(f.latitude)&&Math.abs(f.latitude)<=90&&Number.isFinite(f.longitude)&&Math.abs(f.longitude)<=180){
+      const scores=await Promise.all(candidates.map(async d=>{
+        const a=(await areas.doc(d.id).get()).data();
+        if(!a||!validArea(a.latCell,a.lngCell)||Date.now()-a.at>=7*DAY||a.cityKey!==r.cityKey||a.group!==r.group)return Infinity;
+        const rad=Math.PI/180,lt=a.latCell/50*rad,fl=f.latitude*rad;
+        return Math.sin((lt-fl)/2)**2+Math.cos(lt)*Math.cos(fl)*Math.sin((a.lngCell/50-f.longitude)*rad/2)**2;
+      }));
+      const score=new Map(candidates.map((d,i)=>[d.id,scores[i]]));candidates.sort((a,b)=>score.get(a.id)-score.get(b.id));
+    }
     for(let i=0;i<Math.min(50,snap.size);i+=5){
-      await Promise.all(snap.docs.slice(i,Math.min(i+5,50)).map(s=>invite(uid,rid,s.id)));
+      await Promise.all(candidates.slice(i,Math.min(i+5,50)).map(s=>invite(uid,rid,s.id)));
     }
     await ref.update({matching:snap.size>50?'limited':'finished'});
   }
@@ -178,7 +212,7 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
       catch(e){if(!['messaging/invalid-registration-token','messaging/registration-token-not-registered'].includes(e.code))throw e;}
     }
   }
-  return {api:{setBloodPushV1,listBloodFacilitiesV1,setBloodAlertsV1,getBloodAlertsV1,createCommunityBloodV1,closeCommunityBloodV1,respondCommunityBloodV1,
+  return {api:{setDonorAreaV1,listDonorAreasV1,setBloodPushV1,listBloodFacilitiesV1,setBloodAlertsV1,getBloodAlertsV1,createCommunityBloodV1,closeCommunityBloodV1,respondCommunityBloodV1,
     updateCommunityBloodOwnerV1:onDocumentUpdated({...opts,retry:true,document:'users/{uid}/communityRequestsV1/{rid}'},e=>updateOwner(e.params.uid,e.params.rid,e.data.before.data(),e.data.after.data())),
     distributeCommunityBloodV1:onDocumentCreated({...opts,retry:true,document:'users/{uid}/communityRequestsV1/{rid}'},e=>distribute(e.params.uid,e.params.rid)),
     notifyBloodInviteV1:onDocumentCreated({...opts,retry:true,document:'users/{uid}/bloodInvitationsV1/{key}'},e=>pushInvite(e.params.uid,e.params.key))},distribute,pushInvite,updateOwner};

@@ -7,11 +7,12 @@ class HealthChat extends StatefulWidget {
 }
 class _HealthChatState extends State<HealthChat> {
   final question = TextEditingController();
-  bool consent = false, busy = false;
+  bool consent = false, busy = false, includePrevious = false;
   String error = '';
   String language = 'en';
   String mode = 'general';
   static const modes = <String, String>{
+    'app_guide': 'Help using AI Health Care',
     'general': 'General health education',
     'symptoms': 'Understand symptoms',
     'report_terms': 'Understand medical report terms',
@@ -32,7 +33,8 @@ class _HealthChatState extends State<HealthChat> {
     try {
       final call = FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(
         'healthEducationV1', options: HttpsCallableOptions(timeout: const Duration(seconds: 50)));
-      final result = await call.call<dynamic>({'question': value, 'consent': true, 'language': language, 'mode': mode});
+      final previous=includePrevious&&messages.isNotEmpty?messages.last:null;
+      final result = await call.call<dynamic>({if(previous!=null)...{'includePrevious':true,'previous':{'question':previous.question,'answer':previous.answer}},'question': value, 'consent': true, 'language': language, 'mode': mode});
       final data = result.data;
       if (data is! Map || data['answer'] is! String || (data['answer'] as String).trim().isEmpty) {
         throw StateError('Invalid answer');
@@ -41,7 +43,7 @@ class _HealthChatState extends State<HealthChat> {
       setState(() {
         messages.add((question: value, answer: data['answer'] as String));
         if (messages.length > 10) messages.removeAt(0);
-        question.clear();
+        question.clear(); includePrevious=false;
         consent = false;
       });
     } on FirebaseFunctionsException catch (e) {
@@ -63,7 +65,7 @@ class _HealthChatState extends State<HealthChat> {
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(message.question))),
         Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(message.answer))),
       ],
-      if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState(messages.clear), child: const Text('Clear conversation')),
+      if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState((){messages.clear();includePrevious=false;consent=false;}), child: const Text('Clear conversation')),
       DropdownButtonFormField<String>(
         initialValue: language,
         decoration: const InputDecoration(labelText: 'AI reply language'),
@@ -94,6 +96,9 @@ class _HealthChatState extends State<HealthChat> {
       TextField(controller: question, enabled: !busy, maxLength: 1500, minLines: 2, maxLines: 5,
         onChanged: (_) { if (consent) setState(() => consent = false); },
         decoration: const InputDecoration(labelText: 'Ask a general question')),
+      if(messages.isNotEmpty&&messages.last.answer.length<=4000)CheckboxListTile(value:includePrevious,
+        title:const Text('Include my previous question and answer for this follow-up'),
+        onChanged:busy?null:(v)=>setState((){includePrevious=v==true;consent=false;})),
       CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
         title: const Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.')),
       FilledButton(onPressed: busy || !consent ? null : send, child: const Text('Send question')),

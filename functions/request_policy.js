@@ -25,6 +25,7 @@ function quotaCount(record, field, periodField, period) {
 }
 
 const educationModes = Object.freeze({
+  app_guide: 'Explain navigation in AI Health Care. Home > Send a blood request > find a facility > review and send. Home > Volunteer invitations manages responses, Book a donation appointment selects a slot, Donation history shows verified badges. Never imply that you took an action or can determine eligibility.',
   general: 'Answer the general health education question.',
   symptoms: 'Explain general possible causes and appropriate professional care; do not rank diagnoses, give a personalized diagnosis, or rule out an emergency.',
   report_terms: 'Explain medical terminology and general meaning of measurements. Do not interpret an individual report as a diagnosis or recommend treatment. Reference intervals vary by laboratory; ask the user to discuss results with a clinician.',
