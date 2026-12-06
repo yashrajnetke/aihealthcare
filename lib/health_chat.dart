@@ -21,6 +21,16 @@ class _HealthChatState extends State<HealthChat> {
   final messages = <({String question, String answer})>[];
   @override void dispose() { question.dispose(); super.dispose(); }
 
+  void clearLocalConversation() {
+    if (busy) return;
+    setState(() {
+      question.clear();
+      messages.clear();
+      consent = false;
+      error = '';
+    });
+  }
+
   Future<void> send() async {
     if (busy || !consent) return;
     final value = question.text.trim();
@@ -63,7 +73,11 @@ class _HealthChatState extends State<HealthChat> {
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(message.question))),
         Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(message.answer))),
       ],
-      if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState(messages.clear), child: const Text('Clear conversation')),
+      TextButton(
+        onPressed: busy ? null : clearLocalConversation,
+        child: const Text('Clear local conversation and draft'),
+      ),
+      const Text('Clears this screen only, not information already sent to the AI service.'),
       DropdownButtonFormField<String>(
         initialValue: language,
         decoration: const InputDecoration(labelText: 'AI reply language'),
