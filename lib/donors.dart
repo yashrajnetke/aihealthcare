@@ -2,15 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'donor_error.dart';
+import 'donor_city.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-const donorGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-String donorCityKey(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-bool validDonorCity(String value) => donorCityKey(value).isNotEmpty && donorCityKey(value).length <= 100;
+export 'donor_city.dart' show donorCityKey, validDonorCity;
 
+const donorGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 class DonorDirectory extends StatefulWidget {
   const DonorDirectory({super.key});
   @override State<DonorDirectory> createState() => _DonorDirectoryState();
@@ -20,6 +20,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   final searchCity = TextEditingController();
   final ownCity = TextEditingController();
   String? searchGroup, ownGroup;
+  DonorCityState? searchState, ownState;
   bool consent = false, busy = false, loading = true, listed = false, loaded = false;
   String status = '', registrationError = '', searchError = '';
   int? matchCount;
@@ -39,7 +40,12 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       final data = snapshot.data();
       ownCity.text = data?['cityKey'] is String ? data!['cityKey'] as String : '';
       ownGroup = donorGroups.contains(data?['bloodGroup']) ? data!['bloodGroup'] as String : null;
-      setState(() { listed = snapshot.exists; consent = listed; loaded = true; });
+      setState(() {
+        listed = snapshot.exists;
+        ownState = null;
+        consent = listed && !requiresDonorCityState(ownCity.text);
+        loaded = true;
+      });
     } catch (e) {
       if (mounted && uid == owner) setState(() => registrationError = donorFailure(e, 'Registration check'));
     } finally { if (mounted) setState(() => loading = false); }
@@ -70,7 +76,12 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   Future<void> publish(bool remove) async {
     final owner = uid;
     if (owner == null || busy || !loaded) return;
-    if (!remove && (!consent || !validDonorCity(ownCity.text) || !donorGroups.contains(ownGroup))) {
+    final cityKey = resolvedDonorCityKey(ownCity.text, ownState);
+    if (!remove && requiresDonorCityState(ownCity.text) && cityKey == null) {
+      setState(() => status = 'Choose Maharashtra or Bihar before updating your listing.');
+      return;
+    }
+    if (!remove && (!consent || cityKey == null || !donorGroups.contains(ownGroup))) {
       setState(() => status = 'Enter your city and blood group and provide consent.');
       return;
     }
@@ -80,7 +91,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         await directory.doc(owner).delete();
       } else {
         await directory.doc(owner).set({
-          'cityKey': donorCityKey(ownCity.text),
+          'cityKey': cityKey,
           'bloodGroup': ownGroup,
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -101,13 +112,18 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       setState(() { searchError = 'Sign in again to search donors.'; matchCount = null; });
       return;
     }
-    if (!validDonorCity(searchCity.text) || !donorGroups.contains(searchGroup)) {
+    final cityKey = resolvedDonorCityKey(searchCity.text, searchState);
+    if (requiresDonorCityState(searchCity.text) && cityKey == null) {
+      setState(() { searchError = 'Choose the state for Aurangabad.'; matchCount = null; });
+      return;
+    }
+    if (cityKey == null || !donorGroups.contains(searchGroup)) {
       setState(() { searchError = 'Enter a city and select the requested blood group.'; matchCount = null; });
       return;
     }
     setState(() { busy = true; searchError = ''; matchCount = null; });
     try {
-      final result = await directory.where('cityKey', isEqualTo: donorCityKey(searchCity.text))
+      final result = await directory.where('cityKey', isEqualTo: cityKey)
           .where('bloodGroup', isEqualTo: searchGroup).limit(50)
           .count().get().timeout(const Duration(seconds: 20));
       final count = result.count;
@@ -118,6 +134,21 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     } finally { if (mounted) setState(() => busy = false); }
   }
 
+  Widget cityStateField(String label, DonorCityState? value,
+      ValueChanged<DonorCityState?> change) =>
+      DropdownButtonFormField<DonorCityState>(
+        key: ValueKey('$label:$value'),
+        initialValue: value,
+        decoration: InputDecoration(labelText: label),
+        items: const [
+          DropdownMenuItem(value: DonorCityState.maharashtra,
+            child: Text('Maharashtra (Chhatrapati Sambhajinagar)')),
+          DropdownMenuItem(value: DonorCityState.bihar, child: Text('Bihar')),
+        ],
+        isExpanded: true,
+        onChanged: busy ? null : change,
+      );
+
   Widget groupField(String label, String? value, ValueChanged<String?> change) =>
       DropdownButtonFormField<String>(key: ValueKey('$label:$value'), initialValue: value, decoration: InputDecoration(labelText: label),
           items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
@@ -126,9 +157,15 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-      const Text('Exact city and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
+      const Text('City and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
       LocationField(controller: searchCity, enabled: !busy, maxLength: 100,
-        onChanged: (_) { if (matchCount != null) setState(() => matchCount = null); }, label: 'City'),
+        onChanged: (_) => setState(() {
+          searchState = null; searchError = ''; matchCount = null;
+        }), label: 'City'),
+      if (requiresDonorCityState(searchCity.text))
+        cityStateField('State for search city', searchState, (v) => setState(() {
+          searchState = v; searchError = ''; matchCount = null;
+        })),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
       if (searchError.isNotEmpty) Semantics(liveRegion: true, child: Text(searchError)),
@@ -143,9 +180,18 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         OutlinedButton.icon(onPressed: busy ? null : useSavedProfile,
           icon: const Icon(Icons.person_outline), label: const Text('Use saved profile')),
         LocationField(controller: ownCity, enabled: !busy, maxLength: 100, label: 'Your city',
-          onChanged: (_) { if (consent) setState(() => consent = false); }),
+          onChanged: (_) => setState(() {
+            ownState = null; consent = false; status = '';
+          })),
+        if (requiresDonorCityState(ownCity.text)) ...[
+          const Text('Choose the state for Aurangabad. Unconfirmed older listings are not included in either city’s count.'),
+          cityStateField('State for your city', ownState, (v) => setState(() {
+            ownState = v; consent = false; status = '';
+          })),
+        ],
         groupField('Your blood group', ownGroup, (v) => setState(() { ownGroup = v; consent = false; })),
-        CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
+        CheckboxListTile(value: consent, onChanged: busy || resolvedDonorCityKey(ownCity.text, ownState) == null
+            ? null : (v) => setState(() => consent = v ?? false),
           title: const Text('I agree to publish my city, self-reported blood group, account identifier and availability update time to the donor directory. The app search displays only a count. No contact details are published.')),
         FilledButton(onPressed: busy || !consent ? null : () => publish(false), child: Text(listed ? 'Update availability' : 'Publish availability')),
         if (listed) OutlinedButton(onPressed: busy ? null : () => publish(true), child: const Text('Withdraw availability')),
