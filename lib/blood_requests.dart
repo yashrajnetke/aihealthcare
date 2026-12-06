@@ -36,6 +36,25 @@ String? bloodRequestMessage(Map<String, dynamic> data) {
 Uri bloodRequestSmsUri(String message) =>
     Uri.parse('sms:?body=${Uri.encodeComponent(message)}');
 
+class BloodRequestReview extends StatelessWidget {
+  const BloodRequestReview({super.key, required this.details});
+  final String details;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Review blood request'),
+    content: SingleChildScrollView(child: Text(
+      '$details\n\nThis saves a private draft. No one is notified.',
+    )),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false),
+        child: const Text('Keep editing')),
+      FilledButton(onPressed: () => Navigator.pop(context, true),
+        child: const Text('Save private draft')),
+    ],
+  );
+}
+
 enum _ShareAction { copy, sms }
 
 class BloodRequests extends StatefulWidget {
@@ -88,13 +107,27 @@ class _BloodRequestsState extends State<BloodRequests> {
 
   Future<void> save() async {
     if (busy || !authorized || !form.currentState!.validate() || !consent) return;
+    final draft = currentDraft;
+    final record = <String, dynamic>{
+      'hospital': draft.hospital.trim(),
+      'cityKey': donorCityKey(draft.city),
+      'bloodGroup': draft.group,
+      'units': int.tryParse(draft.units.trim()),
+    };
+    final details = bloodRequestMessage(record);
+    if (details == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (_) => BloodRequestReview(details: details),
+    );
+    if (confirmed != true || !mounted || !authorized || busy ||
+        !consent || draft != currentDraft) return;
+
     setState(() { busy = true; message = ''; });
     try {
       await requests.add({
-        'hospital': hospital.text.trim(),
-        'cityKey': donorCityKey(city.text),
-        'bloodGroup': group,
-        'units': int.parse(units.text.trim()),
+        ...record,
         'state': 'notSent',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -203,7 +236,7 @@ class _BloodRequestsState extends State<BloodRequests> {
           consentedDraft = v == true ? currentDraft : null;
         }),
           title: const Text('Save these details privately in my account. Do not include patient names or medical documents.')),
-        FilledButton(onPressed: busy || !consent ? null : save, child: const Text('Save request details')),
+        FilledButton(onPressed: busy || !consent ? null : save, child: const Text('Review request details')),
       ])),
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty) Text(message),
