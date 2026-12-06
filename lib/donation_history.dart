@@ -12,6 +12,26 @@ bool confirmedDonationSnapshot({
   required bool hasPendingWrites,
 }) => !isFromCache && !hasPendingWrites;
 
+/// Private log progress, never proof of donations or clinical eligibility.
+int selfReportedDonationDays(Iterable<Map<String, dynamic>> records,
+    DateTime today) {
+  final days = <DateTime>{};
+  for (final record in records) {
+    if (!editableDonation(record, today)) continue;
+    final date = (record['donationDate'] as Timestamp).toDate();
+    days.add(DateUtils.dateOnly(date));
+  }
+  return days.length;
+}
+
+String? donationLogMilestone(int days) => days >= 5
+    ? 'Five-day log milestone'
+    : days >= 3
+        ? 'Three-day log milestone'
+        : days >= 1
+            ? 'First log entry'
+            : null;
+
 const donationGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 bool editableDonation(Map<String, dynamic> data, DateTime today) {
@@ -178,7 +198,20 @@ class _DonationHistoryState extends State<DonationHistory> {
           }
           docs.sort((a,b) => stamp(b).compareTo(stamp(a)));
           if (docs.isEmpty) return const Text('No donation records yet.');
+          final days = selfReportedDonationDays(
+            docs.map((doc) => doc.data()), DateTime.now(),
+          );
+          final milestone = donationLogMilestone(days);
           return Column(children: [
+            if (milestone != null)
+              Card(child: ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(milestone),
+                subtitle: Text(
+                  '$days distinct dates in your private self-reported log. '
+                  'This is not verified donation history or an eligibility check.',
+                ),
+              )),
             for (final doc in docs) ListTile(
               leading: const Icon(Icons.bloodtype),
               title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Donation record'),
