@@ -43,6 +43,7 @@ bool editableDonation(Map<String, dynamic> data, DateTime today) {
       date is Timestamp && validDonationDate(date.toDate(), today);
 }
 
+String donationBadge(int verified)=>verified>=10?'10 verified donations':verified>=5?'5 verified donations':verified>=1?'First verified donation':'No verified donation badge yet';
 class DonationHistory extends StatefulWidget {
   const DonationHistory({super.key});
   @override State<DonationHistory> createState() => _DonationHistoryState();
@@ -202,6 +203,7 @@ class _DonationHistoryState extends State<DonationHistory> {
             docs.map((doc) => doc.data()), DateTime.now(),
           );
           final milestone = donationLogMilestone(days);
+          final verified=docs.where((d)=>d.data()['source']=='hospital-verified').length;
           return Column(children: [
             if (milestone != null)
               Card(child: ListTile(
@@ -212,8 +214,9 @@ class _DonationHistoryState extends State<DonationHistory> {
                   'This is not verified donation history or an eligibility check.',
                 ),
               )),
+            ListTile(leading:const Icon(Icons.verified_outlined),title:Text(donationBadge(verified)),subtitle:Text('$verified hospital-verified donations. Self-reported entries do not earn badges.')),
             for (final doc in docs) ListTile(
-              leading: const Icon(Icons.bloodtype),
+              leading: Icon(doc.data()['source']=='hospital-verified'?Icons.verified:Icons.bloodtype),
               title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Donation record'),
               subtitle: Text(doc.data()['donationDate'] is Timestamp
                 ? MaterialLocalizations.of(context).formatMediumDate((doc.data()['donationDate'] as Timestamp).toDate())

@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'donors.dart';
+import 'community_blood.dart';
 
 bool validRequestUnits(int? units) => units != null && units >= 1 && units <= 20;
 
@@ -255,13 +256,19 @@ class _BloodRequestsState extends State<BloodRequests> {
               tooltip: 'Saved request actions',
               enabled: !busy,
               onSelected: (choice) {
-                if (choice == 'delete') {
+                if (choice == 'invite') {
+                  final row=doc.data();
+                  if(authorized&&bloodRequestMessage(row)!=null){
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CommunityBlood(draft:row)));
+                  }
+                } else if (choice == 'delete') {
                   remove(doc.reference);
                 } else {
                   shareRequest(doc.data(), choice == 'sms' ? _ShareAction.sms : _ShareAction.copy);
                 }
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(value: 'invite', child: Text('Review and invite volunteers')),
                 PopupMenuItem(value: 'sms', child: Text('Prepare text message')),
                 PopupMenuItem(value: 'copy', child: Text('Copy request details')),
                 PopupMenuItem(value: 'delete', child: Text('Delete saved request')),

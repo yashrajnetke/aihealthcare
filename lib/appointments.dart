@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'location_field.dart';
 
 class Appointments extends StatefulWidget {
-  const Appointments({super.key, this.providerView = false});
-  final bool providerView;
+  const Appointments({super.key, this.providerView = false,this.donation=false});
+  final bool providerView,donation;
   @override State<Appointments> createState() => _AppointmentsState();
 }
 class _AppointmentsState extends State<Appointments> {
@@ -54,7 +54,7 @@ class _AppointmentsState extends State<Appointments> {
     if (busy || !authorized) return;
     setState(() { busy=true; message=''; appointments=[]; });
     try {
-      final data=await call('listAppointmentsV1',{'providerView':widget.providerView});
+      final data=await call('listAppointmentsV1',{'providerView':widget.providerView,if(widget.donation)'kind':'donation'});
       if (mounted && authorized) setState(() {
         appointments=rows(data['appointments']);
         if (appointments.isEmpty) message='No appointments returned.';
@@ -74,7 +74,7 @@ class _AppointmentsState extends State<Appointments> {
     FocusScope.of(context).unfocus();
     setState(() {busy=true; slots=[]; message='';});
     try {
-      final data=await call('listAppointmentSlotsV1',{'city':area});
+      final data=await call('listAppointmentSlotsV1',{'city':area,if(widget.donation)'kind':'donation'});
       if(mounted && authorized) setState(() {
         slots=rows(data['slots']);
         if(slots.isEmpty) message='No configured available slots returned. Contact a clinic directly.';
@@ -115,7 +115,7 @@ class _AppointmentsState extends State<Appointments> {
         message=state=='requested'?'Request saved. Await provider confirmation.':state=='providerCanceled'?'Appointment withdrawn by provider.':'Server status: $state';
       });
       try {
-        final updated=await call('listAppointmentsV1',{'providerView':widget.providerView});
+        final updated=await call('listAppointmentsV1',{'providerView':widget.providerView,if(widget.donation)'kind':'donation'});
         if(mounted && authorized) setState(()=>appointments=rows(updated['appointments']));
       } catch(_) {
         if(mounted) setState(() {appointments=[];message+=' — Refresh to view the latest list.';});
@@ -126,6 +126,35 @@ class _AppointmentsState extends State<Appointments> {
       if(mounted) setState(()=>busy=false);
     }
   }
+  Future<void> publishSlot() async {
+    final now=DateTime.now();
+    final day=await showDatePicker(context:context,initialDate:now,firstDate:now,lastDate:now.add(const Duration(days:90)));
+    if(day==null||!mounted||!authorized)return;
+    final time=await showTimePicker(context:context,initialTime:TimeOfDay.now());
+    if(time==null||!mounted||!authorized)return;
+    final at=DateTime(day.year,day.month,day.day,time.hour,time.minute);
+    if(!at.isAfter(DateTime.now())){setState(()=>message='Choose a future time.');return;}
+    setState((){busy=true;message='';});
+    try{final r=await call('publishDonationSlotV1',{'startMs':at.millisecondsSinceEpoch});
+      if(mounted&&authorized)setState(()=>message='Donation screening slot at ${date({'startMs':at.millisecondsSinceEpoch})}: ${r['state']}.');
+    }catch(e){if(mounted)setState(()=>message=failure(e));}finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> verify(Map<String,dynamic> row) async {
+    String? group;
+    final agreed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(c)=>StatefulBuilder(builder:(c,update)=>AlertDialog(
+      title:const Text('Verify completed donation'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Match booking ${row['id']} with the donor at your facility. Only confirm after the donation has taken place.'),
+        DropdownButtonFormField<String>(decoration:const InputDecoration(labelText:'Blood group verified by staff'),
+          items:[for(final g in ['A+','A-','B+','B-','O+','O-','AB+','AB-'])DropdownMenuItem(value:g,child:Text(g))],onChanged:(g)=>update(()=>group=g)),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Back')),
+      FilledButton(onPressed:group==null?null:()=>Navigator.pop(c,true),child:const Text('Confirm donation'))])));
+    if(agreed!=true||!mounted||!authorized)return;
+    setState(()=>busy=true);
+    try{await call('verifyCompletedDonationV1',{'id':row['id'],'group':group,'attest':true});}
+    catch(e){if(mounted)setState(()=>message=failure(e));return;}
+    finally{if(mounted)setState(()=>busy=false);}
+    if(mounted&&authorized)await refresh();
+  }
   Widget tile(Map<String,dynamic> row,{required bool available}) {
     final state=row['state'];
     final future=(row['startMs'] as num)>DateTime.now().millisecondsSinceEpoch;
@@ -134,6 +163,9 @@ class _AppointmentsState extends State<Appointments> {
         Text(row['providerName'] as String,style:Theme.of(context).textTheme.titleMedium),
         Text('${row['facility']} · ${row['city']}'),
         Text(date(row)),
+        if(!available&&row['kind']=='donation')SelectableText('Donation booking: ${row['id']}'),
+        if(!available&&!future&&widget.providerView&&row['kind']=='donation'&&state=='confirmed')
+          FilledButton(onPressed:busy?null:()=>verify(row),child:const Text('Record completed donation')),
         if(!available) Text(state=='providerCanceled'?'Status: Canceled by provider — contact the clinic.':'Status: $state'),
         if(available) FilledButton(onPressed:busy?null:()=>act(row,'request'),child:const Text('Request slot')),
         if(!available && future && widget.providerView && state=='requested') ...[
@@ -147,9 +179,11 @@ class _AppointmentsState extends State<Appointments> {
       ])));
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.providerView?'Provider appointments':'Appointments')),
+    appBar:AppBar(title:Text(widget.donation?(widget.providerView?'Manage donation sessions':'Donation appointments'):(widget.providerView?'Provider appointments':'Appointments'))),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
       const Text('For non-urgent care only. A requested slot is not confirmed until the authorized provider accepts it. Contact the clinic directly for urgent care.'),
+      if(widget.donation)const Text('Book a screening visit at a participating blood bank. Bring your booking reference. Staff will verify any completed donation.'),
+      if(widget.donation&&widget.providerView)FilledButton(onPressed:busy?null:publishSlot,child:const Text('Publish a donation slot')),
       if(!widget.providerView)...[
         LocationField(controller:city,enabled:!busy,label:'City',onChanged:(_)=>setState(()=>slots=[])),
         FilledButton(onPressed:busy?null:search,child:const Text('Find available slots')),

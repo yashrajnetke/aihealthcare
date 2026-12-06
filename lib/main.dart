@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'auth_gate.dart';
 import 'app_guide.dart';
 import 'backend.dart';
+import 'community_blood.dart';
+import 'safety_share.dart';
+import 'blood_push.dart';
 import 'profile.dart';
 import 'account_verification.dart';
 import 'donation_history.dart';
@@ -55,7 +58,7 @@ class _HealthAppState extends State<HealthApp> {
     darkTheme: ThemeData(colorSchemeSeed: const Color(0xffd93259), brightness: Brightness.dark, useMaterial3: true,
       inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder())),
     themeMode: controller.mode,
-    home: const AuthGate(child: Shell()),
+    home: AuthGate(child: BloodPushSession(destination:(inbox)=>CommunityBlood(inbox:inbox),child:const Shell())),
   )));
 }
 
@@ -125,11 +128,15 @@ class _ShellState extends State<Shell> {
       ),
       const SizedBox(height: 12),
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
+      action(Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => open(const CommunityBlood())),
+      action(Icons.share_location, 'Trusted contact location', 'Share a live location privately for 15 minutes', () => open(const SafetyShare())),
+      action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
       action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
+      action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
@@ -169,6 +176,7 @@ class _ShellState extends State<Shell> {
     const ProfileEditor(),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+    action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => open(const Appointments(providerView:true,donation:true))),
     action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => open(const BloodCoordination(providerView: true))),
     action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
     action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),

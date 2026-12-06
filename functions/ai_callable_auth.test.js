@@ -23,6 +23,8 @@ function fixture() {
     './appointments': () => ({}),
     './hospital_resources': () => ({}),
     './blood_coordination': () => ({}),
+    './community_blood': {communityBlood: () => ({api:{}})},
+    './donation_reminders': {schedule: () => ({})},
     './private_care_planner': {privateCarePlanner: () => ({})},
     './prescription_records': {prescriptionFunctions: () => ({})},
   };

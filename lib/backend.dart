@@ -1,3 +1,4 @@
+import 'blood_push.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -73,6 +74,8 @@ class HealthBackend {
     FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
   Future<void> logout() async {
     final auth = FirebaseAuth.instance;
+    final owner=auth.currentUser?.uid;
+    if(owner!=null){try{await BloodPush.detach(owner);}catch(_){/* Continue sign-out. */}}
     final googleUser = auth.currentUser?.providerData.any(
       (provider) => provider.providerId == 'google.com',
     ) ?? false;

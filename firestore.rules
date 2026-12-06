@@ -4,6 +4,13 @@ service cloud.firestore {
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   match /users/{uid} {
    allow read, create, update, delete: if owner(uid);
+   // These two private feeds are written only by verified server functions.
+   match /communityRequestsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
+   match /bloodInvitationsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
    match /bloodRequestDraftsV1/{id} {
     allow read, delete: if owner(uid);
     allow create: if owner(uid)
@@ -56,7 +63,7 @@ service cloud.firestore {
        && d.source == 'self-reported' && d.createdAt is timestamp;
     }
     allow read: if owner(uid);
-    allow create: if owner(uid) && validDonationFields()
+    allow create: if owner(uid) && !id.matches('verified_.*') && validDonationFields()
       && request.resource.data.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
       && request.resource.data.keys().hasOnly(['hospital','bloodGroup','donationDate','source','createdAt'])
       && request.resource.data.source == 'self-reported'
@@ -81,6 +88,25 @@ service cloud.firestore {
      && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
      && request.resource.data.updatedAt == request.time;
    allow delete: if owner(uid);
+  }
+  // Owner explicitly selects one verified viewer. The latest fix replaces the previous one.
+  match /safetySharesV1/{uid} {
+   function verified(){return request.auth != null && request.auth.token.email_verified == true;}
+   function validFix(){
+    let d=request.resource.data;
+    return verified() && owner(uid) && d.keys().hasAll(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.keys().hasOnly(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.viewer is string && d.viewer.matches('^[A-Za-z0-9_-]{1,128}$') && d.viewer != uid
+      && d.lat is number && d.lat >= -90 && d.lat <= 90 && d.lng is number && d.lng >= -180 && d.lng <= 180
+      && d.updatedAt == request.time && d.expiresAt is timestamp && d.expiresAt > request.time
+      && d.expiresAt <= request.time + duration.value(16,'m');
+   }
+   allow get: if verified() && (owner(uid) || (resource.data.viewer == request.auth.uid && resource.data.expiresAt > request.time));
+   allow create: if validFix() && request.resource.data.startedAt == request.time;
+   allow update: if validFix() && resource.data.expiresAt > request.time
+      && request.resource.data.viewer == resource.data.viewer && request.resource.data.expiresAt == resource.data.expiresAt
+      && request.resource.data.startedAt == resource.data.startedAt;
+   allow delete: if verified() && owner(uid);
   }
   match /{document=**} { allow read, write: if false; }
  }
