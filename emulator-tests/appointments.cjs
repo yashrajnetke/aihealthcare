@@ -35,6 +35,10 @@ test('verified account gate, single-slot concurrency, participant inbox and with
   const success=results.find(r=>r.status==='fulfilled').value;
   assert.equal(success.state,'requested');
   assert.equal((await db.collection('appointmentRequestsV1').get()).size,1);
+  assert.deepEqual(await call('requestAppointmentV1',winner,{slotId:'slot1',consent:true}),success);
+  await denies('requestAppointmentV1',loser,{slotId:'slot1',consent:true},'failed-precondition');
+  assert.equal((await db.collection('internalAppointmentQuotaV1').doc(winner).get()).data().count,1);
+  assert.equal((await db.collection('appointmentRequestsV1').get()).size,1);
   assert.equal((await db.collection('appointmentSlotsV1').doc('slot1').get()).data().requestId,success.id);
   assert.equal((await call('listAppointmentsV1',loser)).appointments.length,0);
   assert.equal((await call('listAppointmentInboxV1',loser)).events.length,0);
@@ -53,7 +57,14 @@ test('verified account gate, single-slot concurrency, participant inbox and with
   await db.collection('appointmentProvidersV1').doc(provider).update({active:false});
   await denies('updateAppointmentV1',provider,{id:success.id,action:'confirm'},'permission-denied');
   await db.collection('appointmentProvidersV1').doc(provider).update({active:true});
+  const slotRef=db.collection('appointmentSlotsV1').doc('slot1');
+  await slotRef.update({facility:'Changed facility'});
+  await denies('updateAppointmentV1',provider,{id:success.id,action:'confirm'},'failed-precondition');
+  await denies('requestAppointmentV1',winner,{slotId:'slot1',consent:true},'failed-precondition');
+  await slotRef.update({facility:'Emulator clinic'});
   assert.deepEqual(await call('updateAppointmentV1',provider,{id:success.id,action:'confirm'}),{state:'confirmed'});
+  assert.deepEqual(await call('requestAppointmentV1',winner,{slotId:'slot1',consent:true}),{id:success.id,state:'confirmed'});
+  assert.equal((await db.collection('internalAppointmentQuotaV1').doc(winner).get()).data().count,1);
   assert.deepEqual(await call('updateAppointmentV1',provider,{id:success.id,action:'withdraw'}),{state:'providerCanceled'});
   const slot=(await db.collection('appointmentSlotsV1').doc('slot1').get()).data();
   assert.equal(slot.state,'withdrawn');

@@ -25,4 +25,20 @@ function transition(record, actor, action, now) {
   }
   return null;
 }
-module.exports = {validId, cityKey, validSlot, transition};
+// Preserve the exact identity and details of a reserved appointment.
+function matchesReservedSlot(slot, record, requestId) {
+  return !!slot && !!record && validId(requestId) &&
+    ['requested', 'confirmed'].includes(record.state) &&
+    validId(record.providerUid) && Number.isSafeInteger(record.startMs) &&
+    slot.requestId === requestId && slot.state === record.state &&
+    slot.providerUid === record.providerUid && slot.startMs === record.startMs &&
+    validText(record.cityKey, 100) && slot.cityKey === record.cityKey &&
+    validText(record.facility, 150) && slot.facility === record.facility &&
+    validText(record.providerName, 100) && slot.providerName === record.providerName;
+}
+function recoverActiveRequest(slotId, slot, record, patient) {
+  if (!record || record.patientUid !== patient || record.slotId !== slotId ||
+      !matchesReservedSlot(slot, record, slot?.requestId)) return null;
+  return {id:slot.requestId,state:record.state};
+}
+module.exports = {validId, cityKey, validSlot, transition, matchesReservedSlot, recoverActiveRequest};

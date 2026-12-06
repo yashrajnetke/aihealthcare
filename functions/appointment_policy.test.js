@@ -28,3 +28,18 @@ test('only assigned provider may withdraw a future confirmed appointment',()=>{
  assert.equal(transition(r,'doctor1','withdraw',2000),null);
  for(const state of ['requested','declined','canceled','providerCanceled']) assert.equal(transition({...r,state},'doctor1','withdraw',1000),null);
 });
+
+test('reservation identity and retries are checked against the complete record',()=>{
+ const {matchesReservedSlot,recoverActiveRequest}=require('./appointment_policy');
+ const record={patientUid:'patient1',slotId:'slot1',providerUid:'doctor1',providerName:'Doctor',facility:'Clinic',cityKey:'pune',startMs:2000,state:'requested'};
+ const slot={...record,requestId:'request1'};
+ assert.equal(matchesReservedSlot(slot,record,'request1'),true);
+ assert.deepEqual(recoverActiveRequest('slot1',slot,record,'patient1'),{id:'request1',state:'requested'});
+ assert.equal(recoverActiveRequest('slot1',slot,record,'patient2'),null);
+ assert.equal(recoverActiveRequest('slot2',slot,record,'patient1'),null);
+ for(const change of [{requestId:'request2'},{providerUid:'doctor2'},{providerName:'Other doctor'},{facility:'Other clinic'},{cityKey:'mumbai'},{startMs:3000},{state:'available'}]){
+   assert.equal(matchesReservedSlot({...slot,...change},record,'request1'),false);
+ }
+ assert.equal(recoverActiveRequest('slot1',{...slot,facility:'Other clinic'},record,'patient1'),null);
+ assert.deepEqual(recoverActiveRequest('slot1',{...slot,state:'confirmed'},{...record,state:'confirmed'},'patient1'),{id:'request1',state:'confirmed'});
+});

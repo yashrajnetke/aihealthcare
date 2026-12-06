@@ -1,6 +1,6 @@
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {FieldValue} = require('firebase-admin/firestore');
-const {validId, cityKey, validSlot, transition} = require('./appointment_policy');
+const {validId, cityKey, validSlot, transition, matchesReservedSlot, recoverActiveRequest} = require('./appointment_policy');
 const {queueAppointmentNotice,appointmentInboxFunctions} = require('./appointment_inbox');
 
 module.exports = function appointmentFunctions(db) {
@@ -9,7 +9,7 @@ module.exports = function appointmentFunctions(db) {
   const providers = db.collection('appointmentProvidersV1');
   const requests = db.collection('appointmentRequestsV1');
   function uid(req) {
-    if (!req.auth || req.auth.token.email_verified !== true) {
+    if (!validId(req?.auth?.uid) || req?.auth?.token?.email_verified !== true) {
       throw new HttpsError('permission-denied','Verified account required.');
     }
     return req.auth.uid;
@@ -47,10 +47,15 @@ module.exports = function appointmentFunctions(db) {
     const slotRef = slots.doc(slotId);
     const record = requests.doc();
     const quota = db.collection('internalAppointmentQuotaV1').doc(patient);
-    await db.runTransaction(async tx => {
+    return db.runTransaction(async tx => {
       const now = Date.now();
       const doc = await tx.get(slotRef);
       const s = doc.data();
+      if (doc.exists && ['requested','confirmed'].includes(s.state) && validId(s.requestId)) {
+        const existing = await tx.get(requests.doc(s.requestId));
+        const recovered = recoverActiveRequest(slotId,s,existing.data(),patient);
+        if (recovered) return recovered;
+      }
       if (!doc.exists || !validSlot(s,now) || s.providerUid === patient) {
         throw new HttpsError('failed-precondition','Slot is no longer available.');
       }
@@ -71,8 +76,8 @@ module.exports = function appointmentFunctions(db) {
       tx.update(slotRef,{state:'requested', requestId:record.id});
       tx.set(quota,{day,count:count+1});
       queueAppointmentNotice(db,tx,record.id,'requested',patient,s.providerUid);
+      return {id:record.id,state:'requested'};
     });
-    return {id:record.id,state:'requested'};
   });
   const listAppointmentsV1 = onCall(options, async req => {
     const actor = uid(req);
@@ -102,8 +107,7 @@ module.exports = function appointmentFunctions(db) {
       }
       const slotRef = slots.doc(s.slotId);
       const slot = await tx.get(slotRef);
-      if (!slot.exists || slot.data().requestId !== id || slot.data().providerUid !== s.providerUid ||
-          slot.data().state !== s.state) throw new HttpsError('failed-precondition','Slot changed.');
+      if (!slot.exists || !matchesReservedSlot(slot.data(),s,id)) throw new HttpsError('failed-precondition','Slot changed.');
       tx.update(ref,{state:next,updatedAt:FieldValue.serverTimestamp()});
       // A provider withdrawal means the clinic is no longer offering this slot.
       // Do not reopen it for another patient without administrative review.
