@@ -8,13 +8,14 @@ function readProviderAnswer(response) {
   const parts = candidate.content?.parts;
   if (!Array.isArray(parts)) return null;
 
-  // Do not present an incomplete tool invocation or non-text response as health advice.
-  if (parts.some(part => !part || typeof part !== 'object' ||
-      (!part.thought && (typeof part.text !== 'string' ||
-        ['functionCall', 'functionResponse', 'inlineData', 'fileData', 'executableCode', 'codeExecutionResult']
-          .some(key => Object.hasOwn(part, key)))))) return null;
+  // Reject unsupported actions even when a provider labels a part as internal thought.
+  if (parts.some(part => !part || typeof part !== 'object' || Array.isArray(part) ||
+      (Object.hasOwn(part, 'thought') && typeof part.thought !== 'boolean') ||
+      ['functionCall', 'functionResponse', 'inlineData', 'fileData', 'executableCode', 'codeExecutionResult']
+        .some(key => Object.hasOwn(part, key)) ||
+      (part.thought !== true && typeof part.text !== 'string'))) return null;
   const answer = parts
-    .filter(part => !part.thought && typeof part.text === 'string')
+    .filter(part => part.thought !== true && typeof part.text === 'string')
     .map(part => part.text)
     .join('')
     .trim();
