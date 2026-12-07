@@ -3,7 +3,41 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,cr
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js';
 import {getFirestore,collection,getDocsFromServer} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const el=id=>document.getElementById(id);
-let auth,db,fns,session=0;
+let auth,db,fns,session=0,signupPending=false;
+const signupGuidance=Object.freeze({
+ donor:'Create a personal account to manage your own donation activity and appointments.',
+ 'blood-bank':'Create an account and verify your email. Facility access stays unavailable until your administrator assigns your verified account to a blood bank. This does not send an access request.',
+});
+function closeSignup(){
+ el('signupPanel').hidden=true;el('signupForm').reset();el('signupDetails').hidden=true;
+ el('signupGuide').textContent='';
+}
+function openSignup(){
+ closeSignup();el('signupEmail').value=el('email').value.trim();el('password').value='';
+ el('login').hidden=true;el('signupPanel').hidden=false;el('signupTitle').focus();
+}
+function wireSignup(){
+ on('signup',openSignup);
+ on('signupBack',()=>{closeSignup();el('login').hidden=false;el('signup').focus();});
+ el('signupForm').addEventListener('change',e=>{
+   if(e.target.name!=='signup-intent')return;
+   const value=e.target.value;
+   if(!Object.hasOwn(signupGuidance,value))return;
+   el('signupGuide').textContent=signupGuidance[value];el('signupDetails').hidden=false;
+ });
+ on('signupForm',async()=>{
+   if(signupPending||el('signupPanel').hidden||auth.currentUser)return;
+   const intent=el('signupForm').querySelector('input[name="signup-intent"]:checked')?.value;
+   if(!Object.hasOwn(signupGuidance,intent))return;
+   signupPending=true;el('signupSubmit').disabled=true;el('signupBack').disabled=true;
+   try{
+     // Intent affects guidance only. Never persist it or use it for authorization.
+     const credential=await createUserWithEmailAndPassword(auth,el('signupEmail').value.trim(),el('signupPassword').value);
+     try{await sendEmailVerification(credential.user);if(auth.currentUser?.uid===credential.user.uid)status('Check your email for verification.');}
+     catch{if(auth.currentUser?.uid===credential.user.uid)status('Account created. Use Send verification email to try again.');}
+   }finally{signupPending=false;el('signupSubmit').disabled=false;el('signupBack').disabled=false;}
+ },'submit');
+}
 const status=t=>{el('status').textContent=t;};
 function reset(){for(const id of ['records','badges','slots','bookings','staffBookings','hospital','identity'])el(id).replaceChildren();el('password').value='';}
 function render(id,text){const n=document.createElement('article');n.textContent=text;el(id).append(n);return n;}
@@ -46,7 +80,7 @@ async function staff(){
  if(!rows.requests.length)render('hospital','No assigned hospital requests.');}catch{render('hospital','Hospital request list unavailable for this account.');}
  await bookings(true);
 }
-async function account(u){session++;reset();el('login').hidden=!!u;el('account').hidden=!u;el('donorPanel').hidden=false;el('staffPanel').hidden=true;
+async function account(u){session++;reset();closeSignup();el('login').hidden=!!u;el('account').hidden=!u;el('donorPanel').hidden=false;el('staffPanel').hidden=true;
  if(!u){status('Sign in to continue.');return;}
  el('identity').textContent=u.email||'Signed in';el('verify').hidden=u.emailVerified;el('verified').hidden=!u.emailVerified;
  if(u.emailVerified){status('Signed in.');try{await donor();}catch{status('Donation activity unavailable. Please refresh.');}}else status('Verify your email, then refresh your account.');
@@ -56,7 +90,7 @@ async function boot(){
  const config=await response.json();if(config.projectId!=='aihc-81ac1')throw Error('Invalid project');
  const app=initializeApp(config);auth=getAuth(app);db=getFirestore(app);fns=getFunctions(app,'us-central1');await setPersistence(auth,browserSessionPersistence);
  on('emailForm',()=>signInWithEmailAndPassword(auth,el('email').value.trim(),el('password').value),'submit');
- on('signup',async()=>{const u=await createUserWithEmailAndPassword(auth,el('email').value.trim(),el('password').value);await sendEmailVerification(u.user);status('Check your email for verification.');});
+ wireSignup();
  on('google',()=>signInWithPopup(auth,new GoogleAuthProvider()));on('logout',()=>signOut(auth));on('verify',()=>sendEmailVerification(auth.currentUser));
  on('reload',async()=>{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);await account(auth.currentUser);});
  on('donor',donor);on('staff',staff);
