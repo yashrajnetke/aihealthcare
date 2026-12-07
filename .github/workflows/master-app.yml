@@ -1,0 +1,185 @@
+name: AI Health Care Plus validation
+on:
+  pull_request:
+    branches: [feature/initial-flutter-app]
+    paths:
+      - 'master_app/**'
+      - 'functions/master_provider*.js'
+      - 'functions/plus_*.js'
+      - 'emulator-tests/master-provider.cjs'
+      - 'emulator-tests/plus-developer.cjs'
+      - 'functions/scripts/seed-plus-developer.cjs'
+      - 'functions/index.js'
+      - 'functions/hospital_bed*.js'
+      - 'functions/directed_blood_requests.js'
+      - 'lib/directed_blood_requests.dart'
+      - 'firestore.directed-blood.indexes.json'
+      - 'lib/hospital_bed_booking.dart'
+      - 'lib/appointments.dart'
+      - 'lib/main.dart'
+      - 'analysis_options.yaml'
+      - 'firebase.plus-dev.json'
+      - '.github/workflows/master-app.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staff-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: master_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=android --org com.diems --project-name aihplus .
+      - name: Remove generated template test and lint configuration only
+        run: |
+          rm -f test/widget_test.dart
+          printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
+      - name: Set Android launcher label
+        run: sed -i 's/android:label="aihplus"/android:label="AI Health Care Plus"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - name: Compile with validated Firebase client configuration when available
+        id: configured
+        env:
+          PLUS_CONFIG: ${{ vars.AIHC_PLUS_FIREBASE_CONFIG }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          raw = os.environ.get('PLUS_CONFIG', '') or Path('firebase-client-config.json').read_text(encoding='utf-8')
+          if not raw:
+              print('::warning::No Plus Firebase registration configuration. Compile-only validation; no APK distributed.')
+              subprocess.run(['flutter', 'build', 'apk', '--debug'], check=True)
+          else:
+              cfg = json.loads(raw)
+              project = cfg['project_info']
+              assert project['project_id'] == 'aihc-81ac1', 'Unexpected Firebase project'
+              clients = [c for c in cfg['client'] if c['client_info'].get('android_client_info', {}).get('package_name') == 'com.diems.aihplus']
+              assert len(clients) == 1, 'Register com.diems.aihplus in Firebase first'
+              client = clients[0]
+              values = {'FIREBASE_APP_ID': client['client_info']['mobilesdk_app_id'], 'FIREBASE_API_KEY': client['api_key'][0]['current_key'], 'FIREBASE_SENDER_ID': project['project_number']}
+              assert all(isinstance(v, str) and v.strip() for v in values.values()), 'Incomplete client configuration'
+              assert values['FIREBASE_APP_ID'].startswith('1:' + values['FIREBASE_SENDER_ID'] + ':android:'), 'Unexpected Android app ID'
+              subprocess.run(['flutter', 'build', 'apk', '--debug'] + ['--dart-define=' + k + '=' + v for k,v in values.items()], check=True)
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out: out.write('ready=true\n')
+          PY
+      - if: steps.configured.outputs.ready == 'true'
+        run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus.apk
+      - if: steps.configured.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIHealthCarePlus-debug-firebase-configured
+          path: master_app/build/app/outputs/flutter-apk/AIHealthCarePlus.apk
+          if-no-files-found: error
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check functions/master_provider.js
+      - run: node --check functions/plus_doctor_registration.js
+      - run: node --test functions/master_provider_policy.test.js functions/plus_access_policy.test.js
+  provider-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --prefix emulator-tests --no-audit --no-fund
+      - run: npm install --prefix functions --no-audit --no-fund
+      - name: Verify Plus provider operations in isolated Firestore
+        env:
+          CI: 'true'
+          GCLOUD_PROJECT: demo-aihealthcare
+        run: emulator-tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-aihealthcare --config firebase.json "node --test emulator-tests/master-provider.cjs"
+
+  developer-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --prefix emulator-tests --no-audit --no-fund
+      - run: npm install --prefix functions --no-audit --no-fund
+      - name: Verify callable exports
+        working-directory: functions
+        run: node -e "const a=require('./index'); for(const n of ['getMasterProviderAccessV1','listMasterBedsV1','reviewMasterBedV1','listMasterBloodStockV1','updateMasterBloodStockV1','submitPlusDoctorRegistrationV1','getPlusDoctorRegistrationStatusV1','reviewPlusDoctorRegistrationV1','listHospitalBedOffersV1','requestHospitalBedV1','listHospitalBedRequestsV1','listAssignedHospitalBedRequestsV1','listAssignableHospitalBedsV1','confirmHospitalBedV1','updateHospitalBedRequestV1','listDirectedBloodBanksV1','createDirectedBloodRequestV1','listMyDirectedBloodRequestsV1','listAssignedBloodRequestsV1','updateDirectedBloodRequestV1']) if(typeof a[n]!=='function') throw Error(n+' missing')"
+        env:
+          GCLOUD_PROJECT: demo-aihealthcare
+      - name: Test dummy account and synthetic data lifecycle
+        env:
+          CI: 'true'
+          GCLOUD_PROJECT: demo-aihealthcare
+        run: emulator-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-aihealthcare --config firebase.plus-dev.json "node --test emulator-tests/plus-developer.cjs"
+
+  offline-demo-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: master_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=android --org com.diems --project-name aihplus .
+      - run: |
+          rm -f test/widget_test.dart
+          printf 'analyzer:\n  errors:\n    deprecated_member_use: info\n' > analysis_options.yaml
+      - name: Isolate demo Android application identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path('android/app/build.gradle.kts')
+          if not gradle.exists():
+              gradle = Path('android/app/build.gradle')
+          s = gradle.read_text()
+          import re
+          s, count = re.subn(r'(applicationId\s*(?:=\s*)?")com\.diems\.aihplus(")', r'\g<1>com.diems.aihplus.demo\g<2>', s)
+          assert count == 1, 'Unable to isolate demo application ID'
+          gradle.write_text(s)
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          s = manifest.read_text().replace('android:label="aihplus"', 'android:label="AIHC Plus Demo"')
+          assert 'android:label="AIHC Plus Demo"' in s
+          manifest.write_text(s)
+          PY
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos lib/demo_main.dart test/demo_flow_test.dart
+      - run: flutter test test/demo_flow_test.dart
+      - run: flutter build apk --debug --target lib/demo_main.dart
+      - run: cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/AIHealthCarePlus-Demo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIHealthCarePlus-offline-developer-demo
+          path: master_app/build/app/outputs/flutter-apk/AIHealthCarePlus-Demo.apk
+          if-no-files-found: error

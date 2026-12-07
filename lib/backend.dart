@@ -1,5 +1,7 @@
 import 'blood_push.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'push_settings.dart';
+import 'staging_firebase.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -24,6 +26,9 @@ class HealthBackend {
   }
 
   Future<bool> loginWithGoogle() async {
+    if (aihcStaging) {
+      throw FirebaseAuthException(code: 'staging-email-password-only');
+    }
     await _initializeGoogle();
     try {
       final account = await GoogleSignIn.instance.authenticate();
@@ -45,6 +50,19 @@ class HealthBackend {
   }
 
   static Future<void> initialize() async {
+    if (aihcStaging) {
+      final staging = stagingFirebaseOptions();
+      if (Firebase.apps.any((app) => app.name == '[DEFAULT]')) {
+        final existing = Firebase.app().options;
+        if (existing.projectId != staging.projectId ||
+            existing.appId != staging.appId) {
+          throw StateError('Unexpected Firebase staging project');
+        }
+        return;
+      }
+      await Firebase.initializeApp(options: staging);
+      return;
+    }
     const key = String.fromEnvironment('FIREBASE_API_KEY');
     if (key.isEmpty) {
       throw StateError('Firebase configuration is missing');
@@ -76,6 +94,7 @@ class HealthBackend {
     final auth = FirebaseAuth.instance;
     final owner=auth.currentUser?.uid;
     if(owner!=null){try{await BloodPush.detach(owner);}catch(_){/* Continue sign-out. */}}
+    await PushPreferences.logoutCleanup();
     final googleUser = auth.currentUser?.providerData.any(
       (provider) => provider.providerId == 'google.com',
     ) ?? false;

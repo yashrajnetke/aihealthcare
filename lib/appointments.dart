@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'location_field.dart';
+import 'appointment_communication.dart';
+import 'clinical_records.dart';
 
 class Appointments extends StatefulWidget {
   const Appointments({super.key, this.providerView = false,this.donation=false});
@@ -16,8 +19,18 @@ class _AppointmentsState extends State<Appointments> {
   String message = '';
   List<Map<String,dynamic>> slots = [], appointments = [];
 
-  @override void initState() { super.initState(); refresh(); }
-  @override void dispose() { city.dispose(); super.dispose(); }
+  Timer? syncTimer;
+  DateTime? lastSync, retryAfter;
+  int failures=0;
+  @override void initState() {
+    super.initState(); refresh();
+    if(!widget.providerView)syncTimer=Timer.periodic(const Duration(seconds:5),(_){
+      if(!mounted||busy||!authorized||WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed||ModalRoute.of(context)?.isCurrent!=true)return;
+      if(retryAfter?.isAfter(DateTime.now())==true)return;
+      refresh(automatic:true);
+    });
+  }
+  @override void dispose() { syncTimer?.cancel(); city.dispose(); super.dispose(); }
 
   Future<Map<String,dynamic>> call(String name, Map<String,dynamic> args) async {
     if (!authorized) throw StateError('Session changed');
@@ -50,17 +63,18 @@ class _AppointmentsState extends State<Appointments> {
     }
     return 'Appointment service unavailable. Contact the clinic directly.';
   }
-  Future<void> refresh() async {
+  Future<void> refresh({bool automatic=false}) async {
     if (busy || !authorized) return;
-    setState(() { busy=true; message=''; appointments=[]; });
+    setState(() { busy=true; if(!automatic){message='';appointments=[];} });
     try {
       final data=await call('listAppointmentsV1',{'providerView':widget.providerView,if(widget.donation)'kind':'donation'});
       if (mounted && authorized) setState(() {
         appointments=rows(data['appointments']);
-        if (appointments.isEmpty) message='No appointments returned.';
+        lastSync=DateTime.now(); failures=0; retryAfter=null;
+        if (!automatic) message=appointments.isEmpty?'No appointments returned.':'';
       });
     } catch(error) {
-      if(mounted) setState(()=>message=failure(error));
+      if(mounted) setState((){appointments=[];lastSync=null;failures++;retryAfter=DateTime.now().add(Duration(seconds:failures>=3?60:15));message=failure(error);});
     } finally {
       if(mounted) setState(()=>busy=false);
     }
@@ -172,6 +186,10 @@ class _AppointmentsState extends State<Appointments> {
           FilledButton(onPressed:busy?null:()=>act(row,'confirm'),child:const Text('Confirm appointment')),
           OutlinedButton(onPressed:busy?null:()=>act(row,'decline'),child:const Text('Decline')),
         ],
+        if(!available && !widget.providerView && ['confirmed','canceled','providerCanceled'].contains(state))
+          OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>AppointmentCommunication(api:call,appointmentId:row['id'] as String))),child:const Text('Appointment communication')),
+        if(!available && !widget.providerView && ['confirmed','canceled','providerCanceled'].contains(state))
+          OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ClinicalRecords(api:call,appointmentId:row['id'] as String))),child:const Text('Medical reports and prescriptions')),
         if(!available && future && widget.providerView && state=='confirmed')
           OutlinedButton(onPressed:busy?null:()=>act(row,'withdraw'),child:const Text('Withdraw appointment')),
         if(!available && future && !widget.providerView && ['requested','confirmed'].contains(state))
@@ -191,7 +209,8 @@ class _AppointmentsState extends State<Appointments> {
       ],
       const Divider(),
       Text(widget.providerView?'Assigned requests':'My appointment requests',style:Theme.of(context).textTheme.titleLarge),
-      OutlinedButton(onPressed:busy?null:refresh,child:const Text('Refresh requests')),
+      OutlinedButton(onPressed:busy?null:()=>refresh(),child:const Text('Refresh requests')),
+      if(!widget.providerView&&lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
       for(final row in appointments) tile(row,available:false),
       if(busy) const LinearProgressIndicator(),
       if(message.isNotEmpty) Semantics(liveRegion:true,child:Text(message)),

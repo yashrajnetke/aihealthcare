@@ -19,7 +19,7 @@ module.exports = function appointmentFunctions(db) {
     return doc.exists && doc.data().active === true;
   }
   function publicSlot(id, s) {
-    return {id,kind:s.kind==='donation'?'donation':'clinic', providerName:s.providerName, facility:s.facility, city:s.cityKey, startMs:s.startMs};
+    return {id,...(s.kind==='donation'?{kind:'donation'}:{}), providerName:s.providerName, facility:s.facility, city:s.cityKey, startMs:s.startMs};
   }
   function publicRequest(id, s) {
     return {...publicSlot(id,s), state:s.state};

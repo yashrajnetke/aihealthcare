@@ -1,3 +1,5 @@
 analyzer:
+  exclude:
+    - master_app/**
   errors:
     deprecated_member_use: info

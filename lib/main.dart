@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'push_settings.dart';
 import 'auth_gate.dart';
 import 'app_guide.dart';
 import 'backend.dart';
@@ -7,12 +10,14 @@ import 'safety_share.dart';
 import 'donor_area_map.dart';
 import 'phone_access.dart';
 import 'blood_push.dart';
+import 'staging_firebase.dart';
 import 'profile.dart';
 import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
 import 'blood_coordination.dart';
+import 'directed_blood_requests.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -25,6 +30,7 @@ import 'visit_history.dart';
 import 'appointments.dart';
 import 'hospital_resources.dart';
 import 'appointment_inbox.dart';
+import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
 
@@ -51,7 +57,11 @@ class _HealthAppState extends State<HealthApp> {
   Widget build(BuildContext context) => ThemeScope(controller: controller,
     child: ListenableBuilder(listenable: controller, builder: (context, _) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'AI Health Care',
+    title: aihcStaging ? 'AI Health Care Staging' : 'AI Health Care',
+    builder: (context, child) => aihcStaging
+        ? Banner(message: 'STAGING', location: BannerLocation.topEnd,
+            child: child ?? const SizedBox.shrink())
+        : child ?? const SizedBox.shrink(),
     theme: ThemeData(
       colorSchemeSeed: const Color(0xffd93259),
       useMaterial3: true,
@@ -135,6 +145,7 @@ class _ShellState extends State<Shell> {
       action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
+      action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
       action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
       action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
@@ -145,6 +156,7 @@ class _ShellState extends State<Shell> {
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
       action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
+      action(Icons.bed_outlined, 'Hospital bed request', 'Request review by authorized hospital staff', () => open(const HospitalBedBooking())),
       action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
       action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
@@ -178,6 +190,7 @@ class _ShellState extends State<Shell> {
     const AccountVerification(),
     const ProfileEditor(),
     action(Icons.phone_android, 'Link verified phone', 'Add SMS sign-in to this account', () => open(const PhoneAccess(link:true))),
+    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
     action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => open(const Appointments(providerView:true,donation:true))),
