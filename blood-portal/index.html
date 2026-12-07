@@ -1,4 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Blood donation | AI Health Care</title><link rel="stylesheet" href="portal.css"></head><body><header><b>AI Health Care</b><span>Blood donation</span></header><main>
 <section id="login"><h1>Donate blood</h1><p>Manage your donation appointments or work with your facility’s requests.</p><form id="emailForm"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button><button type="button" id="signup">Create account</button></form><button id="google">Continue with Google</button></section>
-<section id="account" hidden><div class="row"><h1>Donation dashboard</h1><button id="logout">Sign out</button></div><p id="identity"></p><button id="verify" hidden>Send verification email</button><button id="reload">Refresh account</button><div id="verified" hidden><nav><button id="donor">My donation activity</button><button id="staff">Facility workspace</button></nav><section id="donorPanel"><h2>My donation activity</h2><p id="badges"></p><div id="records"></div><h3>Request a donation appointment</h3><form id="search"><label>Facility city<input id="city" required maxlength="100"></label><button>Search slots</button></form><div id="slots"></div><h3>My appointments</h3><div id="bookings"></div></section><section id="staffPanel" hidden><h2>Facility workspace</h2><p>Access is checked against the assigned account on the server.</p><div id="hospital"></div><h3>Donation bookings</h3><div id="staffBookings"></div></section></div></section>
+<section id="signupPanel" hidden aria-labelledby="signupTitle">
+<h1 id="signupTitle" tabindex="-1">Create an account</h1>
+<form id="signupForm">
+<fieldset class="signup-choices"><legend>How will you use AI Health Care?</legend>
+<label><input type="radio" name="signup-intent" value="donor" required> Donor</label>
+<label><input type="radio" name="signup-intent" value="blood-bank" required> Blood Bank</label>
+</fieldset>
+<div id="signupDetails" hidden>
+<p id="signupGuide" aria-live="polite"></p>
+<label>Email<input id="signupEmail" type="email" required autocomplete="email"></label>
+<label>Password<input id="signupPassword" type="password" required autocomplete="new-password"></label>
+<button id="signupSubmit" type="submit">Create account</button>
+</div>
+<button id="signupBack" type="button">Back to sign in</button>
+</form></section>
+<section id="account" hidden><div class="row"><h1>Donation dashboard</h1><button id="logout">Sign out</button></div><p id="identity"></p><button id="verify" hidden>Send verification email</button><button id="reload">Refresh account</button><div id="verified" hidden><nav><button id="donor">My donation activity</button><button id="staff">Facility workspace</button></nav><section id="donorPanel"><h2>My donation activity</h2><p id="badges"></p><div id="records"></div><h3>Request a donation appointment</h3><form id="search"><label>Facility city<input id="city" required maxlength="100"></label><button>Search slots</button></form><div id="slots"></div><h3>My appointments</h3><div id="bookings"></div></section><section id="staffPanel" hidden><h2>Facility workspace</h2><p>Access requires a facility assignment verified by the server. If you are waiting for assignment, contact your Blood Bank administrator. Creating an account does not grant facility access.</p><div id="hospital"></div><h3>Donation bookings</h3><div id="staffBookings"></div></section></div></section>
 <p role="status" id="status" aria-live="polite">Connecting…</p><footer>For urgent blood needs, contact the treating hospital directly.</footer></main><script type="module" src="portal.js"></script></body></html>
