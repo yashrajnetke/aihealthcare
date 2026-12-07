@@ -74,3 +74,11 @@ test('donation slots, reminders, staff-only idempotent completion and verified h
  const record=await db.doc('users/'+donor+'/donations/verified_'+id).get();
  assert.equal(record.get('source'),'hospital-verified');assert.equal(record.get('bloodGroup'),'A-');
 });
+test('map lists consented coarse cells only and withdrawal removes them',async()=>{
+ const who='map_donor';await db.doc('donorAvailabilityV1/'+who).set({cityKey:city,bloodGroup:'B-',updatedAt:Timestamp.now()});
+ await deny('setDonorAreaV1',who,{latCell:900,lngCell:3750},'invalid-argument');
+ await call('setDonorAreaV1',who,{consent:true,latCell:900,lngCell:3750});
+ const list=()=>call('listDonorAreasV1',owner,{city,group:'B-'});
+ assert.deepEqual((await list()).areas,[{lat:18,lng:75,count:1}]);
+ await call('setDonorAreaV1',who,{enabled:false});assert.deepEqual((await list()).areas,[]);
+});

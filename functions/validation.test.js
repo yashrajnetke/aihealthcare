@@ -26,3 +26,8 @@ test('rejects malformed or oversized model identifiers including trailing line b
   }
   for (const value of ['gemini-2.5-flash','gemini-2.5-pro','gemini-flash-latest','gemini-2.5-flash-preview-09-2025']) assert.equal(validModel(value),true);
 });
+test('follow-up context needs explicit consent and accepts a single bounded exchange',()=>{
+ const {previousTurn}=require('./validation'),previous={question:'Where is history?',answer:'Open Donation history.'};
+ assert.deepEqual(previousTurn({previous}),[]);assert.equal(previousTurn({includePrevious:true,previous:{...previous,answer:'x'.repeat(4001)}}),null);
+ assert.deepEqual(previousTurn({includePrevious:true,previous}).map(v=>v.role),['user','model']);
+});

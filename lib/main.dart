@@ -4,6 +4,8 @@ import 'app_guide.dart';
 import 'backend.dart';
 import 'community_blood.dart';
 import 'safety_share.dart';
+import 'donor_area_map.dart';
+import 'phone_access.dart';
 import 'blood_push.dart';
 import 'profile.dart';
 import 'account_verification.dart';
@@ -135,6 +137,7 @@ class _ShellState extends State<Shell> {
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
       action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
+      action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
       action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
@@ -174,6 +177,7 @@ class _ShellState extends State<Shell> {
     const Icon(Icons.person, size: 64),
     const AccountVerification(),
     const ProfileEditor(),
+    action(Icons.phone_android, 'Link verified phone', 'Add SMS sign-in to this account', () => open(const PhoneAccess(link:true))),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
     action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => open(const Appointments(providerView:true,donation:true))),

@@ -5,9 +5,17 @@ function validateQuestion(data) {
   const question = data.question.trim();
   return question.length >= 3 && question.length <= 1500 ? question : null;
 }
+function previousTurn(data){
+  if(data?.includePrevious!==true)return [];
+  const old=data.previous;
+  const question=validateQuestion({question:old?.question,consent:true});
+  const answer=old?.answer;
+  if(!question||typeof answer!=='string'||!answer.trim()||answer.length>4000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(answer))return null;
+  return [{role:'user',parts:[{text:question}]},{role:'model',parts:[{text:answer}]}];
+}
 function validModel(model) {
   return typeof model === 'string' && model.length <= 128 &&
     /^gemini-[a-zA-Z0-9][a-zA-Z0-9.-]*(?![\s\S])/.test(model) &&
     /[a-zA-Z0-9]$/.test(model) && !model.includes('..');
 }
-module.exports = { validateQuestion, validModel };
+module.exports = { validateQuestion, validModel, previousTurn };

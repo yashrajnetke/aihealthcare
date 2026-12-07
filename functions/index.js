@@ -2,7 +2,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { validateQuestion, validModel } = require('./validation');
+const { validateQuestion, validModel, previousTurn } = require('./validation');
 const { readProviderAnswer } = require('./provider_answer');
 const { replyLanguage, quotaCount, educationMode } = require('./request_policy');
 initializeApp();
@@ -21,6 +21,8 @@ exports.healthEducationV1 = onCall({
   }
   const question = validateQuestion(request.data);
   if (!question) throw new HttpsError('invalid-argument', 'Consent and a valid question are required.');
+  const history = previousTurn(request.data);
+  if (!history) throw new HttpsError('invalid-argument','Invalid previous exchange.');
   const language = replyLanguage(request.data.language);
   if (!language) throw new HttpsError('invalid-argument', 'Unsupported response language.');
   const mode = educationMode(request.data.mode);
@@ -59,7 +61,7 @@ exports.healthEducationV1 = onCall({
         signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
           systemInstruction: {parts: [{text: 'You provide general blood donation and health education only. Do not diagnose, prescribe, determine donor eligibility or blood compatibility, or replace professional care. For urgent or dangerous symptoms or urgent blood needs, advise contacting local emergency services or the treating hospital immediately. Never claim to have checked blood availability. Be concise, state uncertainty, and do not solicit identifying details. Reply in ' + language + '. Safety constraints apply in every language. ' + mode}]},
-          contents: [{role: 'user', parts: [{text: question}]}],
+          contents: [...history,{role: 'user', parts: [{text: question}]}],
           generationConfig: {maxOutputTokens: 768, temperature: 0.2},
         }),
       });

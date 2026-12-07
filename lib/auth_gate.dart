@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'backend.dart';
+import 'phone_access.dart';
 import 'emergency_assistance.dart';
 
 // Public emergency navigation never depends on authentication or Firebase.
@@ -290,6 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: busy ? null : submitGoogle,
                 child: const Text('Continue with Google'),
               ),
+              TextButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PhoneAccess())),child:const Text('Continue with phone')),
             ],
           ],
         ))),
