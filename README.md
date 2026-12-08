@@ -11,19 +11,34 @@ Flutter Android application for blood donation assistance, personal health tools
 | Current package version | `0.1.0+1` (multiple builds share this version; identify builds by commit/run, not version alone) |
 | UI reference | [Original Figma design](https://www.figma.com/design/odk7YpOSj2OTSQFTp0A9nE) |
 
-## Latest verified APK and installation
+## Verified patient and Plus debug APKs (7 December 2026)
 
-**Recommended development APK at audit snapshot (1 December 2026):** [Download aihealthcare-debug ZIP](https://github.com/yashrajnetke/aihealthcare/actions/runs/46684712048/artifacts/15510640360).
+| App | Download | What passed |
+|---|---|---|
+| AI Health Care (patient) | [Debug APK ZIP](https://github.com/yashrajnetke/aihealthcare/actions/runs/47844298754/artifacts/16071346993) | [Android integration](https://github.com/yashrajnetke/aihealthcare/actions/runs/47844298754): Flutter analysis/tests, backend tests, development signing, install and signed-out login-screen smoke on Android emulator |
+| AI Health Care Plus (staff) | [Firebase-configured debug APK ZIP](https://github.com/yashrajnetke/aihealthcare/actions/runs/47842962118/artifacts/16070501339) | [Plus CI](https://github.com/yashrajnetke/aihealthcare/actions/runs/47842962118): Flutter analysis/tests, configured build, provider and synthetic-data checks in isolated Firestore; no signed-in Android smoke test |
 
-- Source commit: [`8adbee9160a63448a1b4e2a9255b93e265a9db5b`](https://github.com/yashrajnetke/aihealthcare/commit/8adbee9160a63448a1b4e2a9255b93e265a9db5b).
-- GitHub Actions [run #134](https://github.com/yashrajnetke/aihealthcare/actions/runs/46684712048): Flutter analysis, Flutter tests, backend checks, APK compilation, signing certificate policy and signed-out Android emulator smoke all succeeded. This is not a complete logged-in end-to-end or physical-device test.
-- Archive size: **108,430,857 bytes (108.431 MB decimal; approximately 103.41 MiB)**. This is GitHub's ZIP artifact size, not raw APK or installed size.
-- Build type: debug with registered development signing certificate; not a production-signed release.
-- Sign into GitHub if required, download and extract the ZIP, then install the contained `app-debug.apk` on a compatible Android device. Permit installation from the selected trusted source only if needed. If Android rejects an update because of incompatible signing, do not uninstall an existing app with unsynced data without backing it up. Real Google sign-in and account behavior require device verification.
+[PR #52](https://github.com/yashrajnetke/aihealthcare/pull/52) integrated both app entry points and the shared workflows. Patient APK source: `b5a906a`. Staff APK source: `2bcbfc3`, with [no file differences](https://github.com/yashrajnetke/aihealthcare/compare/2bcbfc36c10c7858612e420ff8df1c9c063f381a...b5a906ab51a8d055333e017a67974a8c87d470e7) from the patient build source. The separate offline staff demo cannot receive patient requests. The links above are standard development builds, not staging builds or a production release.
+
+Sign into GitHub if prompted, extract the downloaded ZIP and install the included APK. Do not uninstall an existing app with unsynced data just to bypass a signing conflict.
+
+| Workflow | Verified in isolated tests | Still to verify on devices |
+|---|---|---|
+| Patient to verified blood bank | Request mapping, bank-specific access, deduplication and acknowledgement returning to patient | Sign into both apps; use **Write to a verified blood bank** and measure when the request first appears. Directed requests do not carry the community urgency field. |
+| Patient to hospital for a bed | Assigned queue, bed confirmation and admission status returning to patient | Confirm real-device request/response transport and timing with synthetic accounts in staging. |
+| Doctor schedule and booking | Published slots, appointment status and consent-bound communication | Doctor TOTP and authenticated app-to-app workflow. |
+| Clinical reports and prescriptions | Authorized clinician entry and patient-consent controls for appointment-linked records | Authenticated device flow; broader attachment workflow and production permissions are separate. |
+| Community donor requests and private features | [Seven isolated Firebase emulator jobs](https://github.com/yashrajnetke/aihealthcare/actions/runs/47844298682), including community blood, care planning, appointments and prescription records | Live phone OTP, FCM receipt, donor/location behavior, backend deployment and web hosting. |
+
+Plus checks the visible foreground queue every five seconds in normal conditions. This is not a measured response time. Use the [isolated staging runbook](master_app/STAGING_PAIR.md) for device acceptance and [report comparison](coordination/REPORT_IMPLEMENTATION.md) for broader feature implementation notes.
+
+## Historical feature audit (1 December 2026)
+
+The tables and earlier build references below are retained as a historical snapshot. Use the verified pair and status above for current evidence.
 
 Source audit revision: [`86e6698`](https://github.com/yashrajnetke/aihealthcare/commit/86e66987d140d50a027585439eb89be451520715). Git comparison against the verified APK revision showed only three coordination JSON changes, no app code changes. Open feature PRs are **not** included simply because their code exists in a separate branch.
 
-## Feature status and verification matrix
+### Historical feature status and verification matrix
 
 **Legend:** Implemented = code integrated in reviewed source; Automated = relevant automated tests exist and/or previously observed checks passed; Emulator = scoped isolated emulator test passed; Pending = incomplete or not integrated; Live unverified = deployed services/device behavior not confirmed. A successful aggregate workflow is not proof of every UI action or external service. No feature is declared production-ready merely from this audit.
 
@@ -182,7 +197,7 @@ All sizes refer to compressed ZIP artifacts. Workflow result is the run's snapsh
 
 ## Testing evidence and pending development
 
-- [Latest Android CI #134](https://github.com/yashrajnetke/aihealthcare/actions/runs/46684712048) — all current build/backend and signed-out emulator jobs passed.
+- [Android CI #134 at original audit](https://github.com/yashrajnetke/aihealthcare/actions/runs/46684712048) — all current build/backend and signed-out emulator jobs passed.
 - [Combined appearance and inbox #116](https://github.com/yashrajnetke/aihealthcare/actions/runs/46680514354) — 53 Flutter tests reported in checkpoint, backend/build/signing/signed-out emulator passed.
 - [Firebase emulator CI](https://github.com/yashrajnetke/aihealthcare/actions/runs/46681826738) — rule and appointment suites passed; checkpoint records five rule tests and one appointment transaction test. Uses isolated demo project and actual callable handler, not deployed HTTP transport.
 - [Verification recovery CI](https://github.com/yashrajnetke/aihealthcare/actions/runs/46681704879) — independent Flutter checks passed; live verification not tested.
