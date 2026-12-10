@@ -163,6 +163,65 @@ service cloud.firestore {
       && request.resource.data.startedAt == resource.data.startedAt;
    allow delete: if verified() && owner(uid);
   }
+  // Opt-in Spark pilot: one review request per verified patient and bank.
+  // All directory entries and staff memberships are administrator-provisioned.
+  function sparkVerified() {
+   return request.auth != null && request.auth.token.email_verified == true;
+  }
+  function sparkBankActive(bank) {
+   return bank.matches('^[A-Za-z0-9_-]{1,128}$')
+     && exists(/databases/$(database)/documents/sparkBankDirectoryV1/$(bank))
+     && get(/databases/$(database)/documents/sparkBankDirectoryV1/$(bank)).data.active == true
+     && exists(/databases/$(database)/documents/verifiedBloodBanksV1/$(bank))
+     && get(/databases/$(database)/documents/verifiedBloodBanksV1/$(bank)).data.active == true
+     && get(/databases/$(database)/documents/verifiedBloodBanksV1/$(bank)).data.verified == true;
+  }
+  function sparkBankStaff(bank) {
+   let g = get(/databases/$(database)/documents/masterProviderMembersV1/$(request.auth.uid)).data;
+   let t = request.auth.token;
+   return sparkVerified() && t.firebase.sign_in_second_factor == 'totp'
+     && t.auth_time is int && t.auth_time > 0
+     && t.auth_time * 1000 <= request.time.toMillis()
+     && request.time.toMillis() - t.auth_time * 1000 < 28800000
+     && g.active == true && g.role == 'bloodBank' && g.duty == 'stockManager'
+     && g.organizationId == bank && g.accessUntilMs is int
+     && g.accessUntilMs > request.time.toMillis()
+     && g.minAuthTime is int && g.minAuthTime >= 0 && t.auth_time >= g.minAuthTime
+     && sparkBankActive(bank);
+  }
+  match /sparkBankDirectoryV1/{bank} {
+   allow get: if sparkVerified() && sparkBankActive(bank);
+   // No client directory writes or bulk listing.
+   match /reviews/{patient} {
+    function patientOwner() { return sparkVerified() && owner(patient); }
+    function validNew() {
+     let d=request.resource.data;
+     return d.keys().hasAll(['bloodGroup','component','units','consent','state','createdAt','updatedAt'])
+       && d.keys().hasOnly(['bloodGroup','component','units','consent','state','createdAt','updatedAt'])
+       && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+       && d.component in ['redCells','platelets','plasma','wholeBlood']
+       && d.units is int && d.units >= 1 && d.units <= 20
+       && d.consent == true && d.state == 'requested'
+       && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+    function stateOnly() {
+     return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','updatedAt'])
+       && request.resource.data.updatedAt == request.time;
+    }
+    allow get: if patientOwner() || sparkBankStaff(bank);
+    allow list: if sparkBankStaff(bank) && request.query.limit <= 50;
+    allow create: if patientOwner() && sparkBankActive(bank) && validNew();
+    allow update: if stateOnly() && (
+       (patientOwner() && resource.data.state in ['requested','acknowledged']
+          && request.resource.data.state == 'canceled')
+       || (sparkBankStaff(bank) && (
+          (resource.data.state == 'requested' && request.resource.data.state in ['acknowledged','declined'])
+          || (resource.data.state == 'acknowledged' && request.resource.data.state == 'closed')
+       ))
+    );
+    // No client deletes or reopening terminal requests.
+   }
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }
