@@ -35,6 +35,7 @@ import 'appointment_inbox.dart';
 import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
+import 'service_availability.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
 // reviewed in the target project. Staging builds exercise the real adapter.
@@ -100,6 +101,19 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  void openServer(Widget screen, String feature, {Widget? alternative, String? alternativeLabel}) {
+    if (serverWorkflowsEnabled) {
+      open(screen);
+    } else {
+      open(ServiceUnavailableScreen(
+        feature: feature,
+        alternativeLabel: alternativeLabel,
+        onAlternative: alternative == null ? null : () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => alternative)),
+      ));
+    }
+  }
+
   void openReminders() {
     final backup = !_reminderBackupEnabled || Firebase.apps.isEmpty ? null
         : FirestoreReminderBackup(FirebaseAuth.instance, FirebaseFirestore.instance);
@@ -117,10 +131,10 @@ class _ShellState extends State<Shell> {
       case GuideDestination.facilities: open(const BloodBankFinder());
       case GuideDestination.history: open(const DonationHistory());
       case GuideDestination.doctors: open(const DoctorFinder());
-      case GuideDestination.appointments: open(const Appointments());
-      case GuideDestination.beds: open(const HospitalBedBooking());
-      case GuideDestination.prescriptions: open(const PrescriptionRecords());
-      case GuideDestination.carePlanner: open(const PrivateCarePlanner());
+      case GuideDestination.appointments: openServer(const Appointments(), 'Clinic appointments', alternative: const DoctorFinder(), alternativeLabel: 'Find doctors');
+      case GuideDestination.beds: openServer(const HospitalBedBooking(), 'Hospital bed requests', alternative: const BloodBankFinder(), alternativeLabel: 'Find hospitals');
+      case GuideDestination.prescriptions: open(const PrescriptionRecords(spark: !serverWorkflowsEnabled));
+      case GuideDestination.carePlanner: open(const PrivateCarePlanner(spark: !serverWorkflowsEnabled));
       case GuideDestination.reminders: openReminders();
       case GuideDestination.ai: select(3);
       case GuideDestination.government: open(const OfficialHealthServices());
@@ -161,33 +175,37 @@ class _ShellState extends State<Shell> {
         ),
       ),
       const SizedBox(height: 12),
+      if (!serverWorkflowsEnabled) ...[
+        const ServiceAvailabilityNotice(),
+        const SizedBox(height: 12),
+      ],
       Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
-      action(Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => open(const CommunityBlood())),
+      action(Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => openServer(const CommunityBlood(), 'Live volunteer matching', alternative: const BloodBankFinder(), alternativeLabel: 'Find blood banks')),
       action(Icons.share_location, 'Trusted contact location', 'Share a live location privately for 15 minutes', () => open(const SafetyShare())),
-      action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
+      action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => openServer(const CommunityBlood(inbox:true), 'Volunteer invitations')),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
-      action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
-      action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
+      action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => openServer(const DirectedBloodRequests(), 'Direct blood bank requests', alternative: const BloodBankFinder(), alternativeLabel: 'Find blood banks')),
+      action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => openServer(const BloodCoordination(), 'Hospital blood coordination', alternative: const BloodBankFinder(), alternativeLabel: 'Find blood banks')),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
-      action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
+      action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => openServer(const DonorAreaMap(), 'Donor area map', alternative: const BloodBankFinder(), alternativeLabel: 'Find facilities')),
       action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
-      action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
+      action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => openServer(const Appointments(donation:true), 'Donation appointments', alternative: const BloodBankFinder(), alternativeLabel: 'Find blood banks')),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
       Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
-      action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
-      action(Icons.bed_outlined, 'Hospital bed request', 'Request review by authorized hospital staff', () => open(const HospitalBedBooking())),
-      action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
-      action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
+      action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => openServer(const HospitalResources(), 'Hospital availability', alternative: const BloodBankFinder(), alternativeLabel: 'Find hospitals')),
+      action(Icons.bed_outlined, 'Hospital bed request', 'Request review by authorized hospital staff', () => openServer(const HospitalBedBooking(), 'Hospital bed requests', alternative: const BloodBankFinder(), alternativeLabel: 'Find hospitals')),
+      action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => openServer(const Appointments(), 'Clinic appointments', alternative: const DoctorFinder(), alternativeLabel: 'Find doctors')),
+      action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => openServer(const AppointmentInbox(), 'Appointment updates')),
       action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
       action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
       const SizedBox(height: 12),
       Text('Everyday health', style: Theme.of(context).textTheme.titleLarge),
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education; not emergency or diagnostic care', () => select(3)),
-      action(Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner())),
-      action(Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords())),
+      action(Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner(spark: !serverWorkflowsEnabled))),
+      action(Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords(spark: !serverWorkflowsEnabled))),
       action(Icons.notifications_outlined, 'Health reminders', _reminderBackupEnabled ? 'Schedule on this device; optional account backup' : 'Schedule a private reminder on this device', openReminders),
       action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
@@ -212,13 +230,13 @@ class _ShellState extends State<Shell> {
     const AccountVerification(),
     const ProfileEditor(),
     action(Icons.phone_android, 'Link verified phone', 'Add SMS sign-in to this account', () => open(const PhoneAccess(link:true))),
-    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
+    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>openServer(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid), 'Push notifications')),
     if (ThemeScope.maybeOf(context) != null)
       action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
-    action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => open(const Appointments(providerView:true,donation:true))),
-    action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => open(const BloodCoordination(providerView: true))),
-    action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
-    action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => open(const Appointments(providerView: true))),
+    action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => openServer(const Appointments(providerView:true,donation:true), 'Staff donation scheduling')),
+    action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => openServer(const BloodCoordination(providerView: true), 'Staff blood requests')),
+    action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => openServer(const HospitalResources(providerView: true), 'Staff resource reporting')),
+    action(Icons.medical_services_outlined, 'Provider appointments', 'Authorized clinic accounts only', () => openServer(const Appointments(providerView: true), 'Staff appointments')),
     action(Icons.history, 'Donation history', 'View and manage personal records', () => open(const DonationHistory())),
     OutlinedButton.icon(onPressed: () async {
       try {
@@ -233,7 +251,15 @@ class _ShellState extends State<Shell> {
     0 => dashboard(),
     1 => const DonorDirectory(),
     2 => const BloodRequests(),
-    3 => const HealthChat(),
+    3 => serverWorkflowsEnabled ? const HealthChat() : Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('AI Health Assistant', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        const Text('Online AI is not enabled in this build. No question is sent to the server.'),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: openGuide, child: const Text('Open offline app guide')),
+      ],
+    ),
     _ => account(),
   };
 
