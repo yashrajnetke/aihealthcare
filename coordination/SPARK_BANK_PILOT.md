@@ -1,0 +1,9 @@
+# Spark bank review pilot
+
+This is an isolated opt-in workflow, not a replacement for directedBloodRequestsV1. The patient and Plus screens use the same Firestore path. No Cloud Functions or FCM are required for foreground updates.
+
+Before deployment: compare and review existing deployed rules; use synthetic accounts in a staging project; verify TOTP availability without changing Firebase billing. A trusted administrator must provision an active verifiedBloodBanksV1/{bank} record, matching sparkBankDirectoryV1/{bank} document containing only active: true and name, and an active masterProviderMembersV1 grant with role bloodBank, duty stockManager, organizationId, accessUntilMs and minAuthTime. Do not put private staff details in the directory. Never permit clients to create grants or directory entries. No production provisioning is performed by this PR.
+
+The pilot allows one immutable review record per patient per bank. The patient may cancel; authorized staff may acknowledge, decline or close. No clinical allocation, inventory management, emergency alerts, background push, automated quota enforcement across banks, actor-level audit log, retention policy or repeat-request support is provided. Do not use for real patients until these gaps and security/privacy review are resolved. Staff list is bounded to 50 records; patients open their own status via the facility code. The client rejects cached and pending-write snapshots as confirmed server status. Real-device timing is unmeasured.
+
+Acceptance: verify denied forged membership, wrong bank, expired MFA session, cross-account reads, immutable data and invalid transitions in emulator. Run both Flutter validations, then sign in on two staging devices and confirm a synthetic request and response. Review live grant revocation behavior and offline/privacy handling before any real deployment. Do not relax TOTP to make Spark work.
