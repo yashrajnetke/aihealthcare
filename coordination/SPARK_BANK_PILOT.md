@@ -13,3 +13,15 @@ Acceptance: verify denied forged membership, wrong bank, expired MFA session, cr
 - Review the two collection-scoped combinations in `firestore.spark-bank-pilot.indexes.json`. Create only these missing combinations in the authorized staging project, or merge them into its already-reviewed index configuration. Do not replace an existing index file or drop existing indexes using this pilot fragment. No index deployment runs from CI.
 - The index's default document-ID ordering breaks timestamp ties; the pager uses a snapshot cursor. Pages update live and are not a frozen snapshot across pages: use **Latest** to see newly submitted requests after browsing old pages.
 - Seed more than 50 active and more than 50 historical synthetic reviews. Verify the newest request appears first even when its ID would sort outside the old list; walk the remaining pages, test equal timestamps, and ensure updates move rows to History. The local rules emulator verifies queries and access, not staging index availability, staff sign-in, or what an already-open device shows after grant revocation.
+
+### Staff display protection
+
+Plus disables persistent Firestore cache. It hides the queue in the
+background and while checking staff access with a bounded server read on
+entry, resume and every 30 seconds while a facility is open. A denied or
+unreachable server leaves the queue hidden until a new check succeeds.
+Staff review changes use a live transaction and check the last displayed
+status before applying an update. These client checks do not replace the
+Firestore grant or TOTP checks and do not prove immediate remote
+revocation. Measure idle grant expiry, revocation, sign-out, disconnect
+and return to foreground on the actual Plus device before release.

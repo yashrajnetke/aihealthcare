@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+import 'staff_queue_access.dart';
 
 /// Separate opt-in pilot. Firestore rules, not this UI, authorize every operation.
 class SparkBankReview extends StatefulWidget {
@@ -10,7 +14,7 @@ class SparkBankReview extends StatefulWidget {
   State<SparkBankReview> createState() => _SparkBankReviewState();
 }
 
-class _SparkBankReviewState extends State<SparkBankReview> {
+class _SparkBankReviewState extends State<SparkBankReview> with WidgetsBindingObserver {
   final bankInput=TextEditingController();
   final unitsInput=TextEditingController(text:'1');
   late final String? owner=FirebaseAuth.instance.currentUser?.uid;
@@ -31,8 +35,64 @@ class _SparkBankReviewState extends State<SparkBankReview> {
   CollectionReference<Map<String,dynamic>> reviews(String code)=>FirebaseFirestore.instance
     .collection('sparkBankDirectoryV1').doc(code).collection('reviews');
 
+  final staffAccess = StaffQueueAccess();
+  StreamSubscription<User?>? _accountListener;
+  bool _foreground = true;
+
   @override
-  void dispose(){bankInput.dispose();unitsInput.dispose();super.dispose();}
+  void initState() {
+    super.initState();
+    if (!widget.staff) return;
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    _accountListener = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user?.uid != owner) staffAccess.suspend();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.staff || !mounted) return;
+    final foreground = state == AppLifecycleState.resumed;
+    if (foreground == _foreground) return;
+    setState(() {
+      _foreground = foreground;
+      queueRevision++;
+    });
+    if (!_foreground) {
+      staffAccess.suspend();
+    } else if (bank != null && authorized) {
+      _watchStaffAccess(bank!);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.staff) WidgetsBinding.instance.removeObserver(this);
+    unawaited(_accountListener?.cancel());
+    staffAccess.dispose();
+    bankInput.dispose();
+    unitsInput.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verifyStaffAccess(String code) async {
+    if (!mounted || !_foreground || !authorized || bank != code) {
+      throw StateError('Staff session unavailable');
+    }
+    final proof = await reviews(code).limit(1).get(const GetOptions(source: Source.server));
+    if (!mounted || !_foreground || !authorized || bank != code ||
+        proof.metadata.isFromCache || proof.metadata.hasPendingWrites) {
+      throw StateError('Staff access not confirmed by the server');
+    }
+  }
+
+  void _watchStaffAccess(String code) {
+    if (_foreground && authorized && bank == code) {
+      staffAccess.start(() => _verifyStaffAccess(code));
+    }
+  }
 
   // Call with a verified selected bank inside setState. Use one bounded
   // listener; changing the revision drops snapshots from an old page or bank.
@@ -80,6 +140,7 @@ class _SparkBankReviewState extends State<SparkBankReview> {
     if(!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(code)){
       setState(()=>message='Enter the bank code provided by your facility.');return;
     }
+    if(widget.staff) staffAccess.suspend();
     setState((){busy=true;message='';bank=null;queue=null;personal=null;consent=false;});
     try{
       final result=await FirebaseFirestore.instance.collection('sparkBankDirectoryV1').doc(code)
@@ -97,6 +158,7 @@ class _SparkBankReviewState extends State<SparkBankReview> {
           personal=reviews(code).doc(owner!).snapshots(includeMetadataChanges:true);
         }
       });
+      if (mounted && widget.staff) _watchStaffAccess(code);
     }catch(_){if(mounted)setState(()=>message='Bank verification failed. Confirm the code and your account.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -125,12 +187,24 @@ class _SparkBankReviewState extends State<SparkBankReview> {
   }
 
   Future<void> change(DocumentSnapshot<Map<String,dynamic>> row,String state)async{
-    if(busy||!authorized||!await confirm('Mark request '+state+'?')||!mounted||busy||!authorized)return;
+    final code = bank;
+    bool stillAllowed() => authorized && bank == code && code != null &&
+        (!widget.staff || (_foreground && staffAccess.allowed));
+    if (busy || !stillAllowed() || !await confirm('Mark request '+state+'?') ||
+        !mounted || busy || !stillAllowed()) return;
     setState((){busy=true;message='';});
     try{
-      await row.reference.update({'state':state,'updatedAt':FieldValue.serverTimestamp()})
-        .timeout(const Duration(seconds:20));
-      if(mounted&&authorized)setState(()=>message='Review status updated.');
+      // Transactions require a live server round trip. Do not queue review
+      // actions offline or silently apply them to a row whose state changed.
+      await FirebaseFirestore.instance.runTransaction<void>((transaction) async {
+        final current = await transaction.get(row.reference);
+        if (!mounted || !stillAllowed() ||
+            current.data()?['state'] != row.data()?['state']) {
+          throw StateError('Review or staff session changed');
+        }
+        transaction.update(row.reference, {'state':state,'updatedAt':FieldValue.serverTimestamp()});
+      }, timeout: const Duration(seconds: 20), maxAttempts: 3);
+      if(mounted&&stillAllowed())setState(()=>message='Review status updated.');
     }catch(_){if(mounted)setState(()=>message='Update not confirmed. Check the live status and staff access.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -148,7 +222,40 @@ class _SparkBankReviewState extends State<SparkBankReview> {
     ])));
   }
 
-  Widget staffQueue(String code) => Column(
+  Widget staffQueue(String code) =>
+      StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+    key: ValueKey(queueRevision),
+    stream: _foreground ? queue : null,
+    builder: (context, snapshot) => ListenableBuilder(
+      listenable: staffAccess,
+      builder: (context, child) {
+        if (staffAccess.allowed && _foreground) {
+          return staffQueueContents(code, snapshot);
+        }
+        if (staffAccess.state == StaffQueueAccessState.denied) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Staff access could not be confirmed. No requests are shown.'),
+              OutlinedButton(
+                onPressed: busy ? null : () {
+                  switchQueue(code, history: showHistory);
+                  _watchStaffAccess(code);
+                },
+                child: const Text('Check staff access'),
+              ),
+            ],
+          );
+        }
+        return const Text('Checking current staff access.');
+      },
+    ),
+  );
+
+  Widget staffQueueContents(
+    String code,
+    AsyncSnapshot<QuerySnapshot<Map<String,dynamic>>> snapshot,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Wrap(
@@ -166,10 +273,8 @@ class _SparkBankReviewState extends State<SparkBankReview> {
           ),
         ],
       ),
-      StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-        key: ValueKey(queueRevision),
-        stream: queue,
-        builder: (context, snapshot) {
+      Builder(
+        builder: (context) {
           if (snapshot.hasError) {
             return const Text('Queue unavailable. Check your staff access or ask your facility administrator.');
           }
@@ -237,7 +342,10 @@ class _SparkBankReviewState extends State<SparkBankReview> {
       return ListView(padding:const EdgeInsets.all(16),children:[
         const Text('Opt-in pilot. One review record per patient per bank. No emergency dispatch, stock guarantee, reservation or push alerts. Contact your treating hospital directly for urgent needs.'),
         if(widget.staff)const Text('Only assigned staff with a current approved authenticator session may read or update this queue.'),
-        TextField(controller:bankInput,enabled:!busy,decoration:const InputDecoration(labelText:'Verified facility code'),onChanged:(_)=>setState((){bank=null;queue=null;personal=null;consent=false;})),
+        TextField(controller:bankInput,enabled:!busy,decoration:const InputDecoration(labelText:'Verified facility code'),onChanged:(_){
+          if(widget.staff) staffAccess.suspend();
+          setState((){bank=null;queue=null;personal=null;consent=false;});
+        }),
         OutlinedButton(onPressed:busy?null:connect,child:const Text('Open verified bank')),
         if(busy)const LinearProgressIndicator(),
         if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message)),

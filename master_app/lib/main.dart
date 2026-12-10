@@ -27,6 +27,7 @@ Future<void> main() async {
       } else {
         await Firebase.initializeApp(options: staging);
       }
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
       runApp(const MasterApp());
       return;
     }
@@ -34,6 +35,7 @@ Future<void> main() async {
       if(!kDebugMode)throw StateError('Development mode is debug only');
       await Firebase.initializeApp(options:const FirebaseOptions(apiKey:'demo-local-only',appId:'1:123456789:android:1234567890abcdef',messagingSenderId:'123456789',projectId:'demo-aihealthcare'));
       await FirebaseAuth.instance.useAuthEmulator('10.0.2.2',9099);
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
       FirebaseFirestore.instance.useFirestoreEmulator('10.0.2.2',8080);
       FirebaseFunctions.instanceFor(region:'us-central1').useFunctionsEmulator('10.0.2.2',5001);
       runApp(const MasterApp());
@@ -44,6 +46,8 @@ Future<void> main() async {
     const sender=String.fromEnvironment('FIREBASE_SENDER_ID');
     if(appId.isEmpty||apiKey.isEmpty||sender.isEmpty) throw StateError('Configuration required');
     await Firebase.initializeApp(options:const FirebaseOptions(apiKey:apiKey,appId:appId,messagingSenderId:sender,projectId:'aihc-81ac1'));
+    // Staff review data should not be persisted to the device.
+    FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
     runApp(const MasterApp());
   } catch (_) {
     runApp(MaterialApp(home:Scaffold(body:SafeArea(child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:56),const Text('Secure connection unavailable',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:12),const Text('Check your connection or contact your administrator. No staff data has been loaded.',textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:()=>main(),child:const Text('Retry connection'))])))))));
