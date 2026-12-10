@@ -4,6 +4,256 @@ service cloud.firestore {
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   match /users/{uid} {
    allow read, create, update, delete: if owner(uid);
+   // Isolated personal planner for Spark; never grants staff or donor access.
+   match /sparkPrivateCarePlansV1/{id} {
+    function verifiedOwner() { return owner(uid) && request.auth.token.email_verified == true; }
+    function validDay(day) {
+     return day is string && day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) are written only by verified server functions.
+   match /communityRequestsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
+   match /bloodInvitationsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
+   match /bloodRequestDraftsV1/{id} {
+    allow read, delete: if owner(uid);
+    allow create: if owner(uid)
+      && request.resource.data.keys().hasAll(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.hospital is string
+      && request.resource.data.hospital.size() > 0
+      && request.resource.data.hospital.size() <= 150
+      && request.resource.data.cityKey is string
+      && request.resource.data.cityKey.size() > 0
+      && request.resource.data.cityKey.size() <= 100
+      && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+      && request.resource.data.units is int
+      && request.resource.data.units >= 1
+      && request.resource.data.units <= 20
+      && request.resource.data.state == 'notSent'
+      && request.resource.data.createdAt == request.time;
+   }
+   // Draft extension; merge with the existing deployed rules before deployment.
+   match /visitHistoryV1/{id} {
+    function validVisit() {
+     let d = request.resource.data;
+     return d.keys().hasAll(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.keys().hasOnly(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.facility is string && d.facility.size() > 0 && d.facility.size() <= 150
+       && d.city is string && d.city.size() > 0 && d.city.size() <= 100
+       && d.visitType in ['Consultation','Follow-up','Check-up','Other']
+       && d.visitedOn is timestamp && d.visitedOn <= request.time
+       && d.visitedOn >= timestamp.date(1900,1,1)
+       && d.source == 'self-reported' && d.updatedAt == request.time;
+    }
+    allow read: if owner(uid);
+    allow create: if owner(uid) && validVisit() && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid) && resource.data.source == 'self-reported'
+      && validVisit() && request.resource.data.createdAt == resource.data.createdAt;
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
+   }
+   match /donations/{id} {
+    // Patients may record personal history, but cannot manufacture or modify
+    // clinician/server provenance. Legacy records remain owner-readable.
+    function validDonationFields() {
+     let d = request.resource.data;
+     return d.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
+       && d.hospital is string && d.hospital.size() > 0 && d.hospital.size() <= 150
+       && d.hospital.matches('.*[^\\s].*')
+       && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+       && d.donationDate is timestamp
+       && d.donationDate >= timestamp.date(1899,12,31)
+       && d.donationDate <= request.time
+       && d.source == 'self-reported' && d.createdAt is timestamp;
+    }
+    allow read: if owner(uid);
+    allow create: if owner(uid) && !id.matches('verified_.*') && validDonationFields()
+      && request.resource.data.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid) && validDonationFields()
+      && resource.data.source == 'self-reported'
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hospital','bloodGroup','donationDate']);
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
+   }
+  }
+  // Review and merge with existing deployed rules before deployment.
+  match /donorAvailabilityV1/{uid} {
+   allow get: if owner(uid);
+   allow list: if request.auth != null && request.query.limit <= 50;
+   allow create, update: if owner(uid)
+     && request.resource.data.keys().hasAll(['cityKey','bloodGroup','updatedAt'])
+     && request.resource.data.keys().hasOnly(['cityKey','bloodGroup','updatedAt'])
+     && request.resource.data.cityKey is string
+     && request.resource.data.cityKey.size() > 0
+     && request.resource.data.cityKey.size() <= 100
+     && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+     && request.resource.data.updatedAt == request.time;
+   allow delete: if owner(uid);
+  }
+  // Owner explicitly selects one verified viewer. The latest fix replaces the previous one.
+  match /safetySharesV1/{uid} {
+   function verified(){return request.auth != null && request.auth.token.email_verified == true;}
+   function validFix(){
+    let d=request.resource.data;
+    return verified() && owner(uid) && d.keys().hasAll(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.keys().hasOnly(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.viewer is string && d.viewer.matches('^[A-Za-z0-9_-]{1,128}$') && d.viewer != uid
+      && d.lat is number && d.lat >= -90 && d.lat <= 90 && d.lng is number && d.lng >= -180 && d.lng <= 180
+      && d.updatedAt == request.time && d.expiresAt is timestamp && d.expiresAt > request.time
+      && d.expiresAt <= request.time + duration.value(16,'m');
+   }
+   allow get: if verified() && (owner(uid) || (resource.data.viewer == request.auth.uid && resource.data.expiresAt > request.time));
+   allow create: if validFix() && request.resource.data.startedAt == request.time;
+   allow update: if validFix() && resource.data.expiresAt > request.time
+      && request.resource.data.viewer == resource.data.viewer && request.resource.data.expiresAt == resource.data.expiresAt
+      && request.resource.data.startedAt == resource.data.startedAt;
+   allow delete: if verified() && owner(uid);
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
+);
+    }
+    function validPlan() {
+     let d = request.resource.data;
+     return id.matches('^[a-f0-9]{48} are written only by verified server functions.
+   match /communityRequestsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
+   match /bloodInvitationsV1/{id} {
+    allow read: if owner(uid) && request.auth.token.email_verified == true;
+   }
+   match /bloodRequestDraftsV1/{id} {
+    allow read, delete: if owner(uid);
+    allow create: if owner(uid)
+      && request.resource.data.keys().hasAll(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','cityKey','bloodGroup','units','state','createdAt'])
+      && request.resource.data.hospital is string
+      && request.resource.data.hospital.size() > 0
+      && request.resource.data.hospital.size() <= 150
+      && request.resource.data.cityKey is string
+      && request.resource.data.cityKey.size() > 0
+      && request.resource.data.cityKey.size() <= 100
+      && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+      && request.resource.data.units is int
+      && request.resource.data.units >= 1
+      && request.resource.data.units <= 20
+      && request.resource.data.state == 'notSent'
+      && request.resource.data.createdAt == request.time;
+   }
+   // Draft extension; merge with the existing deployed rules before deployment.
+   match /visitHistoryV1/{id} {
+    function validVisit() {
+     let d = request.resource.data;
+     return d.keys().hasAll(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.keys().hasOnly(['facility','city','visitType','visitedOn','source','createdAt','updatedAt'])
+       && d.facility is string && d.facility.size() > 0 && d.facility.size() <= 150
+       && d.city is string && d.city.size() > 0 && d.city.size() <= 100
+       && d.visitType in ['Consultation','Follow-up','Check-up','Other']
+       && d.visitedOn is timestamp && d.visitedOn <= request.time
+       && d.visitedOn >= timestamp.date(1900,1,1)
+       && d.source == 'self-reported' && d.updatedAt == request.time;
+    }
+    allow read: if owner(uid);
+    allow create: if owner(uid) && validVisit() && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid) && resource.data.source == 'self-reported'
+      && validVisit() && request.resource.data.createdAt == resource.data.createdAt;
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
+   }
+   match /donations/{id} {
+    // Patients may record personal history, but cannot manufacture or modify
+    // clinician/server provenance. Legacy records remain owner-readable.
+    function validDonationFields() {
+     let d = request.resource.data;
+     return d.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
+       && d.hospital is string && d.hospital.size() > 0 && d.hospital.size() <= 150
+       && d.hospital.matches('.*[^\\s].*')
+       && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+       && d.donationDate is timestamp
+       && d.donationDate >= timestamp.date(1899,12,31)
+       && d.donationDate <= request.time
+       && d.source == 'self-reported' && d.createdAt is timestamp;
+    }
+    allow read: if owner(uid);
+    allow create: if owner(uid) && !id.matches('verified_.*') && validDonationFields()
+      && request.resource.data.keys().hasAll(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.keys().hasOnly(['hospital','bloodGroup','donationDate','source','createdAt'])
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.createdAt == request.time;
+    allow update: if owner(uid) && validDonationFields()
+      && resource.data.source == 'self-reported'
+      && request.resource.data.source == 'self-reported'
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hospital','bloodGroup','donationDate']);
+    allow delete: if owner(uid) && resource.data.source == 'self-reported';
+   }
+  }
+  // Review and merge with existing deployed rules before deployment.
+  match /donorAvailabilityV1/{uid} {
+   allow get: if owner(uid);
+   allow list: if request.auth != null && request.query.limit <= 50;
+   allow create, update: if owner(uid)
+     && request.resource.data.keys().hasAll(['cityKey','bloodGroup','updatedAt'])
+     && request.resource.data.keys().hasOnly(['cityKey','bloodGroup','updatedAt'])
+     && request.resource.data.cityKey is string
+     && request.resource.data.cityKey.size() > 0
+     && request.resource.data.cityKey.size() <= 100
+     && request.resource.data.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+     && request.resource.data.updatedAt == request.time;
+   allow delete: if owner(uid);
+  }
+  // Owner explicitly selects one verified viewer. The latest fix replaces the previous one.
+  match /safetySharesV1/{uid} {
+   function verified(){return request.auth != null && request.auth.token.email_verified == true;}
+   function validFix(){
+    let d=request.resource.data;
+    return verified() && owner(uid) && d.keys().hasAll(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.keys().hasOnly(['viewer','lat','lng','startedAt','updatedAt','expiresAt'])
+      && d.viewer is string && d.viewer.matches('^[A-Za-z0-9_-]{1,128}$') && d.viewer != uid
+      && d.lat is number && d.lat >= -90 && d.lat <= 90 && d.lng is number && d.lng >= -180 && d.lng <= 180
+      && d.updatedAt == request.time && d.expiresAt is timestamp && d.expiresAt > request.time
+      && d.expiresAt <= request.time + duration.value(16,'m');
+   }
+   allow get: if verified() && (owner(uid) || (resource.data.viewer == request.auth.uid && resource.data.expiresAt > request.time));
+   allow create: if validFix() && request.resource.data.startedAt == request.time;
+   allow update: if validFix() && resource.data.expiresAt > request.time
+      && request.resource.data.viewer == resource.data.viewer && request.resource.data.expiresAt == resource.data.expiresAt
+      && request.resource.data.startedAt == resource.data.startedAt;
+   allow delete: if verified() && owner(uid);
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
+)
+       && d.keys().hasAll(['kind','role','label','dates','consent','createdAt'])
+       && d.keys().hasOnly(['kind','role','label','dates','consent','createdAt'])
+       && d.kind in ['bloodCare','followUp','checkUp']
+       && d.role in ['self','family']
+       && d.label is string && d.label.size() > 0 && d.label.size() <= 40
+       && d.label.matches('.*[^\\s].*')
+       && (d.role != 'self' || d.label == 'Self')
+       && d.dates is list && d.dates.size() >= 1 && d.dates.size() <= 12
+       && d.dates.toSet().size() == d.dates.size()
+       && (d.dates.size() <= 0 || validDay(d.dates[0]))
+       && (d.dates.size() <= 1 || validDay(d.dates[1]))
+       && (d.dates.size() <= 2 || validDay(d.dates[2]))
+       && (d.dates.size() <= 3 || validDay(d.dates[3]))
+       && (d.dates.size() <= 4 || validDay(d.dates[4]))
+       && (d.dates.size() <= 5 || validDay(d.dates[5]))
+       && (d.dates.size() <= 6 || validDay(d.dates[6]))
+       && (d.dates.size() <= 7 || validDay(d.dates[7]))
+       && (d.dates.size() <= 8 || validDay(d.dates[8]))
+       && (d.dates.size() <= 9 || validDay(d.dates[9]))
+       && (d.dates.size() <= 10 || validDay(d.dates[10]))
+       && (d.dates.size() <= 11 || validDay(d.dates[11]))
+       && d.consent == true && d.createdAt == request.time;
+    }
+    allow get, delete: if verifiedOwner();
+    allow list: if verifiedOwner() && request.query.limit <= 100;
+    allow create: if verifiedOwner() && validPlan();
+   }
    // These two private feeds are written only by verified server functions.
    match /communityRequestsV1/{id} {
     allow read: if owner(uid) && request.auth.token.email_verified == true;
