@@ -35,4 +35,16 @@ void main() {
     expect(calls,['savePrescriptionRecordV1','listPrescriptionRecordsV1']);
     expect(find.text('Synthetic prescription'),findsOneWidget);
   });
+
+  testWidgets('Spark prescription view clearly identifies self-reported separate records', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800,1200));
+    addTearDown(()=>tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home:PrescriptionRecords(spark:true,
+      callOverride:(name,args) async => {'records':[]})));
+    expect(find.textContaining('Spark private storage'),findsOneWidget);
+    expect(find.text('Use Spark private records'),findsNothing);
+    await tester.tap(find.text('Load my records'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved records.'),findsOneWidget);
+  });
 }
