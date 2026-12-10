@@ -87,6 +87,7 @@ class _DoctorFinderState extends State<DoctorFinder> {
       const SizedBox(height: 20),
       DropdownButtonFormField<String>(
         initialValue: specialty,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Specialty'),
         items: [for (final name in doctorSpecialties) DropdownMenuItem(value: name, child: Text(name))],
         onChanged: busy ? null : (value) {

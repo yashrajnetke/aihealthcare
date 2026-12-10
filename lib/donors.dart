@@ -150,7 +150,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       );
 
   Widget groupField(String label, String? value, ValueChanged<String?> change) =>
-      DropdownButtonFormField<String>(key: ValueKey('$label:$value'), initialValue: value, decoration: InputDecoration(labelText: label),
+      DropdownButtonFormField<String>(key: ValueKey('$label:$value'), initialValue: value, isExpanded: true, decoration: InputDecoration(labelText: label),
           items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
           onChanged: busy ? null : change);
 
@@ -158,14 +158,18 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       const Text('City and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
+      const SizedBox(height: 16),
       LocationField(controller: searchCity, enabled: !busy, maxLength: 100,
         onChanged: (_) => setState(() {
           searchState = null; searchError = ''; matchCount = null;
         }), label: 'City'),
-      if (requiresDonorCityState(searchCity.text))
+      if (requiresDonorCityState(searchCity.text)) ...[
+        const SizedBox(height: 16),
         cityStateField('State for search city', searchState, (v) => setState(() {
           searchState = v; searchError = ''; matchCount = null;
         })),
+      ],
+      const SizedBox(height: 16),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
       if (searchError.isNotEmpty) Semantics(liveRegion: true, child: Text(searchError)),
@@ -179,16 +183,19 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         Text(listed ? 'Your availability is listed.' : 'You are not listed.'),
         OutlinedButton.icon(onPressed: busy ? null : useSavedProfile,
           icon: const Icon(Icons.person_outline), label: const Text('Use saved profile')),
+        const SizedBox(height: 12),
         LocationField(controller: ownCity, enabled: !busy, maxLength: 100, label: 'Your city',
           onChanged: (_) => setState(() {
             ownState = null; consent = false; status = '';
           })),
         if (requiresDonorCityState(ownCity.text)) ...[
           const Text('Choose the state for Aurangabad. Unconfirmed older listings are not included in either city’s count.'),
+          const SizedBox(height: 12),
           cityStateField('State for your city', ownState, (v) => setState(() {
             ownState = v; consent = false; status = '';
           })),
         ],
+        const SizedBox(height: 16),
         groupField('Your blood group', ownGroup, (v) => setState(() { ownGroup = v; consent = false; })),
         CheckboxListTile(value: consent, onChanged: busy || resolvedDonorCityKey(ownCity.text, ownState) == null
             ? null : (v) => setState(() => consent = v ?? false),
