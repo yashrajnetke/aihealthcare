@@ -219,3 +219,47 @@ test('Spark prescription records cannot forge clinical provenance or expose anot
   await assertFails(deleteDoc(doc(other,path)));
   await assertSucceeds(deleteDoc(own));
 });
+
+test('Spark bank review requires verified bank, verified patient and fresh authorized TOTP staff',async()=>{
+  const bank='spark_test_bank',otherBank='spark_test_other';
+  const base='sparkBankDirectoryV1/'+bank, path=base+'/reviews/spark_patient';
+  const now=Date.now(), authTime=Math.floor(now/1000)-10;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const d=ctx.firestore();
+    for(const id of [bank,otherBank]){
+      await setDoc(doc(d,'sparkBankDirectoryV1/'+id),{active:true,name:'Synthetic bank'});
+      await setDoc(doc(d,'verifiedBloodBanksV1/'+id),{active:true,verified:true});
+    }
+    for(const [u,org,until] of [['spark_staff',bank,now+3600000],['spark_other_staff',otherBank,now+3600000],['spark_expired_staff',bank,now-1000]]){
+      await setDoc(doc(d,'masterProviderMembersV1/'+u),{active:true,role:'bloodBank',duty:'stockManager',organizationId:org,accessUntilMs:until,minAuthTime:authTime-10});
+    }
+  });
+  const staff=(u,second='totp',at=authTime)=>env.authenticatedContext(u,{email_verified:true,auth_time:at,firebase:{sign_in_second_factor:second}}).firestore();
+  const patient=db('spark_patient'), stranger=db('spark_stranger'), authorizedStaff=staff('spark_staff');
+  const value={bloodGroup:'O+',component:'redCells',units:2,consent:true,state:'requested',createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+  const own=doc(patient,path);
+  await assertSucceeds(getDoc(doc(patient,base)));
+  await assertFails(setDoc(doc(patient,base),{active:true}));
+  await assertFails(setDoc(doc(stranger,path),value));
+  await assertFails(setDoc(doc(patient,'sparkBankDirectoryV1/missing/reviews/spark_patient'),value));
+  await assertFails(setDoc(own,{...value,state:'acknowledged'}));
+  await assertFails(setDoc(own,{...value,units:21}));
+  await assertFails(setDoc(own,{...value,consent:false}));
+  await assertSucceeds(setDoc(own,value));
+  await assertSucceeds(getDoc(own));
+  await assertFails(getDoc(doc(stranger,path)));
+  await assertFails(getDoc(doc(staff('spark_other_staff'),path)));
+  await assertFails(getDoc(doc(staff('spark_expired_staff'),path)));
+  await assertFails(getDoc(doc(staff('spark_staff','sms'),path)));
+  await assertFails(getDoc(doc(staff('spark_staff','totp',authTime-30000),path)));
+  await assertFails(getDocs(query(collection(patient,base+'/reviews'),limit(50))));
+  await assertSucceeds(getDocs(query(collection(authorizedStaff,base+'/reviews'),limit(50))));
+  await assertFails(getDocs(query(collection(authorizedStaff,base+'/reviews'),limit(51))));
+  await assertFails(updateDoc(own,{state:'acknowledged',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(authorizedStaff,path),{state:'acknowledged',units:5,updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(authorizedStaff,path),{state:'acknowledged',updatedAt:serverTimestamp()}));
+  await assertSucceeds(getDoc(own));
+  await assertSucceeds(updateDoc(own,{state:'canceled',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(authorizedStaff,path),{state:'closed',updatedAt:serverTimestamp()}));
+  await assertFails(deleteDoc(own));
+});
