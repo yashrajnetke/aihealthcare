@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'doctor_schedule.dart';
 import 'spark_bank_review.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
 import 'push_settings.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
       if(!kDebugMode)throw StateError('Development mode is debug only');
       await Firebase.initializeApp(options:const FirebaseOptions(apiKey:'demo-local-only',appId:'1:123456789:android:1234567890abcdef',messagingSenderId:'123456789',projectId:'demo-aihealthcare'));
       await FirebaseAuth.instance.useAuthEmulator('10.0.2.2',9099);
+      FirebaseFirestore.instance.useFirestoreEmulator('10.0.2.2',8080);
       FirebaseFunctions.instanceFor(region:'us-central1').useFunctionsEmulator('10.0.2.2',5001);
       runApp(const MasterApp());
       return;
