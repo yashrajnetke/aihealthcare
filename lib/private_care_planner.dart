@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +20,8 @@ bool validCareDate(Object? s){
 }
 
 class PrivateCarePlanner extends StatefulWidget {
-  const PrivateCarePlanner({super.key,this.callOverride});
+  const PrivateCarePlanner({super.key,this.callOverride,this.spark=false});
+  final bool spark;
   final CarePlannerCall? callOverride;
   @override State<PrivateCarePlanner> createState()=>_PrivateCarePlannerState();
 }
@@ -37,10 +40,60 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
   Future<Map<String,dynamic>> call(String name,Map<String,dynamic> data) async {
     if(!authorized)throw StateError('Session changed');
     if(widget.callOverride!=null)return widget.callOverride!(name,data);
+    if(widget.spark)return sparkCall(name,data);
     final r=await FirebaseFunctions.instanceFor(region:'us-central1').httpsCallable(name,
       options:HttpsCallableOptions(timeout:const Duration(seconds:35))).call<dynamic>(data);
     if(!authorized||r.data is! Map)throw StateError('Invalid response');
     return Map<String,dynamic>.from(r.data as Map);
+  }
+  // Separate owner-only collection: existing callable records remain untouched.
+  Future<Map<String,dynamic>> sparkCall(String name,Map<String,dynamic> data) async {
+    final uid=owner;
+    if(uid==null||!authorized)throw StateError('Session changed');
+    final collection=FirebaseFirestore.instance.collection('users').doc(uid)
+      .collection('sparkPrivateCarePlansV1');
+    Map<String,dynamic> record(DocumentSnapshot<Map<String,dynamic>> doc) =>
+      parse({...doc.data()!, 'id':doc.id});
+    if(name=='listPrivateCarePlansV1'){
+      final result=await collection.limit(100).get(const GetOptions(source:Source.server))
+        .timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'plans':result.docs.map(record).toList()};
+    }
+    final id=data['id'];
+    if(id is! String||!RegExp(r'^[a-f0-9]{48}$').hasMatch(id))throw const FormatException('Invalid plan ID');
+    final ref=collection.doc(id);
+    if(name=='savePrivateCarePlanV1'){
+      if(data['consent']!=true)throw StateError('Consent required');
+      final plan=parse(data);
+      final payload=<String,dynamic>{
+        'kind':plan['kind'],'role':plan['role'],'label':plan['label'],
+        'dates':List<String>.from(plan['dates'] as List),'consent':true
+      };
+      final saved=await FirebaseFirestore.instance.runTransaction<Map<String,dynamic>>((tx) async {
+        final existing=await tx.get(ref);
+        if(!authorized)throw StateError('Session changed');
+        if(existing.exists){
+          final old=record(existing);
+          if(old['kind']!=payload['kind']||old['role']!=payload['role']||
+            old['label']!=payload['label']||
+            (old['dates'] as List).join(',')!=(payload['dates'] as List).join(',')){
+            throw StateError('Plan ID already used');
+          }
+          return old;
+        }
+        tx.set(ref,{...payload,'createdAt':FieldValue.serverTimestamp()});
+        return plan;
+      }).timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'plan':saved};
+    }
+    if(name=='deletePrivateCarePlanV1'&&data['confirmed']==true){
+      await ref.delete().timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'deleted':true};
+    }
+    throw UnsupportedError('Unknown private plan operation');
   }
   Map<String,dynamic> parse(Object? value){
     if(value is! Map)throw const FormatException('Invalid plan');
@@ -52,7 +105,7 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     return p;
   }
   String failure(Object e){
-    if(e is FirebaseFunctionsException&&['unauthenticated','permission-denied'].contains(e.code))return 'Verify your email and sign in.';
+    if(e is FirebaseException&&['unauthenticated','permission-denied'].contains(e.code))return 'Verify your email and sign in.';
     return 'Care plan action not confirmed. Check connection and try again.';
   }
   Future<void> refresh() async {
@@ -115,6 +168,11 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     appBar:AppBar(title:const Text('Family and recurring care planner')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Record dates already agreed with your healthcare provider. This planner does not calculate transfusion intervals, book appointments, send donor requests or provide emergency alerts.'),
+      if(widget.spark)
+        const Text('Spark private storage: only records created here appear in this list (up to 100). Existing server-backed plans remain separate. No provider or donor receives these records.')
+      else
+        OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+          builder:(_)=>const PrivateCarePlanner(spark:true))),child:const Text('Use Spark private care plans')),
       const SizedBox(height:12),
       DropdownButtonFormField<String>(initialValue:role,decoration:const InputDecoration(labelText:'Care for'),
         items:const [DropdownMenuItem(value:'self',child:Text('Myself')),DropdownMenuItem(value:'family',child:Text('Family member'))],

@@ -4,6 +4,42 @@ service cloud.firestore {
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   match /users/{uid} {
    allow read, create, update, delete: if owner(uid);
+   // Isolated personal planner for Spark; never grants staff or donor access.
+   match /sparkPrivateCarePlansV1/{id} {
+    function verifiedOwner() { return owner(uid) && request.auth.token.email_verified == true; }
+    function validDay(day) {
+     return day is string && day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function validPlan() {
+     let d = request.resource.data;
+     return id.matches('^[a-f0-9]{48}$')
+       && d.keys().hasAll(['kind','role','label','dates','consent','createdAt'])
+       && d.keys().hasOnly(['kind','role','label','dates','consent','createdAt'])
+       && d.kind in ['bloodCare','followUp','checkUp']
+       && d.role in ['self','family']
+       && d.label is string && d.label.size() > 0 && d.label.size() <= 40
+       && d.label.matches('.*[^\\s].*')
+       && (d.role != 'self' || d.label == 'Self')
+       && d.dates is list && d.dates.size() >= 1 && d.dates.size() <= 12
+       && d.dates.toSet().size() == d.dates.size()
+       && (d.dates.size() <= 0 || validDay(d.dates[0]))
+       && (d.dates.size() <= 1 || validDay(d.dates[1]))
+       && (d.dates.size() <= 2 || validDay(d.dates[2]))
+       && (d.dates.size() <= 3 || validDay(d.dates[3]))
+       && (d.dates.size() <= 4 || validDay(d.dates[4]))
+       && (d.dates.size() <= 5 || validDay(d.dates[5]))
+       && (d.dates.size() <= 6 || validDay(d.dates[6]))
+       && (d.dates.size() <= 7 || validDay(d.dates[7]))
+       && (d.dates.size() <= 8 || validDay(d.dates[8]))
+       && (d.dates.size() <= 9 || validDay(d.dates[9]))
+       && (d.dates.size() <= 10 || validDay(d.dates[10]))
+       && (d.dates.size() <= 11 || validDay(d.dates[11]))
+       && d.consent == true && d.createdAt == request.time;
+    }
+    allow get, delete: if verifiedOwner();
+    allow list: if verifiedOwner() && request.query.limit <= 100;
+    allow create: if verifiedOwner() && validPlan();
+   }
    // These two private feeds are written only by verified server functions.
    match /communityRequestsV1/{id} {
     allow read: if owner(uid) && request.auth.token.email_verified == true;
