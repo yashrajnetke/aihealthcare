@@ -18,6 +18,12 @@ class _SparkBankReviewState extends State<SparkBankReview> {
   String? bank;
   String name='',group='O+',component='redCells',message='';
   bool consent=false,busy=false;
+  static const queuePageSize = 25;
+  static const openStates = ['requested', 'acknowledged'];
+  static const historyStates = ['declined', 'closed', 'canceled'];
+  bool showHistory = false;
+  int queueRevision = 0;
+  final queueCursors = <DocumentSnapshot<Map<String,dynamic>>>[];
   Stream<QuerySnapshot<Map<String,dynamic>>>? queue;
   Stream<DocumentSnapshot<Map<String,dynamic>>>? personal;
   static const groups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
@@ -27,6 +33,46 @@ class _SparkBankReviewState extends State<SparkBankReview> {
 
   @override
   void dispose(){bankInput.dispose();unitsInput.dispose();super.dispose();}
+
+  // Call with a verified selected bank inside setState. Use one bounded
+  // listener; changing the revision drops snapshots from an old page or bank.
+  void watchQueue(String code) {
+    var query = reviews(code)
+        .where('state', whereIn: showHistory ? historyStates : openStates)
+        .orderBy(showHistory ? 'updatedAt' : 'createdAt', descending: true);
+    // The snapshot cursor includes Firestore's document-ID tie-breaker.
+    if (queueCursors.isNotEmpty) {
+      query = query.startAfterDocument(queueCursors.last);
+    }
+    queueRevision++;
+    queue = query.limit(queuePageSize + 1)
+        .snapshots(includeMetadataChanges: true);
+  }
+
+  void switchQueue(String code, {required bool history}) {
+    if (busy || !authorized || bank != code) return;
+    setState(() {
+      showHistory = history;
+      queueCursors.clear();
+      watchQueue(code);
+    });
+  }
+
+  void nextQueuePage(String code, DocumentSnapshot<Map<String,dynamic>> cursor) {
+    if (busy || !authorized || bank != code) return;
+    setState(() {
+      queueCursors.add(cursor);
+      watchQueue(code);
+    });
+  }
+
+  void previousQueuePage(String code) {
+    if (busy || !authorized || bank != code || queueCursors.isEmpty) return;
+    setState(() {
+      queueCursors.removeLast();
+      watchQueue(code);
+    });
+  }
 
   Future<void> connect()async{
     if(busy||!authorized)return;
@@ -44,7 +90,9 @@ class _SparkBankReviewState extends State<SparkBankReview> {
       if(mounted)setState((){
         bank=code;name=label;
         if(widget.staff){
-          queue=reviews(code).limit(50).snapshots(includeMetadataChanges:true);
+          showHistory = false;
+          queueCursors.clear();
+          watchQueue(code);
         }else{
           personal=reviews(code).doc(owner!).snapshots(includeMetadataChanges:true);
         }
@@ -100,6 +148,75 @@ class _SparkBankReviewState extends State<SparkBankReview> {
     ])));
   }
 
+  Widget staffQueue(String code) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 8,
+        children: [
+          ChoiceChip(
+            label: const Text('Action needed'),
+            selected: !showHistory,
+            onSelected: busy ? null : (_) => switchQueue(code, history: false),
+          ),
+          ChoiceChip(
+            label: const Text('History'),
+            selected: showHistory,
+            onSelected: busy ? null : (_) => switchQueue(code, history: true),
+          ),
+        ],
+      ),
+      StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+        key: ValueKey(queueRevision),
+        stream: queue,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Text('Queue unavailable. Check your staff access or ask your facility administrator.');
+          }
+          final result = snapshot.data;
+          if (result == null || result.metadata.isFromCache ||
+              result.metadata.hasPendingWrites) {
+            return const Text('Waiting for verified server queue.');
+          }
+          final rows = result.docs.take(queuePageSize).toList();
+          final hasMore = result.docs.length > queuePageSize;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Page ${queueCursors.length + 1}'),
+              if (rows.isEmpty)
+                Text(showHistory ? 'No review history on this page.'
+                    : 'No actionable requests on this page.'),
+              for (final row in rows)
+                KeyedSubtree(key: ValueKey(row.id), child: record(row)),
+              if (queueCursors.isNotEmpty || hasMore)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (queueCursors.isNotEmpty) ...[
+                      OutlinedButton(
+                        onPressed: busy ? null : () => switchQueue(code, history: showHistory),
+                        child: const Text('Latest'),
+                      ),
+                      OutlinedButton(
+                        onPressed: busy ? null : () => previousQueuePage(code),
+                        child: const Text('Previous'),
+                      ),
+                    ],
+                    if (hasMore)
+                      OutlinedButton(
+                        onPressed: busy ? null : () => nextQueuePage(code, rows.last),
+                        child: const Text('Next'),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
   Widget form()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     DropdownButtonFormField<String>(initialValue:group,decoration:const InputDecoration(labelText:'Blood group'),
       items:groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),
@@ -125,14 +242,7 @@ class _SparkBankReviewState extends State<SparkBankReview> {
         if(busy)const LinearProgressIndicator(),
         if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message)),
         if(bank!=null)Text(name,style:Theme.of(context).textTheme.titleLarge),
-        if(widget.staff&&queue!=null)StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(key:ValueKey(bank),stream:queue,builder:(context,s){
-          if(s.hasError)return const Text('Queue unavailable. Confirm assigned staff authorization and sign in again.');
-          if(!s.hasData||s.data!.metadata.isFromCache||s.data!.metadata.hasPendingWrites)return const Text('Waiting for verified server queue.');
-          final docs=s.data!.docs;
-          return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            Text(docs.isEmpty?'No review requests.':'Server review queue (up to 50 records)'),
-            for(final row in docs)record(row)]);
-        }),
+        if(widget.staff&&queue!=null&&bank!=null)staffQueue(bank!),
         if(!widget.staff&&personal!=null)StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(key:ValueKey(bank),stream:personal,builder:(context,s){
           if(s.hasError)return const Text('Review unavailable. Check your verified account.');
           if(!s.hasData||s.data!.metadata.isFromCache||s.data!.metadata.hasPendingWrites)return const Text('Waiting for verified server status.');
