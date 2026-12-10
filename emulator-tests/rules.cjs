@@ -191,3 +191,31 @@ test('Spark care plans are private, verified, bounded, immutable and consented',
   await assertSucceeds(deleteDoc(own));
   await assertSucceeds(deleteDoc(own)); // retry remains harmless
 });
+
+test('Spark prescription records cannot forge clinical provenance or expose another account',async()=>{
+  const owner=db('rx_owner'),other=db('rx_other');
+  const unverified=env.authenticatedContext('rx_owner',{email_verified:false}).firestore();
+  const base='users/rx_owner/sparkPrescriptionRecordsV1',path=base+'/'+ 'a'.repeat(48);
+  const value={title:'Synthetic record',instructions:'Example only',prescribedOn:'2026-12-01',
+    source:'self-reported',consent:true,createdAt:serverTimestamp()};
+  const own=doc(owner,path);
+  for(const patch of [{title:''},{title:'   '},{title:'a'.repeat(121)},{instructions:'x'.repeat(501)},
+    {prescribedOn:'2026-13-01'},{source:'clinician'},{consent:false},{doctorUid:'untrusted'},
+    {createdAt:Timestamp.fromMillis(1)}])await assertFails(setDoc(own,{...value,...patch}));
+  await assertFails(setDoc(doc(owner,base+'/invalid'),value));
+  await assertFails(setDoc(doc(other,path),value));
+  await assertFails(setDoc(doc(unverified,path),value));
+  await assertFails(setDoc(doc(db(null),path),value));
+  await assertSucceeds(setDoc(own,value));
+  await assertSucceeds(getDoc(own));
+  await assertFails(getDoc(doc(other,path)));
+  await assertFails(getDoc(doc(unverified,path)));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertSucceeds(getDocs(query(collection(owner,base),limit(100))));
+  await assertFails(getDocs(query(collection(owner,base),limit(101))));
+  await assertFails(getDocs(query(collection(other,base),limit(100))));
+  await assertFails(updateDoc(own,{source:'clinician'}));
+  await assertFails(updateDoc(own,{instructions:'Changed'}));
+  await assertFails(deleteDoc(doc(other,path)));
+  await assertSucceeds(deleteDoc(own));
+});
