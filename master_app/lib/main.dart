@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'doctor_schedule.dart';
+import 'spark_bank_review.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
 import 'push_settings.dart';
@@ -25,6 +27,7 @@ Future<void> main() async {
       } else {
         await Firebase.initializeApp(options: staging);
       }
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
       runApp(const MasterApp());
       return;
     }
@@ -32,6 +35,8 @@ Future<void> main() async {
       if(!kDebugMode)throw StateError('Development mode is debug only');
       await Firebase.initializeApp(options:const FirebaseOptions(apiKey:'demo-local-only',appId:'1:123456789:android:1234567890abcdef',messagingSenderId:'123456789',projectId:'demo-aihealthcare'));
       await FirebaseAuth.instance.useAuthEmulator('10.0.2.2',9099);
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
+      FirebaseFirestore.instance.useFirestoreEmulator('10.0.2.2',8080);
       FirebaseFunctions.instanceFor(region:'us-central1').useFunctionsEmulator('10.0.2.2',5001);
       runApp(const MasterApp());
       return;
@@ -41,6 +46,8 @@ Future<void> main() async {
     const sender=String.fromEnvironment('FIREBASE_SENDER_ID');
     if(appId.isEmpty||apiKey.isEmpty||sender.isEmpty) throw StateError('Configuration required');
     await Firebase.initializeApp(options:const FirebaseOptions(apiKey:apiKey,appId:appId,messagingSenderId:sender,projectId:'aihc-81ac1'));
+    // Staff review data should not be persisted to the device.
+    FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
     runApp(const MasterApp());
   } catch (_) {
     runApp(MaterialApp(home:Scaffold(body:SafeArea(child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off,size:56),const Text('Secure connection unavailable',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:12),const Text('Check your connection or contact your administrator. No staff data has been loaded.',textAlign:TextAlign.center),const SizedBox(height:16),FilledButton(onPressed:()=>main(),child:const Text('Retry connection'))])))))));
@@ -136,6 +143,7 @@ class _StaffGateState extends State<StaffGate>{
     return Scaffold(appBar:AppBar(title:const Text('Staff access'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
       body:Center(child:snapshot.connectionState!=ConnectionState.done?const CircularProgressIndicator():Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Approved staff membership could not be verified.'),
+        OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const SparkBankReview(staff:true))),child:const Text('Open Spark bank review queue')),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorRegistration(uid:widget.uid))),child:const Text('Invited doctor registration')),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),child:const Text('Authorized credential reviewer')),
         OutlinedButton(onPressed:()=>setState(()=>access=api('getMasterProviderAccessV1',{},widget.uid)),child:const Text('Retry'))
@@ -243,6 +251,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
+      if(widget.role=='bloodBank')OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const SparkBankReview(staff:true))),child:const Text('Open Spark bank review queue')),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>PushSettings(uid:widget.uid))),icon:const Icon(Icons.notifications_outlined),label:const Text('Push notifications')),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),icon:const Icon(Icons.verified_user_outlined),label:const Text('Authorized credential review')),
       if(widget.duty=='doctor')FilledButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorSchedule(api:(name,args)=>api(name,args,widget.uid)))),icon:const Icon(Icons.calendar_month),label:const Text('Consultation schedule')),

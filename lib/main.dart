@@ -18,6 +18,7 @@ import 'donors.dart';
 import 'blood_requests.dart';
 import 'blood_coordination.dart';
 import 'directed_blood_requests.dart';
+import 'spark_bank_review.dart';
 import 'blood_bank_finder.dart';
 import 'health_chat.dart';
 import 'health_tracker.dart';
@@ -154,6 +155,7 @@ class _ShellState extends State<Shell> {
       action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
       action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
+      action(Icons.sync, 'Spark bank review', 'Send a private review request using a verified facility code', () => open(const SparkBankReview(staff:false))),
       action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
       action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
       action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
