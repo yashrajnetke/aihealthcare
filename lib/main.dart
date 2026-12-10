@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'push_settings.dart';
 import 'auth_gate.dart';
@@ -23,6 +24,7 @@ import 'health_chat.dart';
 import 'health_tracker.dart';
 import 'doctor_finder.dart';
 import 'health_reminders.dart';
+import 'reminder_backup.dart';
 import 'private_care_planner.dart';
 import 'prescription_records.dart';
 import 'emergency_assistance.dart';
@@ -33,6 +35,11 @@ import 'appointment_inbox.dart';
 import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
+
+// Keep the new Firestore path out of ordinary APKs until its rules have been
+// reviewed in the target project. Staging builds exercise the real adapter.
+const _reminderBackupEnabled = bool.fromEnvironment(
+    'AIHC_REMINDER_BACKUP', defaultValue: aihcStaging);
 
 void main() => runApp(const HealthApp());
 
@@ -93,6 +100,12 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  void openReminders() {
+    final backup = !_reminderBackupEnabled || Firebase.apps.isEmpty ? null
+        : FirestoreReminderBackup(FirebaseAuth.instance, FirebaseFirestore.instance);
+    open(HealthReminders(backup: backup));
+  }
+
   Future<void> openGuide() async {
     final destination = await Navigator.of(context).push<GuideDestination>(
       MaterialPageRoute(builder: (_) => const AppGuide()),
@@ -108,7 +121,7 @@ class _ShellState extends State<Shell> {
       case GuideDestination.beds: open(const HospitalBedBooking());
       case GuideDestination.prescriptions: open(const PrescriptionRecords());
       case GuideDestination.carePlanner: open(const PrivateCarePlanner());
-      case GuideDestination.reminders: open(const HealthReminders());
+      case GuideDestination.reminders: openReminders();
       case GuideDestination.ai: select(3);
       case GuideDestination.government: open(const OfficialHealthServices());
       case GuideDestination.tracker: open(const HealthTracker());
@@ -175,7 +188,7 @@ class _ShellState extends State<Shell> {
       action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education; not emergency or diagnostic care', () => select(3)),
       action(Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner())),
       action(Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords())),
-      action(Icons.notifications_outlined, 'Health reminders', 'Schedule a private reminder on this device', () => open(const HealthReminders())),
+      action(Icons.notifications_outlined, 'Health reminders', _reminderBackupEnabled ? 'Schedule on this device; optional account backup' : 'Schedule a private reminder on this device', openReminders),
       action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
       action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
       action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),

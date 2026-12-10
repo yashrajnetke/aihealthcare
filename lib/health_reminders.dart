@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'reminder_backup.dart';
+
 const reminderId = 8101;
 
 bool validReminderTime(DateTime chosen, DateTime now) =>
@@ -92,8 +94,9 @@ class ReminderService {
 }
 
 class HealthReminders extends StatefulWidget {
-  const HealthReminders({super.key, this.service});
+  const HealthReminders({super.key, this.service, this.backup});
   final ReminderService? service;
+  final ReminderBackup? backup;
   @override
   State<HealthReminders> createState() => _HealthRemindersState();
 }
@@ -102,6 +105,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
   late final ReminderService service = widget.service ?? ReminderService();
   DateTime? selected;
   DateTime? scheduled;
+  bool selectedFromBackup = false;
   bool busy = false;
   bool loaded = false;
   String message = '';
@@ -152,12 +156,16 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
       setState(() => message = 'Choose a time at least one minute ahead and within one year.');
       return;
     }
-    setState(() { selected = at; message = ''; });
+    setState(() { selected = at; selectedFromBackup = false; message = ''; });
   }
 
   Future<void> save() async {
     final at = selected;
     if (busy || !loaded || at == null) return;
+    if (selectedFromBackup && widget.backup?.available != true) {
+      setState(() { selected = null; selectedFromBackup = false; message = 'The backup account changed. Choose a new time.'; });
+      return;
+    }
     if (!validReminderTime(at, DateTime.now())) {
       setState(() => message = 'Choose a new future time.'); return;
     }
@@ -168,7 +176,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
       if (pending == null || pending.toUtc() != at.toUtc()) {
         throw StateError('Schedule not confirmed');
       }
-      if (mounted) setState(() { scheduled = pending; selected = null; message = 'Reminder scheduled on this device. Delivery time is approximate.'; });
+      if (mounted) setState(() { scheduled = pending; selected = null; selectedFromBackup = false; message = 'Reminder scheduled on this device. Delivery time is approximate.'; });
     } catch (_) {
       if (mounted) setState(() { loaded = false; message = 'Scheduling could not be confirmed. Check notification permissions and refresh.'; });
     } finally {
@@ -191,6 +199,91 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
     }
   }
 
+  Future<void> saveBackup() async {
+    final backup = widget.backup;
+    final when = scheduled;
+    if (busy || !loaded || when == null || backup == null ||
+        !backup.available || !validReminderTime(when, DateTime.now())) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Back up this reminder time?'),
+        content: const Text('Only the date and time go to your Firebase account. This replaces any previous backup and will not send or schedule any notification on another device.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Back up')),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true || busy || !backup.available ||
+        scheduled != when || !validReminderTime(when, DateTime.now())) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await backup.save(when);
+      if (mounted && backup.available) setState(() => message = 'Account backup saved. The device reminder is unchanged.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'Account backup not confirmed. Check your connection and verified account.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> loadBackup() async {
+    final backup = widget.backup;
+    if (busy || !loaded || backup == null || !backup.available) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      final at = await backup.read();
+      if (!mounted || !backup.available) return;
+      setState(() {
+        if (at == null) {
+          message = 'No account backup found.';
+        } else if (!validReminderTime(at, DateTime.now())) {
+          message = 'This backup is no longer schedulable. Choose a new time.';
+        } else {
+          selected = at;
+          selectedFromBackup = true;
+          message = 'Time loaded. Tap Schedule or Replace to apply it on this device.';
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Could not load the account backup. Local reminders are unchanged.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> deleteBackup() async {
+    final backup = widget.backup;
+    if (busy || backup == null || !backup.available) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete account reminder backup?'),
+        content: const Text('Notifications already scheduled on your devices are not affected.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete backup')),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true || busy || !backup.available) return;
+    setState(() { busy = true; message = ''; });
+    try {
+      await backup.remove();
+      if (mounted && backup.available) setState(() {
+        if (selectedFromBackup) { selected = null; selectedFromBackup = false; }
+        message = 'Account backup removed. Local reminders are unchanged.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'Backup deletion could not be confirmed.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   String format(DateTime value) => '${MaterialLocalizations.of(context).formatMediumDate(value)} · ${TimeOfDay.fromDateTime(value).format(context)}';
 
   @override
@@ -198,7 +291,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
     appBar: AppBar(title: const Text('Health reminders')),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
       Text('Personal reminder', style: Theme.of(context).textTheme.headlineSmall),
-      const Text('Set one optional general reminder on this device. It may remain scheduled after sign-out. No personal medical information is stored in the notification or sent to Firebase. Android may delay delivery; do not rely on this for essential medicines or emergencies.'),
+      const Text('Set one optional general reminder on this device. It may remain scheduled after sign-out. Notifications and backups include no medicine names or clinical details. Android may delay delivery; do not rely on this for essential medicines or emergencies.'),
       const SizedBox(height: 16),
       if (loaded) Text(scheduled == null ? 'No pending reminder.' : 'Pending: ${format(scheduled!)}'),
       if (loaded && scheduled != null) OutlinedButton(onPressed: busy ? null : remove, child: const Text('Cancel reminder')),
@@ -208,9 +301,21 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
       ],
       if (loaded) ...[
         OutlinedButton.icon(onPressed: busy ? null : chooseTime, icon: const Icon(Icons.schedule),
-          label: Text(selected == null ? 'Choose date and time' : format(selected!))),
-        FilledButton(onPressed: busy || selected == null ? null : save,
+          label: Text(selected == null || (selectedFromBackup && widget.backup?.available != true)
+              ? 'Choose date and time' : format(selected!))),
+        FilledButton(onPressed: busy || selected == null ||
+            (selectedFromBackup && widget.backup?.available != true) ? null : save,
           child: Text(scheduled == null ? 'Schedule reminder' : 'Replace reminder')),
+      ],
+      if (widget.backup?.available == true) ...[
+        const Divider(),
+        const Text('Optional account backup'),
+        const Text('Back up only a date and time. Loading it on another phone does not schedule a notification.'),
+        OutlinedButton(onPressed: busy || !loaded || scheduled == null ? null : saveBackup,
+          child: const Text('Back up reminder time')),
+        OutlinedButton(onPressed: busy || !loaded ? null : loadBackup,
+          child: const Text('Load backed-up time')),
+        TextButton(onPressed: busy ? null : deleteBackup, child: const Text('Delete account backup')),
       ],
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),

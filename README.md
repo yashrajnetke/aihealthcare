@@ -38,6 +38,8 @@ The tables and earlier build references below are retained as a historical snaps
 
 Source audit revision: [`86e6698`](https://github.com/yashrajnetke/aihealthcare/commit/86e66987d140d50a027585439eb89be451520715). Git comparison against the verified APK revision showed only three coordination JSON changes, no app code changes. Open feature PRs are **not** included simply because their code exists in a separate branch.
 
+See the [current Firebase connection audit](coordination/FIREBASE_CONNECTION_AUDIT.md) for the device-local, Firestore and server-backed feature breakdown.
+
 ### Historical feature status and verification matrix
 
 **Legend:** Implemented = code integrated in reviewed source; Automated = relevant automated tests exist and/or previously observed checks passed; Emulator = scoped isolated emulator test passed; Pending = incomplete or not integrated; Live unverified = deployed services/device behavior not confirmed. A successful aggregate workflow is not proof of every UI action or external service. No feature is declared production-ready merely from this audit.
