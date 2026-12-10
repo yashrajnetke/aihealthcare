@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +19,8 @@ bool validPrescriptionId(Object? v) => v is String &&
   RegExp(r'^[A-Za-z0-9_-]{20,80}$').hasMatch(v) && !(v.startsWith('__') && v.endsWith('__'));
 
 class PrescriptionRecords extends StatefulWidget {
-  const PrescriptionRecords({super.key,this.callOverride});
+  const PrescriptionRecords({super.key,this.callOverride,this.spark=false});
+  final bool spark;
   final PrescriptionCall? callOverride;
   @override State<PrescriptionRecords> createState() => _PrescriptionRecordsState();
 }
@@ -39,13 +42,58 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
     if(!authorized) throw StateError('Session changed');
     final override = widget.callOverride;
     if(override != null) return override(name,args);
+    if(widget.spark)return sparkCall(name,args);
     final response = await FirebaseFunctions.instanceFor(region:'us-central1')
       .httpsCallable(name,options: HttpsCallableOptions(timeout:const Duration(seconds:35))).call<dynamic>(args);
     if(!authorized || response.data is! Map) throw StateError('Invalid response');
     return Map<String,dynamic>.from(response.data as Map);
   }
+  // Explicit Spark mode; separate storage preserves existing callable records.
+  Future<Map<String,dynamic>> sparkCall(String name,Map<String,dynamic> args) async {
+    final uid=owner;
+    if(uid==null||!authorized)throw StateError('Session changed');
+    final collection=FirebaseFirestore.instance.collection('users').doc(uid)
+      .collection('sparkPrescriptionRecordsV1');
+    Map<String,dynamic> record(DocumentSnapshot<Map<String,dynamic>> doc) =>
+      parse({...doc.data()!, 'id':doc.id});
+    if(name=='listPrescriptionRecordsV1'){
+      final result=await collection.limit(100).get(const GetOptions(source:Source.server))
+        .timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'records':result.docs.map(record).toList()};
+    }
+    final id=args[name=='savePrescriptionRecordV1'?'requestId':'id'];
+    if(id is! String||!RegExp(r'^[a-f0-9]{48}$').hasMatch(id))throw const FormatException('Invalid record ID');
+    final ref=collection.doc(id);
+    if(name=='savePrescriptionRecordV1'){
+      if(args['consent']!=true)throw StateError('Consent required');
+      final payload=<String,dynamic>{'title':args['title'],'instructions':args['instructions'],
+        'prescribedOn':args['prescribedOn'],'source':'self-reported','consent':true};
+      final checked=parse({...payload,'id':id});
+      final saved=await FirebaseFirestore.instance.runTransaction<Map<String,dynamic>>((tx) async {
+        final existing=await tx.get(ref);
+        if(!authorized)throw StateError('Session changed');
+        if(existing.exists){
+          final old=record(existing);
+          if(old['title']!=payload['title']||old['instructions']!=payload['instructions']||
+            old['prescribedOn']!=payload['prescribedOn'])throw StateError('Record ID already used');
+          return old;
+        }
+        tx.set(ref,{...payload,'createdAt':FieldValue.serverTimestamp()});
+        return checked;
+      }).timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'record':saved};
+    }
+    if(name=='deletePrescriptionRecordV1'&&args['confirmed']==true){
+      await ref.delete().timeout(const Duration(seconds:20));
+      if(!authorized)throw StateError('Session changed');
+      return {'deleted':true};
+    }
+    throw UnsupportedError('Unknown private record operation');
+  }
   String failure(Object e) {
-    if(e is FirebaseFunctionsException) {
+    if(e is FirebaseException) {
       if(e.code=='permission-denied'||e.code=='unauthenticated') return 'Sign in and verify your email.';
       if(e.code=='resource-exhausted') return 'Your record limit was reached.';
     }
@@ -134,6 +182,11 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
     appBar:AppBar(title:const Text('My prescription records')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Save information from an existing prescription for your own reference. AIHC does not prescribe medicines, assess doses, or verify clinician instructions. Do not rely on this record for urgent or essential medication decisions.'),
+      if(widget.spark)
+        const Text('Spark private storage: only records saved here appear in this list (up to 100). Existing records remain separate. This is not clinician-issued documentation.')
+      else
+        OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+          builder:(_)=>const PrescriptionRecords(spark:true))),child:const Text('Use Spark private records')),
       const SizedBox(height:16),
       TextField(controller:title,enabled:!busy&&pendingId==null,maxLength:120,
         decoration:const InputDecoration(labelText:'Prescription title'),
