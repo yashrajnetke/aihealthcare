@@ -27,4 +27,16 @@ void main() {
     expect(find.text('Family member 1 · Blood care / transfusion visit'),findsOneWidget);
     expect(find.text('2 recorded visit dates'),findsOneWidget);
   });
+
+  testWidgets('Spark care plans explicitly identify separate private storage', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800,1200));
+    addTearDown(()=>tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home:PrivateCarePlanner(spark:true,
+      callOverride:(name,args) async => {'plans':[]})));
+    expect(find.textContaining('Spark private storage'),findsOneWidget);
+    expect(find.text('Use Spark private care plans'),findsNothing);
+    await tester.tap(find.text('Load my care plans'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved care plans.'),findsOneWidget);
+  });
 }
