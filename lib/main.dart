@@ -103,6 +103,15 @@ class _ShellState extends State<Shell> {
       case GuideDestination.requests: select(2);
       case GuideDestination.facilities: open(const BloodBankFinder());
       case GuideDestination.history: open(const DonationHistory());
+      case GuideDestination.doctors: open(const DoctorFinder());
+      case GuideDestination.appointments: open(const Appointments());
+      case GuideDestination.beds: open(const HospitalBedBooking());
+      case GuideDestination.prescriptions: open(const PrescriptionRecords());
+      case GuideDestination.carePlanner: open(const PrivateCarePlanner());
+      case GuideDestination.reminders: open(const HealthReminders());
+      case GuideDestination.ai: select(3);
+      case GuideDestination.government: open(const OfficialHealthServices());
+      case GuideDestination.tracker: open(const HealthTracker());
       case null: return;
     }
   }
@@ -217,7 +226,9 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(titles[page])),
+    appBar: AppBar(title: Text(titles[page]), actions: [
+      IconButton(tooltip: 'Find a feature', icon: const Icon(Icons.search), onPressed: openGuide),
+    ]),
     body: SafeArea(child: IndexedStack(index: page, children: [
       for (var index = 0; index < titles.length; index++)
         visited.contains(index)
