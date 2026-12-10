@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 
 typedef PrescriptionCall = Future<Map<String,dynamic>> Function(String,Map<String,dynamic>);
 String prescriptionDate(DateTime value) =>
@@ -153,7 +154,7 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
       });
       saved=true;
     } catch(e) {if(mounted) setState(()=>status='${failure(e)} Retry the same record to avoid duplication.');}
-    finally {if(mounted) setState(()=>busy=false);}
+    finally {if (mounted) { setState(() => busy = false); showActionFeedback(context, status); }}
     if(saved&&mounted) await refresh();
   }
 
@@ -171,10 +172,10 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
     try {
       final response=await call('deletePrescriptionRecordV1',{'id':row['id'],'confirmed':true});
       if(response['deleted']!=true) throw const FormatException('Unconfirmed deletion');
-      if(mounted&&authorized) setState(()=>records.removeWhere((r)=>r['id']==row['id']));
+      if(mounted&&authorized) setState((){records.removeWhere((r)=>r['id']==row['id']);status='Private record deleted.';});
       removed=true;
     } catch(e) {if(mounted) setState(()=>status=failure(e));}
-    finally {if(mounted) setState(()=>busy=false);}
+    finally {if (mounted) { setState(() => busy = false); showActionFeedback(context, status); }}
     if(removed&&mounted) await refresh();
   }
 

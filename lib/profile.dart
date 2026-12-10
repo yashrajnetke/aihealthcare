@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
 import 'document_profile_import.dart';
@@ -96,7 +97,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     } catch (_) {
       if (mounted) setState(() => message = 'Document could not be read. Try a clear supported file or enter details manually.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 
@@ -115,7 +116,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
       if (mounted && user?.uid == uid) setState(() => message = 'Profile saved.');
     } catch (_) {
       if (mounted) setState(() => message = 'Profile could not be saved. Check connection and permissions.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
   @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

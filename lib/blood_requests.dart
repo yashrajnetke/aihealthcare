@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
 import 'package:flutter/services.dart';
@@ -102,7 +103,7 @@ class _BloodRequestsState extends State<BloodRequests> {
     } catch (_) {
       if (mounted) setState(() => message = 'Could not read profile city. Enter it manually.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 
@@ -138,7 +139,7 @@ class _BloodRequestsState extends State<BloodRequests> {
       setState(() { group = null; consentedDraft = null; message = 'Request details saved privately. No alert was sent.'; });
     } catch (_) {
       if (mounted) setState(() => message = 'Could not save request details. Check connection and permissions.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
 
   Future<void> shareRequest(Map<String, dynamic> data, _ShareAction action) async {
@@ -182,7 +183,7 @@ class _BloodRequestsState extends State<BloodRequests> {
           ? 'Could not copy details.'
           : 'Unable to open messages. Use Copy request details instead.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 
@@ -203,7 +204,7 @@ class _BloodRequestsState extends State<BloodRequests> {
       if (mounted) setState(() => message = 'Saved request deleted.');
     } catch (_) {
       if (mounted) setState(() => message = 'Could not delete the saved request.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
 
   @override Widget build(BuildContext context) {
