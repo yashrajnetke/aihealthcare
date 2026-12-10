@@ -14,7 +14,7 @@ class EmergencyAssistance extends StatefulWidget {
   @override State<EmergencyAssistance> createState() => _EmergencyAssistanceState();
 }
 
-enum _EmergencyText { title, heading, urgent, dial, outside, waiting, facilities, limits, confirmTitle, confirmBody, cancel, open, opened, failed }
+enum _EmergencyText { title, heading, urgent, dial, outside, waiting, facilities, limits, confirmTitle, confirmBody, cancel, open, opened, failed, manual }
 
 const _emergencyMessages = <String, List<String>>{
   "English": [
@@ -31,7 +31,8 @@ const _emergencyMessages = <String, List<String>>{
     "Cancel",
     "Open dialer",
     "Dialer opened. This app cannot confirm that a call was made.",
-    "Could not open the dialer. Open your phone app and dial 112 if you are in India.",
+    "Could not confirm the dialer opened. Open your phone app and dial 112 if you are in India.",
+    "In India, you can also open your phone app and dial 112 directly. Do not wait for this app.",
   ],
   "मराठी": [
     "आपत्कालीन मदत",
@@ -47,7 +48,8 @@ const _emergencyMessages = <String, List<String>>{
     "रद्द करा",
     "डायलर उघडा",
     "डायलर उघडला. कॉल झाला की नाही हे अ‍ॅप पडताळू शकत नाही.",
-    "डायलर उघडता आला नाही. भारतात असाल तर फोन अ‍ॅप उघडून 112 डायल करा.",
+    "डायलर उघडल्याची खात्री झाली नाही. भारतात असाल तर फोन अ‍ॅप उघडून 112 डायल करा.",
+    "भारतात तुम्ही थेट फोन अ‍ॅप उघडून 112 डायल करू शकता. या अ‍ॅपची वाट पाहू नका.",
   ],
   "हिन्दी": [
     "आपातकालीन सहायता",
@@ -63,7 +65,8 @@ const _emergencyMessages = <String, List<String>>{
     "रद्द करें",
     "डायलर खोलें",
     "डायलर खुल गया। ऐप पुष्टि नहीं कर सकता कि कॉल किया गया।",
-    "डायलर नहीं खुल सका। यदि भारत में हैं तो फोन ऐप खोलकर 112 डायल करें।",
+    "डायलर खुलने की पुष्टि नहीं हुई। यदि भारत में हैं तो फोन ऐप खोलकर 112 डायल करें।",
+    "भारत में आप सीधे फोन ऐप खोलकर 112 डायल कर सकते हैं। इस ऐप की प्रतीक्षा न करें।",
   ],
 };
 
@@ -114,7 +117,8 @@ class _EmergencyAssistanceState extends State<EmergencyAssistance> {
       FilledButton.icon(onPressed: busy ? null : dial, icon: const Icon(Icons.phone_outlined),
         label: Text(text(_EmergencyText.dial))),
       Text(text(_EmergencyText.outside)),
-      if (busy) Text(text(_EmergencyText.waiting)),
+      Text(text(_EmergencyText.manual)),
+      if (busy) Semantics(liveRegion: true, child: Text(text(_EmergencyText.waiting))),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       const Divider(),
       OutlinedButton.icon(onPressed: busy ? null : () => Navigator.of(context).push(
