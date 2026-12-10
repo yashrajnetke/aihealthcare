@@ -219,3 +219,29 @@ test('Spark prescription records cannot forge clinical provenance or expose anot
   await assertFails(deleteDoc(doc(other,path)));
   await assertSucceeds(deleteDoc(own));
 });
+
+test('Spark account reminder backup isolates a single generic timestamp',async()=>{
+  const make=(uid, id='general')=>`users/${uid}/sparkReminderBackupV1/${id}`;
+  const uid='reminder_owner';
+  const owner=db(uid), other=db('different_reminder_account');
+  const unverified=env.authenticatedContext(uid,{email_verified:false}).firestore();
+  const at=(seconds)=>Timestamp.fromMillis(Date.now()+1000*seconds);
+  const allowed={scheduledAtUtc:at(86400),updatedAt:serverTimestamp()};
+  const mine=doc(owner,make(uid));
+  await assertSucceeds(setDoc(mine,allowed));
+  await assertSucceeds(getDoc(mine));
+  await assertSucceeds(updateDoc(mine,{scheduledAtUtc:at(172800),updatedAt:serverTimestamp()}));
+  await assertFails(getDoc(doc(other,make(uid))));
+  await assertFails(deleteDoc(doc(other,make(uid))));
+  await assertFails(setDoc(doc(other,make(uid)),allowed));
+  await assertFails(getDoc(doc(unverified,make(uid))));
+  await assertFails(getDoc(doc(db(null),make(uid))));
+  await assertFails(getDocs(query(collection(owner,`users/${uid}/sparkReminderBackupV1`),limit(1))));
+  await assertFails(setDoc(doc(owner,make(uid,'extra')),allowed));
+  await assertFails(setDoc(mine,{...allowed,medicalNote:'Must not be stored'}));
+  await assertFails(setDoc(mine,{...allowed,scheduledAtUtc:at(-86400)}));
+  await assertFails(setDoc(mine,{...allowed,scheduledAtUtc:at(366*86400)}));
+  await assertFails(setDoc(mine,{...allowed,updatedAt:Timestamp.now()}));
+  await assertSucceeds(deleteDoc(mine));
+  await assertSucceeds(getDoc(mine));
+});
