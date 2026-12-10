@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'doctor_schedule.dart';
+import 'spark_bank_review.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
 import 'push_settings.dart';
@@ -136,6 +137,7 @@ class _StaffGateState extends State<StaffGate>{
     return Scaffold(appBar:AppBar(title:const Text('Staff access'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
       body:Center(child:snapshot.connectionState!=ConnectionState.done?const CircularProgressIndicator():Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Approved staff membership could not be verified.'),
+        OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const SparkBankReview(staff:true))),child:const Text('Open Spark bank review queue')),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorRegistration(uid:widget.uid))),child:const Text('Invited doctor registration')),
         OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),child:const Text('Authorized credential reviewer')),
         OutlinedButton(onPressed:()=>setState(()=>access=api('getMasterProviderAccessV1',{},widget.uid)),child:const Text('Retry'))
@@ -243,6 +245,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
+      if(widget.role=='bloodBank')OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const SparkBankReview(staff:true))),child:const Text('Open Spark bank review queue')),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>PushSettings(uid:widget.uid))),icon:const Icon(Icons.notifications_outlined),label:const Text('Push notifications')),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CredentialReviewQueue(uid:widget.uid))),icon:const Icon(Icons.verified_user_outlined),label:const Text('Authorized credential review')),
       if(widget.duty=='doctor')FilledButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>DoctorSchedule(api:(name,args)=>api(name,args,widget.uid)))),icon:const Icon(Icons.calendar_month),label:const Text('Consultation schedule')),
