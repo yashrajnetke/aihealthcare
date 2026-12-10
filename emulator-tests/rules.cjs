@@ -158,3 +158,36 @@ test('location requires explicit viewer, finite coordinates, immutable expiry an
  await assertSucceeds(updateDoc(doc(owner,path),{lat:20,updatedAt:serverTimestamp()}));
  await assertSucceeds(deleteDoc(doc(owner,path)));await assertFails(getDoc(doc(viewer,path)));
 });
+
+test('Spark care plans are private, verified, bounded, immutable and consented',async()=>{
+  const owner=db('spark_owner'), other=db('spark_other');
+  const unverified=env.authenticatedContext('spark_owner',{email_verified:false}).firestore();
+  const base='users/spark_owner/sparkPrivateCarePlansV1';
+  const path=base+'/'+ 'a'.repeat(48);
+  const record={kind:'bloodCare',role:'family',label:'Family member 1',
+    dates:['2027-01-01','2027-01-08'],consent:true,createdAt:serverTimestamp()};
+  const own=doc(owner,path);
+  for(const patch of [
+    {role:'doctor'},{kind:'unknown'},{label:''},{label:'   '},{label:'x'.repeat(41)},
+    {role:'self'},{dates:[]},{dates:['2027-13-01']},{dates:[42]},
+    {dates:['2027-01-01','2027-01-01']},{dates:Array(13).fill('2027-01-01')},
+    {consent:false},{provider:'not permitted'},{createdAt:Timestamp.fromMillis(1)}
+  ]) await assertFails(setDoc(own,{...record,...patch}));
+  await assertFails(setDoc(doc(owner,base+'/bad-id'),record));
+  await assertFails(setDoc(doc(other,path),record));
+  await assertFails(setDoc(doc(unverified,path),record));
+  await assertFails(setDoc(doc(db(null),path),record));
+  await assertSucceeds(setDoc(own,record));
+  await assertSucceeds(getDoc(own));
+  await assertFails(getDoc(doc(other,path)));
+  await assertFails(getDoc(doc(unverified,path)));
+  await assertFails(getDoc(doc(db(null),path)));
+  await assertSucceeds(getDocs(query(collection(owner,base),limit(100))));
+  await assertFails(getDocs(query(collection(owner,base),limit(101))));
+  await assertFails(getDocs(collection(owner,base)));
+  await assertFails(getDocs(query(collection(other,base),limit(100))));
+  await assertFails(updateDoc(own,{label:'Changed'}));
+  await assertFails(deleteDoc(doc(other,path)));
+  await assertSucceeds(deleteDoc(own));
+  await assertSucceeds(deleteDoc(own)); // retry remains harmless
+});
