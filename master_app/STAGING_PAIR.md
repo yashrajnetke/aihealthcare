@@ -51,3 +51,14 @@ The staff app retains normal server-side authorization and TOTP requirements.
 
 The isolated Firestore suite verifies handler behavior and organization boundaries;
 it does not prove two-device transport, staff sign-in, push delivery, or latency.
+
+## Free transport check before staging
+
+The Plus CI workflow runs Auth, Firestore and Functions emulators with the
+`demo-aihealthcare` project. The patient SDK signs in with synthetic Auth
+accounts and calls the same HTTP callable exports used by Android. This checks
+blood-bank and hospital-bed requests, owner isolation and rejection without
+the required authorization. It does not verify real TOTP enrollment,
+staff-side rendering, the network between two phones, push delivery or
+production. Do not substitute emulator credentials for live staff accounts
+or relax the second-factor requirement.

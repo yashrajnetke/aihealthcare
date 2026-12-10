@@ -8,6 +8,7 @@ on:
       - 'functions/plus_*.js'
       - 'emulator-tests/master-provider.cjs'
       - 'emulator-tests/plus-developer.cjs'
+      - 'emulator-tests/patient-callable-transport.cjs'
       - 'functions/scripts/seed-plus-developer.cjs'
       - 'functions/index.js'
       - 'functions/hospital_bed*.js'
@@ -131,11 +132,15 @@ jobs:
         run: node -e "const a=require('./index'); for(const n of ['getMasterProviderAccessV1','listMasterBedsV1','reviewMasterBedV1','listMasterBloodStockV1','updateMasterBloodStockV1','submitPlusDoctorRegistrationV1','getPlusDoctorRegistrationStatusV1','reviewPlusDoctorRegistrationV1','listHospitalBedOffersV1','requestHospitalBedV1','listHospitalBedRequestsV1','listAssignedHospitalBedRequestsV1','listAssignableHospitalBedsV1','confirmHospitalBedV1','updateHospitalBedRequestV1','listDirectedBloodBanksV1','createDirectedBloodRequestV1','listMyDirectedBloodRequestsV1','listAssignedBloodRequestsV1','updateDirectedBloodRequestV1']) if(typeof a[n]!=='function') throw Error(n+' missing')"
         env:
           GCLOUD_PROJECT: demo-aihealthcare
-      - name: Test dummy account and synthetic data lifecycle
+      - name: Test synthetic accounts and patient callable transport
         env:
           CI: 'true'
           GCLOUD_PROJECT: demo-aihealthcare
-        run: emulator-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-aihealthcare --config firebase.plus-dev.json "node --test emulator-tests/plus-developer.cjs"
+        run: |
+          # Startup loads every export; never use real Gemini credentials in a test.
+          printf '%s\n' 'GEMINI_MODEL=emulator-disabled' > functions/.env.demo-aihealthcare
+          printf '%s\n' 'GEMINI_API_KEY=synthetic-emulator-only' > functions/.secret.local
+          emulator-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-aihealthcare --config firebase.plus-dev.json "node --test --test-concurrency=1 emulator-tests/plus-developer.cjs emulator-tests/patient-callable-transport.cjs"
 
   offline-demo-app:
     runs-on: ubuntu-latest
