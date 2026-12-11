@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'aihc_brand.dart';
 import 'doctor_schedule.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
@@ -12,6 +13,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MaterialApp(debugShowCheckedModeBanner: false,
+    home: Scaffold(body: SafeArea(child: BrandSplash(
+      status: 'Connecting', plus: true)))));
   try {
     const localDev=bool.fromEnvironment('AIHC_LOCAL_DEV');
     if (aihcStaging) {
@@ -53,7 +57,7 @@ class MasterApp extends StatelessWidget {
     debugShowCheckedModeBanner:false,
     theme:ThemeData(colorSchemeSeed:const Color(0xff00695c),useMaterial3:true,inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
     home:StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
-      if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+      if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body: SafeArea(child: BrandSplash(status: 'Checking session', plus: true)));
       final user=snapshot.data;
       return user==null?const StaffLogin():StaffGate(key:ValueKey(user.uid),uid:user.uid);
     }));
@@ -108,7 +112,7 @@ class _StaffLoginState extends State<StaffLogin>{
     finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('AI Health Care Plus')),body:ListView(padding:const EdgeInsets.all(24),children:[
-    const Icon(Icons.local_hospital,size:56),const Text('Authorized hospital and blood bank staff only. Accounts are provisioned by administrators.'),
+    const Center(child: AnimatedAihcLogo(size: 112)),const SizedBox(height: 16),const Text('Authorized hospital and blood bank staff only. Accounts are provisioned by administrators.'),
     const SizedBox(height:24),
     TextField(enabled:!busy,autofillHints:const [AutofillHints.email],controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Work email')),
     const SizedBox(height:16),
@@ -240,7 +244,7 @@ class _StaffDashboardState extends State<StaffDashboard>{
     await perform(()async{await api('updateMasterBloodStockV1',result,widget.uid);await reload();});
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank'),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
+    appBar:AppBar(title:Row(children:[const AihcLogo(size: 32), const SizedBox(width: 8), Flexible(child: Text(hospital?'AIHC Plus · Hospital':'AIHC Plus · Blood bank', overflow: TextOverflow.ellipsis))]),actions:[IconButton(onPressed:()async{await PushPreferences.logoutCleanup();await FirebaseAuth.instance.signOut();},icon:const Icon(Icons.logout))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('Use current server records and verified organization workflows. No emergency dispatch or clinical allocation is automated.'),
       OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>PushSettings(uid:widget.uid))),icon:const Icon(Icons.notifications_outlined),label:const Text('Push notifications')),
