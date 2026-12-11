@@ -15,17 +15,23 @@ function validRequestInput(d) {
     COMPONENTS.includes(d.component) && Number.isSafeInteger(d.units) && d.units >= 1 && d.units <= 20;
 }
 function isOpen(r,now) {
-  return r?.state === 'open' && id(r.facilityId) && canonicalCity(r.cityKey) &&
+  return Number.isSafeInteger(now) && now > 0 && r?.state === 'open' && id(r.facilityId) && canonicalCity(r.cityKey) &&
     GROUPS.includes(r.bloodGroup) && COMPONENTS.includes(r.component) &&
     Number.isSafeInteger(r.units) && r.units >= 1 && r.units <= 20 &&
     Number.isSafeInteger(r.confirmedUnits) && r.confirmedUnits >= 0 && r.confirmedUnits < r.units &&
-    Number.isSafeInteger(r.createdAtMs) && Number.isSafeInteger(r.expiresAtMs) &&
+    Number.isSafeInteger(r.createdAtMs) && r.createdAtMs > 0 && Number.isSafeInteger(r.expiresAtMs) &&
     r.createdAtMs <= now && r.expiresAtMs === r.createdAtMs+MAX_AGE && now < r.expiresAtMs;
 }
 function donorMatches(d,r,now) {
-  const stamp = typeof d?.updatedAt?.toMillis === 'function' ? d.updatedAt.toMillis() : null;
-  return isOpen(r,now) && d?.cityKey === r.cityKey && d.bloodGroup === r.bloodGroup &&
-    Number.isSafeInteger(stamp) && stamp <= now && now-stamp < DONOR_AGE;
+  if (!isOpen(r,now) || d?.cityKey !== r.cityKey || d.bloodGroup !== r.bloodGroup) return false;
+  let stamp;
+  try {
+    if (typeof d?.updatedAt?.toMillis !== 'function') return false;
+    stamp = d.updatedAt.toMillis();
+  } catch {
+    return false;
+  }
+  return Number.isSafeInteger(stamp) && stamp > 0 && stamp <= now && now-stamp < DONOR_AGE;
 }
 function visibleRequest(requestId,r,f,now) {
   if (!id(requestId) || !isOpen(r,now) || !activeFacility(f) || f.cityKey !== r.cityKey) return null;
