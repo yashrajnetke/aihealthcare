@@ -30,6 +30,7 @@ class HealthTracker extends StatefulWidget {
 class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserver {
   final health = Health();
   bool busy = false;
+  bool _consentPending = false;
   int? steps;
   double? heartRate;
   DateTime? measuredAt;
@@ -71,22 +72,30 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
   }
 
   Future<void> read(bool readSteps) async {
-    if (busy) return;
-    final agreed = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (context) => AlertDialog(
-        title: Text(readSteps ? 'Read your step count?' : 'Read your heart rate?'),
-        content: const Text('Read today’s data from Android Health Connect on this device. It may include data synced by your wearable or entered manually. No health data is uploaded to Firebase or sent to AI.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow read')),
-        ],
-      ),
-    );
-    if (agreed != true || !mounted || busy) return;
-    setState(() { busy = true; clearReadings(); status = ''; });
+    if (busy || _consentPending) return;
+    // Lock synchronously before presenting the dialog: two button callbacks
+    // may arrive before the next frame disables either button.
+    setState(() => _consentPending = true);
     try {
+      final agreed = await showDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        builder: (context) => AlertDialog(
+          title: Text(readSteps ? 'Read your step count?' : 'Read your heart rate?'),
+          content: const Text('Read today’s data from Android Health Connect on this device. It may include data synced by your wearable or entered manually. No health data is uploaded to Firebase or sent to AI.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow read')),
+          ],
+        ),
+      );
+      if (agreed != true || !mounted) return;
+      setState(() {
+        _consentPending = false;
+        busy = true;
+        clearReadings();
+        status = '';
+      });
       if (!Platform.isAndroid) {
         throw UnsupportedError('Android only');
       }
@@ -148,9 +157,11 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
     } on UnsupportedError {
       if (mounted) setState(() => status = 'Health Connect is unavailable on this device. Check Android settings or install/update Health Connect.');
     } catch (_) {
-      if (mounted) setState(() => status = 'Unable to read Health Connect. Check installation, sync and permissions, then retry.');
+      if (mounted) setState(() => status = _consentPending
+          ? 'Unable to open the consent dialog. Please retry.'
+          : 'Unable to read Health Connect. Check installation, sync and permissions, then retry.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() { busy = false; _consentPending = false; });
     }
   }
 
@@ -161,9 +172,9 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
       const Text('Health Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       const Text('Sync your compatible smartwatch or fitness app with Android Health Connect first. This is a read-only wellness view, not live medical monitoring or a direct Bluetooth pairing service.'),
       const SizedBox(height: 16),
-      FilledButton.icon(onPressed: busy ? null : () => read(true),
+      FilledButton.icon(onPressed: busy || _consentPending ? null : () => read(true),
         icon: const Icon(Icons.directions_walk), label: const Text('Read today’s steps')),
-      OutlinedButton.icon(onPressed: busy ? null : () => read(false),
+      OutlinedButton.icon(onPressed: busy || _consentPending ? null : () => read(false),
         icon: const Icon(Icons.favorite_outline), label: const Text('Read latest heart rate')),
       if (busy) const LinearProgressIndicator(),
       if (steps != null) ListTile(title: Text('$steps steps'), subtitle: const Text('Today’s Health Connect aggregate; may include phone and wearable data')),
@@ -171,7 +182,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
         subtitle: Text('Recorded: $measuredAt\nSource: ${source?.isNotEmpty == true ? source : "Health Connect"}')),
       if (refreshedAt != null) Text('Read at: $refreshedAt'),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
-      TextButton(onPressed: busy ? null : () => setState(() { clearReadings(); status = 'Readings cleared.'; }),
+      TextButton(onPressed: busy || _consentPending ? null : () => setState(() { clearReadings(); status = 'Readings cleared.'; }),
         child: const Text('Clear displayed data')),
       const Text('Permissions can be revoked in Android Health Connect settings. This screen does not store or upload readings. Seek medical care for concerning symptoms regardless of displayed readings.'),
     ])),
