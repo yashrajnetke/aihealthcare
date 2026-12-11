@@ -37,3 +37,23 @@ test('rejects Firestore-reserved document IDs before storage access',()=>{
   assert.equal(ownerUid({auth:{uid:'__reserved_owner__',token:{email_verified:true}}}),null);
   assert.equal(normalizeCreate({...sample,requestId:'normal_record_1234567890__'},now).requestId,'normal_record_1234567890__');
 });
+test('rejects owner UID control characters, including DEL and C1',()=>{
+  for(const ch of ['\u007f','\u0085','\u009f']) {
+    assert.equal(ownerUid({auth:{uid:'owner'+ch,token:{email_verified:true}}}),null);
+  }
+});
+test('rejects invalid clocks without throwing or returning a record',()=>{
+  const record={...sample,createdAtMs:now,source:'self-reported'};
+  for(const clock of [NaN,Infinity,Number.MAX_SAFE_INTEGER,-Number.MAX_SAFE_INTEGER,8640000000000000,-1]) {
+    assert.equal(normalizeCreate(sample,clock),null);
+    assert.equal(publicRecord(id,record,clock),null);
+  }
+});
+test('rejects malformed record IDs and retains next-day date allowance',()=>{
+  for(const malformed of [id+'\n',id+'/',id+'\u007f']) {
+    assert.equal(normalizeCreate({...sample,requestId:malformed},now),null);
+    assert.equal(normalizeDelete({id:malformed,confirmed:true}),null);
+  }
+  assert.ok(normalizeCreate({...sample,prescribedOn:'2026-12-02'},now));
+  assert.equal(normalizeCreate({...sample,prescribedOn:'2026-12-03'},now),null);
+});
