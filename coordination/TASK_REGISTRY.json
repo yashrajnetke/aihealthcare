@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-11T15:41:00Z",
+  "lastUpdated": "2026-12-11T15:43:00Z",
   "tasks": [
     {
       "id": "INT-001",
@@ -1045,6 +1045,25 @@
       "testStatus": "NOT_RUN",
       "startCommit": "ae0c403da3f4c93da8ed65eb4a7e42d71f7596e1",
       "lastCheckpoint": "2026-12-11T15:41:00Z",
+      "blockers": []
+    },
+    {
+      "id": "HT-003",
+      "role": "08",
+      "feature": "Prevent duplicate Health Connect consent dialogs and preserve cancellation behavior",
+      "priority": "P1",
+      "status": "CLAIMED",
+      "owner": "ht-20261211-1542-7f9b",
+      "branch": "parallel/HT-003-ht-20261211-1542-7f9b",
+      "files": [
+        "lib/health_tracker.dart",
+        "test/health_tracker_test.dart"
+      ],
+      "dependencies": [],
+      "acceptance": "At most one Health Connect consent dialog can be opened by rapid taps; cancel unlocks both buttons without clearing readings; after consent the existing permission/read lifecycle checks remain. Add widget regression, no platform health data or Firebase writes.",
+      "startCommit": "1d6e43fd71634db7dd646d7be61888f6622e3698",
+      "lastCheckpoint": "2026-12-11T15:43:00Z",
+      "testStatus": "NOT_RUN",
       "blockers": []
     }
   ]

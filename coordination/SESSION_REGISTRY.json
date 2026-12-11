@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-11T15:41:00Z",
+  "lastUpdated": "2026-12-11T15:43:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -132,26 +132,21 @@
       }
     },
     "08": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "audit-20261202-health-privacy",
-        "taskId": "HT-PRIVACY-1202",
-        "branch": "feature/audit-health-privacy-1202",
-        "ownedFiles": [
-          "lib/health_tracker.dart",
-          "test/health_tracker_test.dart"
-        ],
-        "startingCommit": "43ecdc6317d288c18fc72361af6f41d760353843",
-        "currentCommit": "0739e174914b28bc689b8252c778cfc8949bfaea",
-        "lastCheckpoint": "2026-12-02T06:05:00Z",
-        "leaseExpires": "2026-12-02T06:05:00Z",
-        "dependencies": [],
-        "testResults": "Two regression tests authored; [{\"id\":46821868649,\"name\":\"Independent feature validation\",\"status\":\"in_progress\",\"conclusion\":null}]",
-        "blockers": [
-          "Exact PR CI and real Android Health Connect lifecycle behavior require verification."
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "ht-20261211-1542-7f9b",
+      "taskId": "HT-003",
+      "branch": "parallel/HT-003-ht-20261211-1542-7f9b",
+      "ownedFiles": [
+        "lib/health_tracker.dart",
+        "test/health_tracker_test.dart"
+      ],
+      "startingCommit": "1d6e43fd71634db7dd646d7be61888f6622e3698",
+      "currentCommit": "1d6e43fd71634db7dd646d7be61888f6622e3698",
+      "lastCheckpoint": "2026-12-11T15:43:00Z",
+      "leaseExpires": "2026-12-11T16:13:00Z",
+      "dependencies": [],
+      "testResults": "NOT_RUN",
+      "blockers": []
     }
   },
   "legacyNote": "Existing branches and PRs are reserved in TASK_REGISTRY; available role does not imply permission to overwrite legacy work."
