@@ -13,8 +13,11 @@ function actor(req){
 }
 const fail=(code,msg)=>{throw new HttpsError(code,msg);};
 const isOpen=(r,now)=>r?.state==='open' && r.createdMs<=now && now<r.expiresMs;
-const fresh=(listing,now)=>Number.isFinite(listing?.updatedAt?.toMillis?.()) &&
-  listing.updatedAt.toMillis()<=now && listing.updatedAt.toMillis()>now-7*DAY;
+const freshMillis=(at,now)=>Number.isSafeInteger(at)&&at>0&&Number.isSafeInteger(now)&&now>0&&at<=now&&at>now-7*DAY;
+function fresh(listing,now){
+  try{return freshMillis(listing?.updatedAt?.toMillis?.(),now);}
+  catch{return false;}
+}
 const validToken=t=>typeof t==='string' && /^[A-Za-z0-9_:\-]{30,4096}$/.test(t);
 const notice={title:'AI Health Care',body:'There is an update in your blood coordination inbox.'};
 function communityBlood(db,send=msg=>getMessaging().send(msg)){
@@ -44,7 +47,7 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
     const key=cityKey(d.city);if(!key||key==='aurangabad'||!GROUPS.includes(d.group))fail('invalid-argument','Enter city and group.');
     const snap=await areas.where('cityKey','==',key).where('group','==',d.group).limit(51).get(),groups=new Map(),now=Date.now();
     await Promise.all(snap.docs.slice(0,50).map(async s=>{
-      const a=s.data();if(!validArea(a.latCell,a.lngCell)||now-a.at>=7*DAY)return;
+      const a=s.data();if(!a||!validArea(a.latCell,a.lngCell)||!freshMillis(a.at,now))return;
       const l=(await directory.doc(s.id).get()).data();
       if(!fresh(l,now)||l.cityKey!==key||l.bloodGroup!==d.group)return;
       const id=a.latCell+','+a.lngCell,cell=groups.get(id)||{lat:a.latCell/50,lng:a.lngCell/50,count:0};
@@ -142,7 +145,7 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
     if(Number.isFinite(f.latitude)&&Math.abs(f.latitude)<=90&&Number.isFinite(f.longitude)&&Math.abs(f.longitude)<=180){
       const scores=await Promise.all(candidates.map(async d=>{
         const a=(await areas.doc(d.id).get()).data();
-        if(!a||!validArea(a.latCell,a.lngCell)||Date.now()-a.at>=7*DAY||a.cityKey!==r.cityKey||a.group!==r.group)return Infinity;
+        if(!a||!validArea(a.latCell,a.lngCell)||!freshMillis(a.at,Date.now())||a.cityKey!==r.cityKey||a.group!==r.group)return Infinity;
         const rad=Math.PI/180,lt=a.latCell/50*rad,fl=f.latitude*rad;
         return Math.sin((lt-fl)/2)**2+Math.cos(lt)*Math.cos(fl)*Math.sin((a.lngCell/50-f.longitude)*rad/2)**2;
       }));
@@ -217,4 +220,4 @@ function communityBlood(db,send=msg=>getMessaging().send(msg)){
     distributeCommunityBloodV1:onDocumentCreated({...opts,retry:true,document:'users/{uid}/communityRequestsV1/{rid}'},e=>distribute(e.params.uid,e.params.rid)),
     notifyBloodInviteV1:onDocumentCreated({...opts,retry:true,document:'users/{uid}/bloodInvitationsV1/{key}'},e=>pushInvite(e.params.uid,e.params.key))},distribute,pushInvite,updateOwner};
 }
-module.exports={communityBlood,isOpen,fresh,validToken};
+module.exports={communityBlood,isOpen,fresh,freshMillis,validToken};
