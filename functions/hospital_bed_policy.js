@@ -1,12 +1,13 @@
 const {createHash} = require('node:crypto');
 const types = ['general','icu','oxygen','pediatric'];
-const id = value => typeof value === 'string' && value.length >= 1 && value.length <= 128 && !/[^A-Za-z0-9_-]/.test(value);
-const uid = value => typeof value === 'string' && value.length > 0 && value.length <= 128 && !/[\/\x00-\x1f\x7f]/.test(value) && value !== '.' && value !== '..';
+const reserved = value => /^__.*__$/.test(value);
+const id = value => typeof value === 'string' && value.length >= 1 && value.length <= 128 && !/[^A-Za-z0-9_-]/.test(value) && !reserved(value);
+const uid = value => typeof value === 'string' && value.length > 0 && value.length <= 128 && !/[\/\x00-\x1f\x7f]/.test(value) && value !== '.' && value !== '..' && !reserved(value);
 const city = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 100 && !/[\x00-\x1f\x7f]/.test(value) ? value.trim().toLowerCase() : null;
 const text = (value,max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\x00-\x1f\x7f]/.test(value);
 const type = value => types.includes(value);
-const fresh = (at,now) => Number.isSafeInteger(at) && at <= now && at >= now - 5*60*1000;
-const hospital = (data,area) => data?.verified === true && data.active === true && data.cityKey === area && text(data.name,150) && typeof data.phone === 'string' && /^\+?[0-9]{7,15}$/.test(data.phone) && !/[^+0-9]/.test(data.phone);
+const fresh = (at,now) => Number.isSafeInteger(at) && at > 0 && Number.isSafeInteger(now) && now > 0 && at <= now && at >= now - 5*60*1000;
+const hospital = (data,area) => typeof area === 'string' && city(area) === area && data?.verified === true && data.active === true && data.cityKey === area && text(data.name,150) && typeof data.phone === 'string' && /^\+?[0-9]{7,15}$/.test(data.phone) && !/[^+0-9]/.test(data.phone);
 const offer = (data,now) => data?.state === 'available' && id(data.hospitalId) && type(data.type) && fresh(data.updatedMs,now);
 const requestId = (user,token) => createHash('sha256').update(JSON.stringify([user,token])).digest('hex');
 module.exports = {id,uid,city,type,fresh,hospital,offer,requestId};
