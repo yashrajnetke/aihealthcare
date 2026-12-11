@@ -7,7 +7,8 @@ function cityKey(v) {
   return s ? s.toLowerCase().replace(/\s+/g, ' ') : null;
 }
 function validFacility(d) {
-  return !!d && d.active === true && clean(d.name, 150) !== null && cityKey(d.cityKey) === d.cityKey;
+  return !!d && d.active === true && clean(d.name, 150) !== null &&
+    typeof d.cityKey === 'string' && cityKey(d.cityKey) === d.cityKey;
 }
 function parseCounts(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
@@ -17,8 +18,9 @@ function parseCounts(d) {
   return Object.fromEntries(keys.map(k => [k, d[k]]));
 }
 function publicReport(id, facility, report, now) {
-  if (!validId(id) || !validFacility(facility) || !report || !Number.isSafeInteger(now) ||
-      !Number.isSafeInteger(report.reportedAtMs) || report.reportedAtMs > now ||
+  if (!validId(id) || !validFacility(facility) || !report || !Number.isSafeInteger(now) || now <= 0 ||
+      !Number.isSafeInteger(report.reportedAtMs) || report.reportedAtMs <= 0 ||
+      report.reportedAtMs > Number.MAX_SAFE_INTEGER - MAX_AGE_MS || report.reportedAtMs > now ||
       now - report.reportedAtMs >= MAX_AGE_MS) return null;
   const counts = parseCounts(report.counts);
   if (!counts) return null;
