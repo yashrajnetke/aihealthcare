@@ -4,6 +4,7 @@ const {FieldValue}=require('firebase-admin/firestore');
 const {id,groups,components}=require('./master_provider_policy');
 const {uid,city,hospital:verifiedOrganization,requestId}=require('./hospital_bed_policy');
 const access=require('./plus_access_policy');
+const {quotaCount}=require('./request_policy');
 const options={region:'us-central1',maxInstances:2,concurrency:10,timeoutSeconds:30};
 const view=(id,r)=>({id,organizationId:r.organizationId,bankName:r.bankName,phone:r.phone,bloodGroup:r.bloodGroup,component:r.component,units:r.units,state:r.state,createdMs:r.createdMs,updatedMs:r.updatedMs});
 module.exports=function(db){
@@ -43,8 +44,10 @@ module.exports=function(db){
       const b=bank.data();
       if(!b||!verifiedOrganization(b,b.cityKey)||!city(b.cityKey))throw new HttpsError('failed-precondition','Bank not verified.');
       const now=Date.now(),day=new Date(now).toISOString().slice(0,10),q=counter.data()??{};
-      const count=q.day===day?q.count:0;
-      if(!Number.isSafeInteger(count)||count<0||count>=5)throw new HttpsError('resource-exhausted','Daily limit reached.');
+      let count;
+      try {count=quotaCount(q,'count','day',day);}
+      catch {throw new HttpsError('unavailable','Request quota temporarily unavailable.');}
+      if(count>=5)throw new HttpsError('resource-exhausted','Daily limit reached.');
       const r={patientUid,organizationId:d.organizationId,bankName:b.name,phone:b.phone,bloodGroup:d.bloodGroup,component:d.component,units:d.units,state:'requested',createdMs:now,updatedMs:now,consent:true};
       tx.create(ref,{...r,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       tx.set(quota.doc(patientUid),{day,count:count+1});
