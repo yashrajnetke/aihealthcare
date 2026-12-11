@@ -22,16 +22,17 @@ function verifiedUid(req){
   return req?.auth?.token?.email_verified===true&&typeof u==='string'&&u.length>=1&&u.length<=128&&
     !/[/\x00-\x1f\x7f]/.test(u)&&u!=='.'&&u!=='..'&&!(u.startsWith('__')&&u.endsWith('__'))?u:null;
 }
-function privateCarePlanner(db){
+function privateCarePlanner(db,https=require('firebase-functions/v2/https')){
   // Keep pure policy helpers importable without the Firebase runtime in unit tests.
-  const {onCall,HttpsError}=require('firebase-functions/v2/https');
+  const {onCall,HttpsError}=https;
   function requireOwner(req){const u=verifiedUid(req);if(!u)throw new HttpsError('permission-denied','Verified account required.');return u;}
   const opts={region:'us-central1',maxInstances:2,concurrency:10,timeoutSeconds:30};
   const records=u=>db.collection('privateCarePlansV1').doc(u).collection('plans');
   const save=onCall(opts,async req=>{
     const u=requireOwner(req),d=req.data;
     if(!d||Object.keys(d).length!==6||d.consent!==true||!['id','kind','role','label','dates','consent'].every(k=>Object.hasOwn(d,k)))throw new HttpsError('invalid-argument','Review and consent to the care plan.');
-    const plan=normalize(d);
+    // Validate shape first; the date window applies only to a new write.
+    const now=Date.now(),plan=normalize(d,now,false);
     if(!plan)throw new HttpsError('invalid-argument','Enter confirmed appointment dates.');
     const collection=records(u),ref=collection.doc(plan.id);
     return db.runTransaction(async tx=>{
@@ -41,6 +42,7 @@ function privateCarePlanner(db){
         if(!existing||JSON.stringify(existing)!==JSON.stringify(plan))throw new HttpsError('already-exists','Plan identifier already used.');
         return {plan:existing};
       }
+      if(!normalize(plan,now))throw new HttpsError('invalid-argument','Enter confirmed appointment dates.');
       const list=await tx.get(collection.limit(MAX));
       if(list.size>=MAX)throw new HttpsError('resource-exhausted','Care plan limit reached.');
       tx.create(ref,{...plan,createdAtMs:Date.now()});
