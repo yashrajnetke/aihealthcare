@@ -41,7 +41,7 @@ void main() {
       'Pune\u0085',
       'Pune\u2028',
       'Pune\u2029',
-      'Pune0',
+      'Pune' + (' ' * 100),
     ]) {
       expect(validDonorCity(value), isFalse, reason: 'Rejected input');
       expect(resolvedDonorCityKey(value), isNull);
@@ -58,5 +58,4 @@ void main() {
     expect(validDonorCity('a' * 101), isFalse);
     expect(validDonorCity('   '), isFalse);
   });
-
 }
