@@ -14,24 +14,43 @@ PACKAGES = ("com.diems.aih.staging", "com.diems.aihplus.staging")
 
 def staging_inputs(config, expected_project):
     """Return per-app build defines only after validating the whole pair."""
+    if not isinstance(config, dict) or not isinstance(config.get("project_info"), dict):
+        raise ValueError("Missing or invalid Firebase project information")
     project = config["project_info"]
-    project_id = project["project_id"]
-    sender = project["project_number"]
-    if (project_id != expected_project or project_id == PRODUCTION_PROJECT
+    project_id = project.get("project_id")
+    sender = project.get("project_number")
+    if (not isinstance(project_id, str) or not isinstance(sender, str)
+            or project_id != expected_project or project_id == PRODUCTION_PROJECT
             or not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project_id)
             or project_id.startswith("demo-")
             or not re.fullmatch(r"[0-9]+", sender)):
         raise ValueError("Expected a separate, matching Firebase staging project")
 
+    rows = config.get("client")
+    if not isinstance(rows, list):
+        raise ValueError("Invalid Firebase client registrations")
+    by_package = {}
+    for row in rows:
+        info = row.get("client_info") if isinstance(row, dict) else None
+        android = info.get("android_client_info") if isinstance(info, dict) else None
+        package = android.get("package_name") if isinstance(android, dict) else None
+        if not isinstance(package, str) or not package:
+            raise ValueError("Invalid Firebase Android client information")
+        by_package.setdefault(package, []).append(row)
+
     result = []
     for package in PACKAGES:
-        clients = [row for row in config["client"] if row["client_info"]
-                   .get("android_client_info", {}).get("package_name") == package]
+        clients = by_package.get(package, [])
         if len(clients) != 1:
             raise ValueError(f"Exactly one staging registration required: {package}")
-        app_id = clients[0]["client_info"]["mobilesdk_app_id"]
-        key = clients[0]["api_key"][0]["current_key"]
-        if not re.fullmatch(r"1:" + sender + r":android:[a-fA-F0-9]+", app_id) or not key.strip():
+        app_id = clients[0]["client_info"].get("mobilesdk_app_id")
+        keys = clients[0].get("api_key")
+        key = (keys[0].get("current_key") if isinstance(keys, list) and len(keys) == 1
+               and isinstance(keys[0], dict) else None)
+        if (not isinstance(app_id, str)
+                or not re.fullmatch(r"1:" + sender + r":android:[a-fA-F0-9]+", app_id)
+                or not isinstance(key, str) or not key or key != key.strip()
+                or any(ch.isspace() or not ch.isprintable() for ch in key)):
             raise ValueError(f"Invalid Firebase Android registration: {package}")
         result.append({
             "AIHC_STAGING": "true", "AIHC_STAGING_PROJECT_ID": project_id,
