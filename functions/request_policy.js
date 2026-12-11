@@ -5,19 +5,24 @@ function replyLanguage(code) {
   return typeof code === 'string' && Object.hasOwn(languages, code) ? languages[code] : null;
 }
 
+function validQuotaPeriod(value, periodField) {
+  if (periodField === 'minute') return Number.isSafeInteger(value) && value >= 0;
+  return periodField === 'day' && typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value;
+}
+
 function quotaCount(record, field, periodField, period) {
+  if (!validQuotaPeriod(period, periodField)) throw new Error('Invalid current quota period');
+  if (!record || typeof record !== 'object' ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(record))) throw new Error('Invalid quota record');
   const storedPeriod = record[periodField];
   // A delayed transaction must not overwrite a newer quota window.
   if (storedPeriod === undefined) {
     if (Object.keys(record).length !== 0) throw new Error('Invalid stored quota period');
     return 0;
   }
-  if (typeof period === 'number') {
-    if (!Number.isSafeInteger(storedPeriod) || storedPeriod < 0) throw new Error('Invalid stored quota period');
-  } else if (typeof storedPeriod !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(storedPeriod) ||
-      !Number.isFinite(Date.parse(storedPeriod)) || new Date(storedPeriod).toISOString().slice(0, 10) !== storedPeriod) {
-    throw new Error('Invalid stored quota period');
-  }
+  if (!validQuotaPeriod(storedPeriod, periodField)) throw new Error('Invalid stored quota period');
   if (storedPeriod > period) throw new Error('Invalid stored quota period');
   const value = record[field];
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid stored quota');
