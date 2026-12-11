@@ -1,11 +1,13 @@
 """Generate the Android resources used by Firebase before the Flutter engine starts."""
 import os
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 def configure(key, target):
-    if not key or not key.strip():
-        raise ValueError("Missing Firebase Android API key")
+    # Reject whitespace, XML controls and Android resource references before writing.
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+        raise ValueError("Missing or malformed Firebase Android API key")
     root = ET.Element("resources")
     for name, text in {
         "google_app_id": "1:859147327696:android:3e36adf5f63d620772e6d5",
