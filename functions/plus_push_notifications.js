@@ -7,6 +7,8 @@ const p=require('./plus_access_policy');
 const opts={region:'us-central1',maxInstances:2,concurrency:10,timeoutSeconds:30};
 const days=7*86400000;
 const validToken=t=>typeof t==='string'&&t.length>=20&&t.length<=4096&&!/[^A-Za-z0-9_:.\-]/.test(t);
+const futureExpiry=(value,now)=>Number.isSafeInteger(value)&&value>now;
+const activeDevice=(d,uid,now)=>d?.uid===uid&&d.enabled===true&&futureExpiry(d.expiresMs,now)&&validToken(d.token);
 const hash=t=>createHash('sha256').update(t).digest('hex');
 module.exports=function(db,messaging=()=>getMessaging()){
   const devices=db.collection('notificationDevicesV1');
@@ -37,11 +39,11 @@ module.exports=function(db,messaging=()=>getMessaging()){
   async function notify(uid){
     if(!p.id(uid))return;
     const snap=await devices.where('uid','==',uid).limit(10).get(),now=Date.now();
-    const rows=snap.docs.filter(d=>d.data().enabled===true&&d.data().expiresMs>now&&validToken(d.data().token));
+    const rows=snap.docs.filter(d=>activeDevice(d.data(),uid,now));
     for(const doc of rows){
       // Recheck ownership to avoid sending after token reassignment. Generic payload limits residual race exposure.
       const current=(await doc.ref.get()).data();
-      if(current?.uid!==uid||current.enabled!==true||current.expiresMs<=Date.now()||!validToken(current.token))continue;
+      if(!activeDevice(current,uid,Date.now()))continue;
       try{await messaging().send({token:current.token,notification:{title:'AI Health Care',body:'Open the app to check your latest updates.'},android:{collapseKey:'aihc_updates',notification:{tag:'aihc_updates',visibility:'private'},ttl:300000}});}
       catch(e){
         if(['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(e.code)){
@@ -54,7 +56,7 @@ module.exports=function(db,messaging=()=>getMessaging()){
   async function notifyOrganization(org,role,duty){
     if(!p.id(org))return;
     const s=await db.collection('masterProviderMembersV1').where('organizationId','==',org).limit(50).get();
-    for(const doc of s.docs){const m=doc.data();if(m.active===true&&m.role===role&&m.duty===duty&&m.accessUntilMs>Date.now())await notify(doc.id);}
+    for(const doc of s.docs){const m=doc.data();if(m?.organizationId===org&&m.active===true&&m.role===role&&m.duty===duty&&futureExpiry(m.accessUntilMs,Date.now()))await notify(doc.id);}
   }
   const appointmentUpdatePushV1=onDocumentCreated({document:'appointmentInboxV1/{uid}/events/{eventId}',region:'us-central1',maxInstances:2},e=>notify(e.params.uid));
   const clinicalRecordPushV1=onDocumentCreated({document:'appointmentClinicalRecordsV1/{appointmentId}/records/{recordId}',region:'us-central1',maxInstances:2},async e=>{
