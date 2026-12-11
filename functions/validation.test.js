@@ -31,3 +31,22 @@ test('follow-up context needs explicit consent and accepts a single bounded exch
  assert.deepEqual(previousTurn({previous}),[]);assert.equal(previousTurn({includePrevious:true,previous:{...previous,answer:'x'.repeat(4001)}}),null);
  assert.deepEqual(previousTurn({includePrevious:true,previous}).map(v=>v.role),['user','model']);
 });
+
+test('raw question limit cannot be bypassed by padding', () => {
+  const bounded = ' '.repeat(1497) + 'abc';
+  assert.equal(validateQuestion({question:bounded,consent:true}),'abc');
+  for (const question of [bounded+' ', 'abc'+'\n'.repeat(1498), ' '.repeat(100000)+'abc']) {
+    assert.equal(validateQuestion({question,consent:true}),null);
+  }
+});
+test('follow-up enforces raw question and answer bounds without altering permitted text', () => {
+  const {previousTurn}=require('./validation');
+  const previous={question:'रक्तदान म्हणजे काय?',answer:'a'.repeat(4000)};
+  assert.deepEqual(previousTurn({includePrevious:true,previous}),[
+    {role:'user',parts:[{text:previous.question}]},
+    {role:'model',parts:[{text:previous.answer}]},
+  ]);
+  assert.equal(previousTurn({includePrevious:true,previous:{...previous,question:' '.repeat(1500)+'abc'}}),null);
+  assert.equal(previousTurn({includePrevious:true,previous:{...previous,answer:' '.repeat(4000)+'a'}}),null);
+  assert.deepEqual(previousTurn({includePrevious:false,previous}),[]);
+});
