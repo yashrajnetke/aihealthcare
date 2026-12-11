@@ -10,6 +10,9 @@ module.exports=function doctorRegistration(db){
     if(!p.strongSession(req?.auth))throw new HttpsError('permission-denied','Verified email and recent authenticator MFA required.');
     return req.auth.uid;
   };
+  const validReviewId=value=>p.id(value)&&!/^__.*__$/.test(value);
+  const priorReview=(row,subject,reviewer)=>validReviewId(row.hospitalReviewer)&&
+    row.hospitalReviewer!==subject&&row.hospitalReviewer!==reviewer&&validReviewId(row.hospitalEvidenceRef);
   const status=row=>({status:row?.status??'notSubmitted',validUntilMs:row?.validUntilMs??null});
   const submitPlusDoctorRegistrationV1=onCall(opts,async req=>{
     const uid=actor(req),input=p.credentialInput(req.data);
@@ -36,12 +39,12 @@ module.exports=function doctorRegistration(db){
       throw new HttpsError('invalid-argument','Independent review and evidence reference required.');
     return db.runTransaction(async tx=>{
       const ref=credentials.doc(subjectUid),r=(await tx.get(ref)).data(),reviewer=(await tx.get(reviewers.doc(uid))).data(), now=Date.now();
-      if(!r||reviewer?.active!==true||!Number.isSafeInteger(reviewer.accessUntilMs)||reviewer.accessUntilMs<=now)
+      if(!r||!validReviewId(r.organizationId)||reviewer?.active!==true||!Number.isSafeInteger(reviewer.accessUntilMs)||reviewer.accessUntilMs<=now)
         throw new HttpsError('permission-denied','Reviewer unavailable.');
       const org=(await tx.get(hospitals.doc(r.organizationId))).data();
       if(org?.active!==true||org.verified!==true)throw new HttpsError('permission-denied','Hospital unavailable.');
       const first=r.status==='pendingHospitalReview'&&reviewer.role==='hospitalCredentialReviewer'&&reviewer.organizationId===r.organizationId;
-      const second=r.status==='pendingPlatformReview'&&reviewer.role==='platformCredentialReviewer'&&r.hospitalReviewer!==uid;
+      const second=r.status==='pendingPlatformReview'&&reviewer.role==='platformCredentialReviewer'&&priorReview(r,subjectUid,uid);
       if(!first&&!second)throw new HttpsError('permission-denied','Independent reviewer stage required.');
       let patch={status:'rejected'};
       if(decision==='approve'&&first)patch={status:'pendingPlatformReview',hospitalReviewer:uid,hospitalEvidenceRef:evidenceRef};
@@ -70,7 +73,8 @@ module.exports=function doctorRegistration(db){
     const snap=await query.limit(50).get(),rows=[];
     for(const doc of snap.docs){
       const c=doc.data();
-      if(doc.id===uid||!p.id(c.organizationId)||c.hospitalReviewer===uid)continue;
+      if(!c||!validReviewId(doc.id)||doc.id===uid||!validReviewId(c.organizationId)||c.hospitalReviewer===uid)continue;
+      if(r.role==='platformCredentialReviewer'&&!priorReview(c,doc.id,uid))continue;
       const h=(await hospitals.doc(c.organizationId).get()).data();
       if(h?.active!==true||h.verified!==true)continue;
       rows.push({subjectUid:doc.id,organizationId:c.organizationId,council:c.council,registrationNumber:c.registrationNumber,status:c.status});
