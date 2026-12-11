@@ -7,6 +7,15 @@ String donorCityKey(String value) =>
     value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
 bool validDonorCity(String value) {
+  // Match the server's raw input bound and reject control characters
+  // before normalization can hide them (for example, embedded newlines).
+  if (value.length > 100 || value.codeUnits.any((unit) =>
+      unit <= 0x1f ||
+      (unit >= 0x7f && unit <= 0x9f) ||
+      unit == 0x2028 ||
+      unit == 0x2029)) {
+    return false;
+  }
   final key = donorCityKey(value);
   return key.isNotEmpty && key.length <= 100;
 }
