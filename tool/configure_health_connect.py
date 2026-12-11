@@ -25,6 +25,13 @@ def configure(root):
     code = re.sub(r"\bFlutterActivity\b", "FlutterFragmentActivity", code)
     if "FlutterFragmentActivity" not in code:
         raise RuntimeError("Cannot configure MainActivity")
+    # Validate the manifest before mutating any generated source.
+    manifest = main / "AndroidManifest.xml"
+    tree = ET.parse(manifest)
+    doc = tree.getroot()
+    app = doc.find("application")
+    if app is None:
+        raise RuntimeError("Missing application")
     activity.write_text(code)
     rationale = activity.with_name("HealthPrivacyActivity.kt")
     rationale.write_text(f"""package {package}
@@ -47,9 +54,6 @@ class HealthPrivacyActivity : Activity() {{
     }}
 }}
 """)
-    manifest = main / "AndroidManifest.xml"
-    tree = ET.parse(manifest)
-    doc = tree.getroot()
     for name in ("android.permission.health.READ_STEPS",
                  "android.permission.health.READ_HEART_RATE",
                  "android.permission.ACTIVITY_RECOGNITION",
@@ -63,9 +67,6 @@ class HealthPrivacyActivity : Activity() {{
     if not any(p.get(attr("name")) == "com.google.android.apps.healthdata"
                for p in queries.findall("package")):
         ET.SubElement(queries, "package", {attr("name"): "com.google.android.apps.healthdata"})
-    app = doc.find("application")
-    if app is None:
-        raise RuntimeError("Missing application")
     name = package + ".HealthPrivacyActivity"
     if not any(a.get(attr("name")) == name for a in app.findall("activity")):
         privacy = ET.SubElement(app, "activity", {
