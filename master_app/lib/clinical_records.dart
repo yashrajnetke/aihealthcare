@@ -12,6 +12,7 @@ class ClinicalRecords extends StatefulWidget{
 }
 class _ClinicalRecordsState extends State<ClinicalRecords>{
   bool busy=false,enabled=false,canIssue=false;
+  int omittedCount=0;
   String role='',message='';
   List<Map<String,dynamic>> records=[];
   Timer? timer;
@@ -32,13 +33,16 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
     if(busy)return;
     setState((){busy=true;if(notify)message='';});
     try{await work();if(mounted)setState(()=>retryAfter=null);}
-    catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Clinical records unavailable. Verify consent, access and clinic details, then refresh.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
+    catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];omittedCount=0;message='Clinical records unavailable. Verify consent, access and clinic details, then refresh.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
     finally{if(mounted){setState(()=>busy=false);if(notify)showActionFeedback(context,message);}}
   }
   Future<void> load()async{
     final r=await call('listClinicalRecordsV1',{});
     final next=(r['records'] as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
-    if(mounted)setState((){role=r['role'] as String;enabled=r['consentEnabled']==true;canIssue=r['canIssue']==true;records=next;message='';});
+    final omitted=r['omittedCount'];
+    if(omitted!=null&&(omitted is! int||omitted<0||omitted>50))throw const FormatException('Invalid clinical record omission count');
+    final missing=omitted is int?omitted:0;
+    if(mounted)setState((){role=r['role'] as String;enabled=r['consentEnabled']==true;canIssue=r['canIssue']==true;records=next;omittedCount=missing;message='';});
   }
   Future<void> refresh()=>run(load);
   Future<void> consent(bool value)async{
@@ -47,7 +51,7 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
       content:Text(value?'Allow your assigned verified clinician to record and share consultation reports and prescriptions for this appointment. Only authorize the clinician you consulted.':'New access by the doctor will stop. Previously issued records remain in your patient history.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Back')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm'))]));
     if(confirmed!=true||!mounted)return;
-    await run(()async{await call('setClinicalRecordConsentV1',{'enabled':value});try{await load();if(mounted)setState(()=>message='Record sharing preference saved.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Preference saved. Refresh failed; verify access before continuing.';});}},notify:true);
+    await run(()async{await call('setClinicalRecordConsentV1',{'enabled':value});try{await load();if(mounted)setState(()=>message='Record sharing preference saved.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];omittedCount=0;message='Preference saved. Refresh failed; verify access before continuing.';});}},notify:true);
   }
   Future<void> issue(String kind)async{
     if(!canIssue||busy)return;
@@ -66,7 +70,7 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
       pendingToken=List.generate(24,(_)=>random.nextInt(256).toRadixString(16).padLeft(2,'0')).join();
       pendingKind=kind;pendingTitle=result['title'] as String;pendingBody=result['body'] as String;
     }
-    await run(()async{await call('issueClinicalRecordV1',{...result,'token':pendingToken});pendingToken=null;pendingKind=null;pendingTitle=null;pendingBody=null;try{await load();if(mounted)setState(()=>message='Record saved and available to the patient.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Record saved by server. Refresh failed; check the patient record list.';});}},notify:true);
+    await run(()async{await call('issueClinicalRecordV1',{...result,'token':pendingToken});pendingToken=null;pendingKind=null;pendingTitle=null;pendingBody=null;try{await load();if(mounted)setState(()=>message='Record saved and available to the patient.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];omittedCount=0;message='Record saved by server. Refresh failed; check the patient record list.';});}},notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Clinical records'),actions:[IconButton(tooltip:'Refresh clinical records',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),
@@ -79,7 +83,8 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
       ]),
       if(busy)const LinearProgressIndicator(),
       if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message)),
-      if(!busy&&records.isEmpty&&role.isNotEmpty)const Text('No clinical records returned.'),
+      if(omittedCount>0)Semantics(liveRegion:true,child:Text('$omittedCount clinical record(s) could not be displayed. Contact your clinic to confirm your complete record history.')),
+      if(!busy&&records.isEmpty&&role.isNotEmpty&&omittedCount==0)const Text('No clinical records returned.'),
       for(final r in records)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(r['kind']=='report'?'Consultation report':'Recorded prescription'),
         Text(r['title'] as String,style:Theme.of(context).textTheme.titleLarge),
