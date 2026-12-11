@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T06:45:24.309Z",
+  "lastUpdated": "2026-12-11T15:41:00Z",
   "active": [
     {
       "taskId": "INT-LEGACY-1202",
@@ -14,6 +14,16 @@
         "test/document_profile_parser_test.dart"
       ],
       "leaseExpires": "2026-12-02T06:49:00Z"
+    },
+    {
+      "taskId": "AIHC-PLUS-GRANT-001",
+      "owner": "plus-20261211-2111-7c4e",
+      "branch": "feature/parallel-AIHC-PLUS-GRANT-001-7c4e",
+      "paths": [
+        "functions/plus_access_policy.js",
+        "functions/plus_access_policy.test.js"
+      ],
+      "leaseExpires": "2026-12-11T16:11:00Z"
     }
   ],
   "coordinationTransactions": [

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "coordinationRef": "feature/initial-flutter-app",
   "leaseMinutes": 30,
-  "lastUpdated": "2026-12-02T06:45:24.309Z",
+  "lastUpdated": "2026-12-11T15:41:00Z",
   "roles": {
     "01": {
       "status": "ACTIVE",
@@ -47,26 +47,21 @@
       }
     },
     "03": {
-      "status": "AVAILABLE",
-      "lastExecution": {
-        "status": "RELEASED",
-        "executionId": "completion-20261202-donation-validation",
-        "taskId": "BE-DONATION-VALIDATION-1202",
-        "branch": "feature/aihc-donation-validation-1202",
-        "ownedFiles": [
-          "firestore.rules",
-          "emulator-tests/rules.cjs"
-        ],
-        "startingCommit": "6d9ffe0412792c9f4b6807c68e893f8de41bcee3",
-        "currentCommit": "115e71b86f04ac37d0c96b5ce097200f7535854f",
-        "lastCheckpoint": "2026-12-02T06:45:24.309Z",
-        "leaseExpires": "2026-12-02T06:45:24.309Z",
-        "dependencies": [],
-        "testResults": "Emulator regression cases authored; exact PR CI not yet verified",
-        "blockers": [
-          "Firestore emulator CI and integration review pending; deployed rule comparison required before any production change"
-        ]
-      }
+      "status": "ACTIVE",
+      "executionId": "plus-20261211-2111-7c4e",
+      "taskId": "AIHC-PLUS-GRANT-001",
+      "branch": "feature/parallel-AIHC-PLUS-GRANT-001-7c4e",
+      "ownedFiles": [
+        "functions/plus_access_policy.js",
+        "functions/plus_access_policy.test.js"
+      ],
+      "startingCommit": "ae0c403da3f4c93da8ed65eb4a7e42d71f7596e1",
+      "currentCommit": "ae0c403da3f4c93da8ed65eb4a7e42d71f7596e1",
+      "lastCheckpoint": "2026-12-11T15:41:00Z",
+      "leaseExpires": "2026-12-11T16:11:00Z",
+      "dependencies": [],
+      "testResults": "Pending",
+      "blockers": []
     },
     "04": {
       "status": "AVAILABLE",
