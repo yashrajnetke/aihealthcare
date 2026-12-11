@@ -10,6 +10,15 @@ const topics={
   patient:['Please confirm the appointment location.','Please confirm appointment preparation instructions through your clinic.','I need help rescheduling.','Thank you.'],
   doctor:['Please contact the clinic to confirm appointment details.','Please contact the clinic for preparation instructions.','Please contact the clinic to discuss rescheduling.','Thank you.']
 };
+// Stored documents are not trusted merely because the write path uses an allowlist.
+function projectMessage(doc,now){
+  const v=doc.data();
+  if(typeof doc.id!=='string'||doc.id.length!==64||/[^a-f0-9]/.test(doc.id)||
+    !v||(v.role!=='patient'&&v.role!=='doctor')||!topics[v.role].includes(v.text)||
+    !Number.isSafeInteger(v.sequence)||v.sequence<1||v.sequence>50||
+    !Number.isSafeInteger(v.createdMs)||v.createdMs<=0||v.createdMs>now)return null;
+  return {id:doc.id,sequence:v.sequence,role:v.role,text:v.text,createdMs:v.createdMs};
+}
 module.exports=function(db){
   const threads=db.collection('appointmentCommunicationV1'),requests=db.collection('appointmentRequestsV1'),slots=db.collection('appointmentSlotsV1');
   const actor=req=>{if(!p.id(req?.auth?.uid)||req.auth.token?.email_verified!==true)throw deny();return req.auth.uid;};
@@ -58,8 +67,9 @@ module.exports=function(db){
     const c=await context(req,tx);
     if(c.role==='doctor'&&c.t?.enabled!==true)throw deny();
     const q=await tx.get(c.ref.collection('messages').orderBy('sequence','asc').limit(50));
-    const open=c.r.state==='confirmed'&&Number.isSafeInteger(c.r.startMs)&&c.r.startMs+7*86400000>Date.now();
-    return {role:c.role,consentEnabled:c.t?.enabled===true,canEnable:open,enabled:c.t?.enabled===true&&open,messages:q.docs.map(d=>{const v=d.data();return {id:d.id,sequence:v.sequence,role:v.role,text:v.text,createdMs:v.createdMs};}),topics:topics[c.role]};
+    const now=Date.now();
+    const open=c.r.state==='confirmed'&&Number.isSafeInteger(c.r.startMs)&&c.r.startMs+7*86400000>now;
+    return {role:c.role,consentEnabled:c.t?.enabled===true,canEnable:open,enabled:c.t?.enabled===true&&open,messages:q.docs.map(d=>projectMessage(d,now)).filter(Boolean),topics:topics[c.role]};
   }));
   const sendAppointmentCommunicationV1=onCall(opts,async req=>{
     const token=req.data?.token,text=req.data?.text;
