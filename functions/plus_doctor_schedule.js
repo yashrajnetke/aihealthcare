@@ -25,7 +25,13 @@ module.exports=function schedule(db){
   const listPlusDoctorScheduleV1=onCall(opts,async req=>{
     const d=await doctor(req);
     const s=await slots.where('providerUid','==',d.uid).where('startMs','>=',Date.now()).orderBy('startMs').limit(100).get();
-    return {slots:s.docs.map(doc=>{const r=doc.data();return {id:doc.id,providerName:r.providerName,facility:r.facility,city:r.cityKey,startMs:r.startMs,state:r.state};})};
+    // A doctor can move hospitals; a UID alone does not authorize old slots.
+    const scoped=s.docs.flatMap(doc=>{
+      const r=doc.data();
+      if(r?.providerUid!==d.uid||r.organizationId!==d.organizationId)return [];
+      return [{id:doc.id,providerName:r.providerName,facility:r.facility,city:r.cityKey,startMs:r.startMs,state:r.state}];
+    });
+    return {slots:scoped};
   });
   const publishPlusDoctorSlotV1=onCall(opts,async req=>{
     const startMs=req.data?.startMs;
