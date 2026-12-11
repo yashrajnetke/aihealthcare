@@ -72,21 +72,24 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
 
   Future<void> read(bool readSteps) async {
     if (busy) return;
-    final agreed = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (context) => AlertDialog(
-        title: Text(readSteps ? 'Read your step count?' : 'Read your heart rate?'),
-        content: const Text('Read today’s data from Android Health Connect on this device. It may include data synced by your wearable or entered manually. No health data is uploaded to Firebase or sent to AI.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow read')),
-        ],
-      ),
-    );
-    if (agreed != true || !mounted || busy) return;
-    setState(() { busy = true; clearReadings(); status = ''; });
+    // Reserve the operation before presenting consent. A second tap must
+    // not push another dialog while the first is awaiting a decision.
+    setState(() => busy = true);
     try {
+      final agreed = await showDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        builder: (context) => AlertDialog(
+          title: Text(readSteps ? 'Read your step count?' : 'Read your heart rate?'),
+          content: const Text('Read today’s data from Android Health Connect on this device. It may include data synced by your wearable or entered manually. No health data is uploaded to Firebase or sent to AI.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow read')),
+          ],
+        ),
+      );
+      if (agreed != true || !mounted) return;
+      setState(() { clearReadings(); status = ''; });
       if (!Platform.isAndroid) {
         throw UnsupportedError('Android only');
       }
