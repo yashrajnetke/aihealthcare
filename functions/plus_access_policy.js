@@ -7,7 +7,7 @@ function strongSession(auth,now=Date.now()) {
     Number.isSafeInteger(t.auth_time)&&t.auth_time>0&&t.auth_time<=time&&time-t.auth_time<sessionSeconds;
 }
 function activeGrant(m,auth,now=Date.now()) {
-  return m?.active===true&&id(m.organizationId)&&Number.isSafeInteger(m.accessUntilMs)&&m.accessUntilMs>now&&
+  return strongSession(auth,now)&&m?.active===true&&id(m.organizationId)&&Number.isSafeInteger(m.accessUntilMs)&&m.accessUntilMs>now&&
     Number.isSafeInteger(m.minAuthTime)&&m.minAuthTime>=0&&auth.token.auth_time>=m.minAuthTime&&
     ((m.role==='hospital'&&['doctor','bedManager'].includes(m.duty))||(m.role==='bloodBank'&&m.duty==='stockManager'));
 }
