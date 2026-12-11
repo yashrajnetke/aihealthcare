@@ -230,7 +230,7 @@ class LocationFieldState extends State<LocationField> {
           for (final value in suggestions)
             ListTile(dense: true, title: Text(value), onTap: () => select(value)),
         ])),
-      Wrap(spacing: 8, children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
         TextButton.icon(onPressed: widget.enabled && !locating ? chooseCountry : null,
           icon: const Icon(Icons.public), label: Text('Country: $countryName')),
         TextButton.icon(onPressed: widget.enabled && !locating ? useCurrentLocation : null,
@@ -239,6 +239,7 @@ class LocationFieldState extends State<LocationField> {
       if (loading && focus.hasFocus && widget.enabled) const Text('Loading city suggestions…'),
       if (locating) const LinearProgressIndicator(),
       if (status != null) Semantics(liveRegion: true, child: Text(status!)),
+      const SizedBox(height: 8),
       const Text('Location is optional; device geocoding may use an online service. Only the selected city is filled.'),
     ]);
 }

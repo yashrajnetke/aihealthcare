@@ -192,6 +192,7 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
       TextField(controller:title,enabled:!busy&&pendingId==null,maxLength:120,
         decoration:const InputDecoration(labelText:'Prescription title'),
         onChanged:(_)=>setState(()=>consent=false)),
+      const SizedBox(height:12),
       TextField(controller:instructions,enabled:!busy&&pendingId==null,maxLength:500,maxLines:3,
         decoration:const InputDecoration(labelText:'Instructions as written (optional)'),
         onChanged:(_)=>setState(()=>consent=false)),

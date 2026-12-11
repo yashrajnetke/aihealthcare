@@ -159,16 +159,20 @@ class _VisitHistoryState extends State<VisitHistory> {
     return Scaffold(appBar: AppBar(title: const Text('Hospital visit history')),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
         const Text('Keep your own private record of past visits. These are self-reported, not verified medical records or appointment bookings. Do not include diagnoses, prescriptions or patient identifiers.'),
+        const SizedBox(height: 16),
         Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextFormField(controller: hospital, enabled: enabled, maxLength: 150,
             decoration: const InputDecoration(labelText: 'Hospital or clinic'),
             validator: (v) => validVisitText(v ?? '',150) ? null : 'Enter a facility name'),
+          const SizedBox(height: 12),
           LocationField(controller: city, enabled: enabled, label: 'City',
             validator: (v) => validVisitText(v ?? '',100) ? null : 'Enter the facility city'),
-          DropdownButtonFormField<String>(key: ValueKey(type), initialValue: type,
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(key: ValueKey(type), initialValue: type, isExpanded: true,
             decoration: const InputDecoration(labelText: 'Visit type'),
             items: visitTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: enabled ? (v) { if (v != null) setState(() { type = v; approvedVisit = null; }); } : null),
+          const SizedBox(height: 12),
           OutlinedButton(onPressed: enabled ? () async {
             final picked = await showDatePicker(context: context, useRootNavigator: false,
               initialDate: date, firstDate: DateTime(1900), lastDate: DateTime.now());

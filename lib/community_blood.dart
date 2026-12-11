@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,7 +31,7 @@ class CommunityBlood extends StatefulWidget {
 }
 
 class _CommunityBloodState extends State<CommunityBlood> {
-  late final uid = FirebaseAuth.instance.currentUser?.uid;
+  late final uid = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser?.uid;
   bool get active =>
       mounted && uid != null && FirebaseAuth.instance.currentUser?.uid == uid;
   final city = TextEditingController(),
@@ -355,6 +356,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
           const Text(
             'For urgent blood needs contact your treating hospital immediately. Volunteers cannot confirm blood availability or dispatch an ambulance.',
           ),
+          const SizedBox(height: 16),
           if (!widget.inbox) ...[
             LocationField(
               controller: city,
@@ -365,11 +367,13 @@ class _CommunityBloodState extends State<CommunityBlood> {
                 facilities = [];
               }),
             ),
+            const SizedBox(height: 12),
             OutlinedButton(
               onPressed: busy ? null : search,
               child: const Text('Find registered facilities'),
             ),
-            if (facilities.isNotEmpty)
+            if (facilities.isNotEmpty) ...[
+              const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 key: ValueKey(facilities),
                 initialValue: facility,
@@ -379,12 +383,15 @@ class _CommunityBloodState extends State<CommunityBlood> {
                   for (final f in facilities)
                     DropdownMenuItem(
                       value: f['id'] as String,
-                      child: Text(f['name'] as String),
+                      child: Text(f['name'] as String, overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: busy ? null : (v) => setState(() => facility = v),
               ),
+            ],
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: group,
               decoration: const InputDecoration(
                 labelText: 'Blood group requested',
@@ -395,6 +402,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
               ],
               onChanged: busy ? null : (v) => setState(() => group = v),
             ),
+            const SizedBox(height: 16),
             TextField(
               controller: units,
               enabled: !busy,
@@ -403,7 +411,9 @@ class _CommunityBloodState extends State<CommunityBlood> {
                 labelText: 'Units requested by hospital',
               ),
             ),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: urgency,
               decoration: const InputDecoration(labelText: 'Urgency'),
               items: const [
@@ -412,6 +422,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
               ],
               onChanged: busy ? null : (v) => setState(() => urgency = v!),
             ),
+            const SizedBox(height: 20),
             FilledButton(
               onPressed: busy ? null : submit,
               child: const Text('Review and send request'),
@@ -420,6 +431,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
             const Text(
               'First publish or renew your donor listing. Invitations use your city, blood group and recent availability. The blood bank makes the final eligibility decision.',
             ),
+          const SizedBox(height: 16),
           if (settingsLoaded) ...[
             if (widget.inbox)
               SwitchListTile(
@@ -439,7 +451,10 @@ class _CommunityBloodState extends State<CommunityBlood> {
             ),
           if (busy) const LinearProgressIndicator(),
           if (status.isNotEmpty)
-            Semantics(liveRegion: true, child: Text(status)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Semantics(liveRegion: true, child: Text(status)),
+            ),
           const Divider(),
           Text(
             widget.inbox ? 'My invitations' : 'My requests',

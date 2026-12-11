@@ -126,6 +126,7 @@ class _PhoneAccessState extends State<PhoneAccess> {
         const Text(
           'Requesting a code shares your number with Firebase for authentication. SMS charges may apply.',
         ),
+        const SizedBox(height: 16),
         TextField(
           controller: phone,
           enabled: !busy && verification == null,
@@ -140,6 +141,7 @@ class _PhoneAccessState extends State<PhoneAccess> {
             child: const Text('Send SMS code'),
           )
         else ...[
+          const SizedBox(height: 16),
           TextField(
             controller: code,
             enabled: !busy,
