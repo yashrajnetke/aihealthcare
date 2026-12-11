@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-02T06:45:24.309Z",
+  "lastUpdated": "2026-12-11T15:42:00Z",
   "active": [
     {
       "taskId": "INT-LEGACY-1202",
@@ -14,6 +14,16 @@
         "test/document_profile_parser_test.dart"
       ],
       "leaseExpires": "2026-12-02T06:49:00Z"
+    },
+    {
+      "taskId": "HT-003",
+      "owner": "ht-20261211-1542-7f9b",
+      "branch": "parallel/HT-003-ht-20261211-1542-7f9b",
+      "paths": [
+        "lib/health_tracker.dart",
+        "test/health_tracker_test.dart"
+      ],
+      "leaseExpires": "2026-12-11T16:12:00Z"
     }
   ],
   "coordinationTransactions": [
