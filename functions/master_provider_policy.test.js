@@ -16,3 +16,17 @@ test('stock is a nonnegative integer with explicit review and revision',()=>{
   assert.equal(p.validStock(row),true);
   for(const changes of [{units:-1},{units:0.5},{units:10001},{version:-1},{reviewed:false},{group:'X'}]) assert.equal(p.validStock({...row,...changes}),false);
 });
+test('Firestore-reserved identifiers cannot reach document lookups',()=>{
+  for(const value of ['__reserved__','____','a/b','',null,'x'.repeat(129)]) {
+    assert.equal(p.id(value),false);
+    assert.equal(p.activeMember({active:true,organizationId:value,role:'hospital'}),false);
+  }
+  for(const value of ['hospital-1','bank_2','__prefix','suffix__','__','x'.repeat(128)]) assert.equal(p.id(value),true);
+});
+test('physical bed review fails closed for absent or invalid scope',()=>{
+  assert.equal(p.canUpdateBed(undefined,undefined),false);
+  assert.equal(p.canUpdateBed(null,null),false);
+  assert.equal(p.canUpdateBed({state:'available'},undefined),false);
+  for(const scope of ['',null,'__reserved__','a/b']) assert.equal(p.canUpdateBed({hospitalId:scope,state:'available'},scope),false);
+  for(const state of ['available','needsReview','unavailable']) assert.equal(p.canUpdateBed({hospitalId:'h1',state},'h1'),true);
+});
