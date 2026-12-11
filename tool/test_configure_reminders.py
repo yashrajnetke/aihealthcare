@@ -29,6 +29,34 @@ class ReminderConfigTest(unittest.TestCase):
             self.assertEqual(gradle.read_text().count("desugar_jdk_libs"), 1)
             self.assertTrue((main / "res/drawable/ic_health_reminder.xml").exists())
 
+    def test_repairs_existing_partial_receivers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / "android/app"
+            main = app / "src/main"
+            main.mkdir(parents=True)
+            (app / "build.gradle.kts").write_text("android { compileOptions { } }")
+            manifest = main / "AndroidManifest.xml"
+            prefix = "com.dexterous.flutterlocalnotifications."
+            manifest.write_text(
+                '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application>'
+                f'<receiver android:name="{prefix}ScheduledNotificationReceiver" android:exported="true"/>'
+                f'<receiver android:name="{prefix}ScheduledNotificationBootReceiver">'
+                '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
+                '<action android:name="example.CUSTOM"/></intent-filter></receiver>'
+                '</application></manifest>'
+            )
+            configure(root)
+            configure(root)
+            receivers = ET.parse(manifest).getroot().findall("application/receiver")
+            self.assertEqual(len(receivers), 2)
+            self.assertTrue(all(r.get(attr("exported")) == "false" for r in receivers))
+            actions = receivers[1].findall("intent-filter/action")
+            self.assertCountEqual([a.get(attr("name")) for a in actions], [
+                "android.intent.action.BOOT_COMPLETED", "example.CUSTOM",
+                "android.intent.action.MY_PACKAGE_REPLACED", "android.intent.action.QUICKBOOT_POWERON",
+            ])
+
 
 if __name__ == "__main__":
     unittest.main()
