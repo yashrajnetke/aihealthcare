@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-11T15:45:00Z",
+  "lastUpdated": "2026-12-11T15:46:00Z",
   "active": [
     {
       "taskId": "INT-LEGACY-1202",
@@ -156,6 +156,15 @@
         "emulator-tests/rules.cjs"
       ],
       "reason": "PR #35 pending emulator verification"
+    },
+    {
+      "taskId": "HT-003",
+      "branch": "parallel/HT-003-ht-20261211-1542-7f9b",
+      "paths": [
+        "lib/health_tracker.dart",
+        "test/health_tracker_test.dart"
+      ],
+      "reason": "PR #79 submitted; preserve ownership until reviewed and merged or explicitly abandoned."
     }
   ],
   "sharedFiles": [
