@@ -1,8 +1,46 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:aihealthcare/health_tracker.dart';
 
 void main() {
+  testWidgets('rapid health consent actions open one dialog and cancel unlocks both',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HealthTracker()));
+    final steps = find.ancestor(
+      of: find.text('Read today’s steps'),
+      matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+    );
+    final heart = find.ancestor(
+      of: find.text('Read latest heart rate'),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+    );
+    final readSteps = tester.widget<FilledButton>(steps).onPressed!;
+    final readHeart = tester.widget<OutlinedButton>(heart).onPressed!;
+    // Simulate already-dispatched callbacks before a frame rebuilds the UI.
+    readSteps();
+    readHeart();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Read your step count?'), findsOneWidget);
+    expect(find.text('Read your heart rate?'), findsNothing);
+    expect(tester.widget<FilledButton>(steps).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(heart).onPressed, isNull);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.widget<FilledButton>(steps).onPressed, isNotNull);
+    expect(tester.widget<OutlinedButton>(heart).onPressed, isNotNull);
+
+    await tester.tap(find.text('Read latest heart rate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read your heart rate?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   final start = DateTime.utc(2026, 12, 1);
   final end = DateTime.utc(2026, 12, 1, 12);
   final time = DateTime.utc(2026, 12, 1, 10);
