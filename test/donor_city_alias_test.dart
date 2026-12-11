@@ -30,4 +30,33 @@ void main() {
     expect(rows.where((r) => r.$2 == key && r.$3 == 'B-').map((r) => r.$1),
         ['mh']);
   });
+
+  test('invalid raw city input is rejected before normalization', () {
+    for (final value in [
+      'Pu\u0000ne',
+      'Pune\n',
+      'New\tDelhi',
+      'Pune\r',
+      'Pune\u007f',
+      'Pune\u0085',
+      'Pune\u2028',
+      'Pune\u2029',
+      'Pune0',
+    ]) {
+      expect(validDonorCity(value), isFalse, reason: 'Rejected input');
+      expect(resolvedDonorCityKey(value), isNull);
+    }
+    expect(resolvedDonorCityKey('Aurangabad\n', DonorCityState.maharashtra),
+        isNull);
+  });
+
+  test('ordinary spaces and Unicode city names remain valid', () {
+    expect(validDonorCity('  New   Delhi  '), isTrue);
+    expect(resolvedDonorCityKey('  New   Delhi  '), 'new delhi');
+    expect(resolvedDonorCityKey('पुणे'), 'पुणे');
+    expect(validDonorCity('a' * 100), isTrue);
+    expect(validDonorCity('a' * 101), isFalse);
+    expect(validDonorCity('   '), isFalse);
+  });
+
 }
