@@ -8,6 +8,16 @@ const deny=()=>new HttpsError('permission-denied','Clinical record unavailable.'
 const invalid=()=>new HttpsError('invalid-argument','Invalid clinical record.');
 const clean=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v)?v.trim():null;
 const kinds=['report','prescription'];
+function publicClinicalRecord(id,r){
+  if(!p.id(id)||!r||!kinds.includes(r.kind)||!clean(r.title,120)||!clean(r.body,8000)||
+    !Number.isSafeInteger(r.sequence)||r.sequence<1||r.sequence>50||
+    !Number.isSafeInteger(r.createdMs)||r.createdMs<=0||r.createdMs>253402300799999)return null;
+  const a=r.author;
+  if(!a||!clean(a.name,100)||!clean(a.facility,150)||!clean(a.council,80)||!clean(a.registrationNumber,80))return null;
+  return {id,kind:r.kind,title:r.title,body:r.body,
+    author:{name:a.name,facility:a.facility,council:a.council,registrationNumber:a.registrationNumber},
+    sequence:r.sequence,createdMs:r.createdMs};
+}
 module.exports=function(db){
   const appointments=db.collection('appointmentRequestsV1'),slots=db.collection('appointmentSlotsV1'),clinical=db.collection('appointmentClinicalRecordsV1'),audit=db.collection('clinicalRecordAuditV1');
   async function scope(req,tx,requireDoctor=false){
@@ -54,8 +64,9 @@ module.exports=function(db){
     const s=await scope(req,tx);
     if(s.role==='doctor'&&s.c?.enabled!==true)throw deny();
     const q=await tx.get(s.ref.collection('records').orderBy('sequence','asc').limit(50));
+    const records=q.docs.map(d=>publicClinicalRecord(d.id,d.data())).filter(Boolean);
     return {role:s.role,consentEnabled:s.c?.enabled===true,canIssue:s.role==='doctor'&&s.c?.enabled===true,
-      records:q.docs.map(d=>{const r=d.data();return {id:d.id,kind:r.kind,title:r.title,body:r.body,author:r.author,sequence:r.sequence,createdMs:r.createdMs};})};
+      records,omittedCount:q.docs.length-records.length};
   }));
   const issueClinicalRecordV1=onCall(opts,async req=>{
     const d=req.data??{},title=clean(d.title,120),body=clean(d.body,8000);
