@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:aihealthcare/health_tracker.dart';
 
 void main() {
@@ -47,5 +47,44 @@ void main() {
     expect(guard.accepts(query, AppLifecycleState.resumed), isTrue);
     guard.invalidate();
     expect(guard.accepts(query, AppLifecycleState.resumed), isFalse);
+  });
+
+  testWidgets('rapid read taps open only one consent and cancel restores actions',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HealthTracker()));
+    final steps = find.ancestor(
+      of: find.text('Read today’s steps'),
+      matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+    );
+    final heart = find.ancestor(
+      of: find.text('Read latest heart rate'),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+    );
+    // Capture both handlers before a frame rebuild to model rapid taps.
+    final readSteps = tester.widget<FilledButton>(steps).onPressed!;
+    final readHeart = tester.widget<OutlinedButton>(heart).onPressed!;
+    readSteps();
+    readHeart();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Read your step count?'), findsOneWidget);
+    expect(find.text('Read your heart rate?'), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.widget<FilledButton>(steps).onPressed, isNotNull);
+    expect(tester.widget<OutlinedButton>(heart).onPressed, isNotNull);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    // The next operation is still available, without invoking the SDK.
+    await tester.tap(heart);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Read your heart rate?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }
