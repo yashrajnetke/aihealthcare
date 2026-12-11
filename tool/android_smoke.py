@@ -7,10 +7,26 @@ import time
 from xml.etree import ElementTree
 
 PACKAGE = "com.diems.aih"
+HIERARCHY_PATH = "/sdcard/window.xml"
+
+
+class HierarchyDumpError(RuntimeError):
+    """The device did not confirm creation of a new UI hierarchy."""
 
 
 def adb(*args):
     return subprocess.check_output(["adb", *args], text=True, timeout=45).strip()
+
+
+def read_fresh_hierarchy():
+    # uiautomator can report ERROR while adb itself exits successfully.
+    # Remove the previous dump so a failed refresh cannot pass a UI assertion.
+    adb("shell", "rm", "-f", HIERARCHY_PATH)
+    result = adb("shell", "uiautomator", "dump", HIERARCHY_PATH)
+    success = re.compile(r"^UI hier(?:archy|chary) dumped to: " + re.escape(HIERARCHY_PATH) + r"$", re.M)
+    if re.search(r"\berror\b", result, re.I) or not success.search(result):
+        raise HierarchyDumpError("Android did not confirm a fresh UI hierarchy")
+    return adb("exec-out", "cat", HIERARCHY_PATH)
 
 
 def node_labels(node):
@@ -36,8 +52,7 @@ def wait_for_label(label, scroll=False):
     visible = set()
     while time.monotonic() < deadline:
         try:
-            adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
-            tree = ElementTree.fromstring(adb("exec-out", "cat", "/sdcard/window.xml"))
+            tree = ElementTree.fromstring(read_fresh_hierarchy())
             for node in tree.iter("node"):
                 if node.get("package") != PACKAGE:
                     continue
@@ -48,7 +63,7 @@ def wait_for_label(label, scroll=False):
             if scroll:
                 swipe_form((attempt // 3) % 2 == 0)
                 attempt += 1
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ElementTree.ParseError):
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ElementTree.ParseError, HierarchyDumpError):
             pass
         time.sleep(2)
     raise RuntimeError(f"Login UI did not display {label!r} within 90 seconds; observed labels: {sorted(visible)!r}")
@@ -95,9 +110,8 @@ def collect_diagnostics():
     except (OSError, subprocess.SubprocessError):
         pass
     try:
-        adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
-        (folder / "window.xml").write_text(adb("exec-out", "cat", "/sdcard/window.xml"), encoding="utf-8")
-    except (OSError, subprocess.SubprocessError):
+        (folder / "window.xml").write_text(read_fresh_hierarchy(), encoding="utf-8")
+    except (OSError, subprocess.SubprocessError, HierarchyDumpError):
         pass
 
 
