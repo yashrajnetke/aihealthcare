@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'package:flutter/services.dart';
 
 typedef BloodCall = Future<Map<String, dynamic>> Function(String, Map<String, dynamic>);
@@ -130,7 +131,7 @@ class _BloodCoordinationState extends State<BloodCoordination> {
       success = true;
     } catch (e) {
       if (mounted) setState(() => status = '${failure(e)} Retry the same request to avoid duplication.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, status); } }
     if (success && mounted) await refresh();
   }
 
@@ -159,9 +160,10 @@ class _BloodCoordinationState extends State<BloodCoordination> {
         if (!provider && action=='offer') 'consent':true,
       });
       if (!(provider ? ['open','fulfilled','canceled'] : ['offered','withdrawn']).contains(result['state'])) throw const FormatException('Unconfirmed update');
+      if(mounted && authorized) setState(()=>status='Server confirmed the update.');
       success = true;
     } catch(e) { if (mounted) setState(() => status = failure(e)); }
-    finally { if (mounted) setState(() => busy = false); }
+    finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, status); } }
     if (success && mounted) await refresh();
   }
 

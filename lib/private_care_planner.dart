@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 
 typedef CarePlannerCall=Future<Map<String,dynamic>> Function(String,Map<String,dynamic>);
 const careKinds={'bloodCare':'Blood care / transfusion visit','followUp':'Follow-up visit','checkUp':'Check-up'};
@@ -144,7 +145,7 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
       if(mounted&&authorized)setState((){pending=null;dates.clear();label.clear();consent=false;status='Private care plan saved.';});
       ok=true;
     }catch(e){if(mounted)setState(()=>status='${failure(e)} Retry the same plan to avoid duplication.');}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, status); }}
     if(ok&&mounted)await refresh();
   }
   Future<void> remove(Map<String,dynamic> p) async {
@@ -158,10 +159,10 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     try{
       final r=await call('deletePrivateCarePlanV1',{'id':p['id'],'confirmed':true});
       if(r['deleted']!=true)throw const FormatException('Unconfirmed deletion');
-      if(mounted&&authorized)setState(()=>plans.removeWhere((x)=>x['id']==p['id']));
+      if(mounted&&authorized)setState((){plans.removeWhere((x)=>x['id']==p['id']);status='Private care plan deleted.';});
       ok=true;
     }catch(e){if(mounted)setState(()=>status=failure(e));}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, status); }}
     if(ok&&mounted)await refresh();
   }
   @override Widget build(BuildContext context)=>Scaffold(

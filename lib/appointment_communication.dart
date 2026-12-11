@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 
 typedef CommunicationApi=Future<Map<String,dynamic>> Function(String name,Map<String,dynamic> args);
 class AppointmentCommunication extends StatefulWidget{
@@ -28,12 +29,12 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
   }
   @override void dispose(){timer?.cancel();super.dispose();}
   Future<Map<String,dynamic>> call(String name,Map<String,dynamic> args)=>widget.api(name,{'appointmentId':widget.appointmentId,...args});
-  Future<void> run(Future<void> Function() work)async{
+  Future<void> run(Future<void> Function() work,{bool notify=false})async{
     if(busy)return;
-    setState(()=>busy=true);
+    setState((){busy=true;if(notify)message='';});
     try{await work();if(mounted)setState(()=>retryAfter=null);}
     catch(_){if(mounted)setState((){enabled=false;consentEnabled=false;canEnable=false;role='';messages=[];topics=[];message='Communication unavailable. Contact the clinic directly.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if(mounted){setState(()=>busy=false);if(notify)showActionFeedback(context,message);}}
   }
   Future<void> load()async{
     final r=await call('listAppointmentCommunicationV1',{});
@@ -48,7 +49,7 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
       content:Text(value?'Allow the assigned verified doctor to exchange administrative appointment messages. This is not clinical advice or an urgent contact service.':'The doctor will lose access to this conversation. Your previous messages are retained for your records.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Back')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm'))]));
     if(agreed!=true||!mounted)return;
-    await run(()async{await call('setAppointmentCommunicationConsentV1',{'consent':value});await load();});
+    await run(()async{await call('setAppointmentCommunicationConsentV1',{'consent':value});try{await load();if(mounted)setState(()=>message='Communication preference saved.');}catch(_){if(mounted)setState((){enabled=false;consentEnabled=false;canEnable=false;role='';messages=[];topics=[];message='Preference saved. Refresh failed; verify access before continuing.';});}},notify:true);
   }
   Future<void> send()async{
     if(!enabled||selected==null)return;
@@ -57,8 +58,8 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
     await run(()async{
       await call('sendAppointmentCommunicationV1',{'text':text,'token':token});
       if(mounted)setState((){selected=null;token=null;});
-      await load();
-    });
+      try{await load();if(mounted)setState(()=>message='Message saved by server. Recipient delivery is not confirmed.');}catch(_){if(mounted)setState((){enabled=false;consentEnabled=false;canEnable=false;role='';messages=[];topics=[];message='Message saved by server. Refresh failed; check the conversation before sending again.';});}
+    },notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Appointment communication'),actions:[IconButton(tooltip:'Refresh messages',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),

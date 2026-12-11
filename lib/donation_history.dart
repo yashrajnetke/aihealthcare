@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -124,7 +125,7 @@ class _DonationHistoryState extends State<DonationHistory> {
       setState(() => message = target == null ? 'Donation recorded.' : 'Donation updated.');
     } catch (_) {
       if (mounted) setState(() => message = 'Unable to save donation. Check connection and permissions.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
   Future<void> removeOwnRecord(DocumentReference<Map<String,dynamic>> ref) async {
     if (busy || uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
@@ -152,7 +153,7 @@ class _DonationHistoryState extends State<DonationHistory> {
       }
     } catch (_) {
       if (mounted) setState(() => message = 'Could not delete this donation record.');
-    } finally { if (mounted) setState(() => busy = false); }
+    } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
   @override Widget build(BuildContext context) {
     if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) {

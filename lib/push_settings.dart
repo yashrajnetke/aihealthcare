@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PushPreferences {
@@ -90,12 +91,12 @@ class _PushSettingsState extends State<PushSettings>{
   String message='';
   Future<void> apply(bool enable)async{
     if(busy)return;
-    setState(()=>busy=true);
+    setState((){busy=true;message='';});
     try{
       if(enable){await PushPreferences.enable(widget.uid);}else{await PushPreferences.disable(widget.uid);}
       if(mounted)setState(()=>message=enable?'Device registered for generic alerts. Delivery must be verified on this device.':'Device registration removed.');
     }catch(_){if(mounted)setState(()=>message='Could not confirm notification settings. Check Android permission and server access. You can disable notifications in Android settings.');}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }}
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Push notifications')),

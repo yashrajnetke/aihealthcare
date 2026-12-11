@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 
 typedef ClinicalApi=Future<Map<String,dynamic>> Function(String name,Map<String,dynamic> args);
 class ClinicalRecords extends StatefulWidget{
@@ -27,12 +28,12 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
   }
   @override void dispose(){timer?.cancel();super.dispose();}
   Future<Map<String,dynamic>> call(String name,Map<String,dynamic> args)=>widget.api(name,{'appointmentId':widget.appointmentId,...args});
-  Future<void> run(Future<void> Function() work)async{
+  Future<void> run(Future<void> Function() work,{bool notify=false})async{
     if(busy)return;
-    setState(()=>busy=true);
+    setState((){busy=true;if(notify)message='';});
     try{await work();if(mounted)setState(()=>retryAfter=null);}
     catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Clinical records unavailable. Verify consent, access and clinic details, then refresh.';retryAfter=DateTime.now().add(const Duration(seconds:30));});}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if(mounted){setState(()=>busy=false);if(notify)showActionFeedback(context,message);}}
   }
   Future<void> load()async{
     final r=await call('listClinicalRecordsV1',{});
@@ -46,7 +47,7 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
       content:Text(value?'Allow your assigned verified clinician to record and share consultation reports and prescriptions for this appointment. Only authorize the clinician you consulted.':'New access by the doctor will stop. Previously issued records remain in your patient history.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Back')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm'))]));
     if(confirmed!=true||!mounted)return;
-    await run(()async{await call('setClinicalRecordConsentV1',{'enabled':value});await load();});
+    await run(()async{await call('setClinicalRecordConsentV1',{'enabled':value});try{await load();if(mounted)setState(()=>message='Record sharing preference saved.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Preference saved. Refresh failed; verify access before continuing.';});}},notify:true);
   }
   Future<void> issue(String kind)async{
     if(!canIssue||busy)return;
@@ -65,7 +66,7 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
       pendingToken=List.generate(24,(_)=>random.nextInt(256).toRadixString(16).padLeft(2,'0')).join();
       pendingKind=kind;pendingTitle=result['title'] as String;pendingBody=result['body'] as String;
     }
-    await run(()async{await call('issueClinicalRecordV1',{...result,'token':pendingToken});pendingToken=null;pendingKind=null;pendingTitle=null;pendingBody=null;await load();if(mounted)setState(()=>message='Record saved and available to the patient.');});
+    await run(()async{await call('issueClinicalRecordV1',{...result,'token':pendingToken});pendingToken=null;pendingKind=null;pendingTitle=null;pendingBody=null;try{await load();if(mounted)setState(()=>message='Record saved and available to the patient.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Record saved by server. Refresh failed; check the patient record list.';});}},notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Clinical records'),actions:[IconButton(tooltip:'Refresh clinical records',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),

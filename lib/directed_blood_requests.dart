@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 
 class DirectedBloodRequests extends StatefulWidget {
   const DirectedBloodRequests({super.key});
@@ -41,12 +42,12 @@ class _DirectedBloodRequestsState extends State<DirectedBloodRequests>{
     if(data is! List)throw StateError('Invalid list');
     return data.map((e)=>Map<String,dynamic>.from(e as Map)).toList();
   }
-  Future<void> execute(Future<void> Function() f)async{
+  Future<void> execute(Future<void> Function() f,{bool notify=false})async{
     if(busy||!authorized)return;
-    setState(()=>busy=true);
+    setState((){busy=true;if(notify)message='';});
     try{await f();if(mounted)setState(()=>retryAfter=null);}
     catch(_){if(mounted)setState((){requests=[];lastSync=null;retryAfter=DateTime.now().add(const Duration(seconds:30));message='Server status unavailable. Do not delay contacting the blood bank directly.';});}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if(mounted){setState(()=>busy=false);if(notify&&authorized)showActionFeedback(context,message);}}
   }
   void invalidate(){consent=false;token=null;}
   Future<void> search()=>execute(()async{
@@ -65,8 +66,8 @@ class _DirectedBloodRequestsState extends State<DirectedBloodRequests>{
       token??=List.generate(24,(_)=>random.nextInt(256).toRadixString(16).padLeft(2,'0')).join();
       final r=await call('createDirectedBloodRequestV1',{'organizationId':bank,'bloodGroup':group,'component':component,'units':n,'consent':true,'token':token});
       if(mounted)setState((){invalidate();message='Server recorded request '+(r['id'] as String)+'. This is not a reservation.';});
-      await reload();
-    });
+      try { await reload(); } catch (_) { if(mounted&&authorized)setState((){requests=[];lastSync=null;message='Request recorded by server. Refresh failed; check the current status. This is not a reservation.';}); }
+    },notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Send blood bank request')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Send a review request to one verified blood bank. This does not reserve blood, confirm compatibility, or dispatch emergency help. Contact the treating hospital directly for urgent needs.'),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'push_settings.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -179,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (mounted) setState(() => message = 'Service unavailable. Please try again.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 
@@ -210,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (mounted) setState(() => message = 'Google sign-in failed. Please try again.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 

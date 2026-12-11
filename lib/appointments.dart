@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'location_field.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
@@ -91,12 +92,12 @@ class _AppointmentsState extends State<Appointments> {
       final data=await call('listAppointmentSlotsV1',{'city':area,if(widget.donation)'kind':'donation'});
       if(mounted && authorized) setState(() {
         slots=rows(data['slots']);
-        if(slots.isEmpty) message='No configured available slots returned. Contact a clinic directly.';
+        message=slots.isEmpty?'No configured available slots returned. Contact a clinic directly.':'Available slots loaded.';
       });
     } catch(error) {
       if(mounted) setState(()=>message=failure(error));
     } finally {
-      if(mounted) setState(()=>busy=false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
   String date(Map<String,dynamic> row) {
@@ -137,7 +138,7 @@ class _AppointmentsState extends State<Appointments> {
     } catch(error) {
       if(mounted) setState(()=>message=failure(error));
     } finally {
-      if(mounted) setState(()=>busy=false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
   Future<void> publishSlot() async {
@@ -151,7 +152,7 @@ class _AppointmentsState extends State<Appointments> {
     setState((){busy=true;message='';});
     try{final r=await call('publishDonationSlotV1',{'startMs':at.millisecondsSinceEpoch});
       if(mounted&&authorized)setState(()=>message='Donation screening slot at ${date({'startMs':at.millisecondsSinceEpoch})}: ${r['state']}.');
-    }catch(e){if(mounted)setState(()=>message=failure(e));}finally{if(mounted)setState(()=>busy=false);}
+    }catch(e){if(mounted)setState(()=>message=failure(e));}finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }}
   }
   Future<void> verify(Map<String,dynamic> row) async {
     String? group;
@@ -163,10 +164,10 @@ class _AppointmentsState extends State<Appointments> {
       ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Back')),
       FilledButton(onPressed:group==null?null:()=>Navigator.pop(c,true),child:const Text('Confirm donation'))])));
     if(agreed!=true||!mounted||!authorized)return;
-    setState(()=>busy=true);
-    try{await call('verifyCompletedDonationV1',{'id':row['id'],'group':group,'attest':true});}
+    setState((){busy=true;message='';});
+    try{await call('verifyCompletedDonationV1',{'id':row['id'],'group':group,'attest':true});if(mounted)setState(()=>message='Donation completion recorded by server.');}
     catch(e){if(mounted)setState(()=>message=failure(e));return;}
-    finally{if(mounted)setState(()=>busy=false);}
+    finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }}
     if(mounted&&authorized)await refresh();
   }
   Widget tile(Map<String,dynamic> row,{required bool available}) {

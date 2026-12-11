@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -180,7 +181,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
     } catch (_) {
       if (mounted) setState(() { loaded = false; message = 'Scheduling could not be confirmed. Check notification permissions and refresh.'; });
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 
@@ -195,7 +196,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
     } catch (_) {
       if (mounted) setState(() { loaded = false; message = 'Cancellation could not be confirmed. Refresh to check.'; });
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
     }
   }
 

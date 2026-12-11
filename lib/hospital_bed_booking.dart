@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'action_feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'hospital_booking_ticket.dart';
 
@@ -61,7 +62,7 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
     }).toList();
   }
 
-  Future<void> execute(Future<void> Function() work) async {
+  Future<void> execute(Future<void> Function() work, {bool notify = false}) async {
     if (busy || !authorized) return;
     setState(() { busy = true; message = ''; });
     try { await work(); }
@@ -72,7 +73,7 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
         message = 'Could not verify current status. Refresh or contact the hospital directly.';
       });
     } finally {
-      if (mounted) setState(() { busy = false; });
+      if (mounted) { setState(() { busy = false; }); if (notify && authorized) showActionFeedback(context, message); }
     }
   }
 
@@ -88,9 +89,9 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
       final data = rows(result['hospitals'],booking:false);
       if (mounted && authorized) setState(() {
         hospitals = data;
-        if (data.isEmpty) message = 'No verified hospital results returned. Contact local emergency services or a hospital.';
+        message = data.isEmpty ? 'No verified hospital results returned. Contact local emergency services or a hospital.' : 'Hospital results loaded.';
       });
-    });
+    }, notify: true);
   }
 
   Future<void> refresh() => execute(() async {
@@ -114,13 +115,16 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
     await execute(() async {
       await call('requestHospitalBedV1', {'hospitalId':row['hospitalId'],'type':row['type'],'token':token,'consent':true});
       tokens.remove(key);
+      if (mounted && authorized) setState(() => message='Request acknowledged by server. Admission is not confirmed.');
+      try {
       final result=await call('listHospitalBedRequestsV1',{});
       final data=rows(result['requests'],booking:true);
       if (mounted && authorized) setState(() {
         requests=data; hospitals=[];
         message='Request returned by server. Review its status and contact the hospital.';
       });
-    });
+      } catch (_) { if (mounted && authorized) setState(() { requests=[]; hospitals=[]; message='Request acknowledged by server. Status refresh failed; refresh or contact the hospital.'; }); }
+    }, notify: true);
   }
 
   Future<void> cancel(Map<String,dynamic> row) async {
@@ -132,10 +136,13 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
     if (!mounted || agreed!=true || !authorized) return;
     await execute(() async {
       await call('updateHospitalBedRequestV1',{'id':row['id'],'action':'cancel'});
-      final result=await call('listHospitalBedRequestsV1',{});
-      final data=rows(result['requests'],booking:true);
-      if(mounted && authorized) setState(()=>requests=data);
-    });
+      if(mounted && authorized) setState(()=>message='Cancellation acknowledged by server.');
+      try {
+        final result=await call('listHospitalBedRequestsV1',{});
+        final data=rows(result['requests'],booking:true);
+        if(mounted && authorized) setState(()=>requests=data);
+      } catch (_) { if(mounted && authorized) setState(() { requests=[]; message='Cancellation acknowledged. Refresh failed; check the current status.'; }); }
+    }, notify: true);
   }
 
   Future<void> dial(String phone) async {
