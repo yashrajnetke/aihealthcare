@@ -6,6 +6,29 @@ from configure_health_connect import configure, attr
 
 
 class HealthConfigTest(unittest.TestCase):
+    def test_invalid_manifest_leaves_generated_sources_unchanged(self):
+        for content, error in [(None, FileNotFoundError),
+                               ("<manifest>", ET.ParseError),
+                               ("<manifest/>", RuntimeError)]:
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                main = root / "android/app/src/main"
+                activity = main / "kotlin/com/diems/aihealthcare/MainActivity.kt"
+                activity.parent.mkdir(parents=True)
+                original = "package com.diems.aihealthcare\nimport io.flutter.embedding.android.FlutterActivity\nclass MainActivity: FlutterActivity()\n"
+                activity.write_text(original)
+                manifest = main / "AndroidManifest.xml"
+                if content is not None:
+                    manifest.write_text(content)
+                with self.assertRaises(error):
+                    configure(root)
+                self.assertEqual(activity.read_text(), original)
+                self.assertFalse(activity.with_name("HealthPrivacyActivity.kt").exists())
+                if content is not None:
+                    self.assertEqual(manifest.read_text(), content)
+                else:
+                    self.assertFalse(manifest.exists())
+
     def test_read_only_configuration_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
