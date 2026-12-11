@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'aihc_brand.dart';
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
 import 'push_settings.dart';
@@ -55,10 +56,10 @@ class _AuthGateState extends State<AuthGate> {
           const Text('Unable to connect to Firebase. Check configuration and connection.', textAlign: TextAlign.center),
           FilledButton(onPressed: () => setState(() { initialization = initialize(); }), child: const Text('Retry')),
         ]));
-      if (snapshot.connectionState != ConnectionState.done) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Connecting'));
+      if (snapshot.connectionState != ConnectionState.done) return authStatusScreen(context, const BrandSplash(status: 'Connecting'));
       return StreamBuilder<User?>(stream: authSession, builder: (context, session) {
         if (session.hasError) return authStatusScreen(context, const Text('Authentication unavailable'));
-        if (session.connectionState == ConnectionState.waiting) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Checking session'));
+        if (session.connectionState == ConnectionState.waiting) return authStatusScreen(context, const BrandSplash(status: 'Checking session'));
         final uid = session.data?.uid;
         if (uid == null) return const LoginScreen();
         return SignedInNavigation(key: ValueKey(uid), child: widget.child);
@@ -236,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
         body: SafeArea(child: AutofillGroup(child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const Icon(Icons.favorite, size: 72, color: Colors.pink),
+            const Center(child: AnimatedAihcLogo(size: 112)),
             const SizedBox(height: 16),
             Text(reset ? 'Reset password' : register ? 'Create your account' : 'Welcome',
               style: Theme.of(context).textTheme.headlineMedium),
