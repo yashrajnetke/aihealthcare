@@ -27,15 +27,20 @@ def configure(root):
         raise RuntimeError("Missing application")
     for suffix in ("ScheduledNotificationReceiver", "ScheduledNotificationBootReceiver"):
         name = "com.dexterous.flutterlocalnotifications." + suffix
-        if any(node.get(attr("name")) == name for node in application.findall("receiver")):
-            continue
-        receiver = ET.SubElement(application, "receiver", {
-            attr("name"): name, attr("exported"): "false",
-        })
+        receiver = next((node for node in application.findall("receiver")
+                         if node.get(attr("name")) == name), None)
+        if receiver is None:
+            receiver = ET.SubElement(application, "receiver", {attr("name"): name})
+        receiver.set(attr("exported"), "false")
         if suffix.endswith("BootReceiver"):
-            intent = ET.SubElement(receiver, "intent-filter")
+            intent = receiver.find("intent-filter")
+            if intent is None:
+                intent = ET.SubElement(receiver, "intent-filter")
             for action in ("BOOT_COMPLETED", "MY_PACKAGE_REPLACED", "QUICKBOOT_POWERON"):
-                ET.SubElement(intent, "action", {attr("name"): "android.intent.action." + action})
+                full_name = "android.intent.action." + action
+                if not any(node.get(attr("name")) == full_name
+                           for node in receiver.findall("intent-filter/action")):
+                    ET.SubElement(intent, "action", {attr("name"): full_name})
     tree.write(manifest, encoding="utf-8", xml_declaration=True)
     drawable = main / "res/drawable"
     drawable.mkdir(parents=True, exist_ok=True)
