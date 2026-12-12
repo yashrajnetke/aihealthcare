@@ -38,4 +38,36 @@ void main() {
     expect(parseThemePreference('invalid'), ThemeMode.system);
     expect(parseThemePreference(null), ThemeMode.system);
   });
+  testWidgets('appearance preview and selection update on a narrow large-text screen', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final store = MemoryStore();
+    final controller = AppThemeController(store);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(ThemeScope(
+      controller: controller,
+      child: MaterialApp(
+        theme: ThemeData(useMaterial3: true, brightness: Brightness.dark),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: const AppearanceSettings(),
+      ),
+    ));
+    expect(find.bySemanticsLabel('Current appearance preview: Follow device'), findsOneWidget);
+    final dark = find.widgetWithText(ListTile, 'Dark');
+    await tester.scrollUntilVisible(dark, 150);
+    await tester.pumpAndSettle();
+    await tester.tap(dark);
+    await tester.pumpAndSettle();
+    expect(store.saved, 'dark');
+    expect(tester.widget<ListTile>(dark).selected, isTrue);
+    await tester.scrollUntilVisible(
+      find.text('Current preview'), -150);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Current appearance preview: Dark'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
