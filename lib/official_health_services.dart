@@ -42,38 +42,109 @@ class _OfficialHealthServicesState extends State<OfficialHealthServices> {
     }
   }
 
-  Widget service(OfficialHealthService service, IconData icon, String title, String description) =>
-    Card(child: ListTile(
-      enabled: !busy,
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(description),
-      trailing: const Icon(Icons.open_in_new),
-      onTap: () => open(service),
-    ));
+  Widget service(OfficialHealthService service, IconData icon, String title, String description) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        enabled: !busy,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        leading: ExcludeSemantics(child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: colors.onPrimaryContainer),
+        )),
+        title: Text(title, style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+        )),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(description),
+        ),
+        trailing: const Icon(Icons.open_in_new, size: 20),
+        onTap: busy ? null : () => open(service),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Government healthcare services')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Official services in India', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      const Text('These links open government websites outside AI Health Care. Internet access is required. No profile details are sent by this app.'),
-      if (busy) const LinearProgressIndicator(semanticsLabel: 'Opening official website'),
-      if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
-      const SizedBox(height: 16),
-      service(OfficialHealthService.bloodStock, Icons.bloodtype_outlined,
-        'Check blood stock on eRaktKosh',
-        'Search official stock listings and check the update time. Confirm availability with the blood bank.'),
-      service(OfficialHealthService.pmjay, Icons.health_and_safety_outlined,
-        'Ayushman Bharat PM-JAY',
-        'Find scheme information and official eligibility guidance. AIHC does not determine coverage.'),
-      service(OfficialHealthService.abha, Icons.badge_outlined,
-        'ABHA and digital health',
-        'Learn about health accounts and digital records through the official ABDM website.'),
-      const SizedBox(height: 12),
-      const SizedBox(height: 16),
-      const Text('AIHC does not reserve blood, confirm insurance eligibility, create ABHA accounts, or access government medical records. For emergencies, contact emergency services or your treating hospital directly.'),
-    ])),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Government healthcare services')),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.account_balance_outlined, size: 32, color: colors.onPrimaryContainer),
+              const SizedBox(height: 12),
+              Text('Official services in India', style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700, color: colors.onPrimaryContainer,
+              )),
+              const SizedBox(height: 8),
+              Text('These links open government websites outside AI Health Care. Internet access is required. No profile details are sent by this app.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer)),
+            ]),
+          ),
+        ),
+        if (busy) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(semanticsLabel: 'Opening official website'),
+          const SizedBox(height: 8),
+          const Semantics(liveRegion: true, child: Text('Opening official website…')),
+        ],
+        if (status.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Semantics(liveRegion: true, child: Text(status)),
+        ],
+        const SizedBox(height: 24),
+        Text('Explore services', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text('Choose a service to continue on its official website.', style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 12),
+        service(OfficialHealthService.bloodStock, Icons.bloodtype_outlined,
+          'Check blood stock on eRaktKosh',
+          'Search official stock listings and check the update time. Confirm availability with the blood bank.'),
+        service(OfficialHealthService.pmjay, Icons.health_and_safety_outlined,
+          'Ayushman Bharat PM-JAY',
+          'Find scheme information and official eligibility guidance. AIHC does not determine coverage.'),
+        service(OfficialHealthService.abha, Icons.badge_outlined,
+          'ABHA and digital health',
+          'Learn about health accounts and digital records through the official ABDM website.'),
+        const SizedBox(height: 4),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.info_outline, color: colors.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text('Important to know', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              const Text('AIHC does not reserve blood, confirm insurance eligibility, create ABHA accounts, or access government medical records. For emergencies, contact emergency services or your treating hospital directly.'),
+            ]),
+          ),
+        ),
+      ])),
+    );
+  }
 }
