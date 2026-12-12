@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'aihc_brand.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -239,7 +240,10 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(titles[page]), actions: [
+    appBar: AppBar(title: page == 0 ? Row(children: [
+      const AihcLogo(size: 32), const SizedBox(width: 8),
+      Flexible(child: Text(titles[page], overflow: TextOverflow.ellipsis)),
+    ]) : Text(titles[page]), actions: [
       IconButton(tooltip: 'Find a feature', icon: const Icon(Icons.search), onPressed: openGuide),
     ]),
     body: SafeArea(child: IndexedStack(index: page, children: [

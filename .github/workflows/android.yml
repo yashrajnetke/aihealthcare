@@ -1,7 +1,7 @@
 name: Android integration
 on:
   push:
-    branches: [feature/initial-flutter-app]
+    branches: [feature/initial-flutter-app, feature/aihc-logo-animated-splash]
     paths-ignore:
       - 'DEVELOPMENT_STATUS.md'
       - 'coordination/**'
@@ -42,6 +42,8 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --org com.diems .
+      - name: Apply AIHC launcher branding
+        run: python3 tool/apply_brand_icon.py .
       - run: |
           sed -i 's/applicationId = "com.diems.aihealthcare"/applicationId = "com.diems.aih"/' android/app/build.gradle.kts
           grep -q 'applicationId = "com.diems.aih"' android/app/build.gradle.kts

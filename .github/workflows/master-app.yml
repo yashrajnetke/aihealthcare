@@ -41,6 +41,8 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android --org com.diems --project-name aihplus .
+      - name: Apply AIHC Plus launcher branding
+        run: python3 ../tool/apply_brand_icon.py .
       - name: Remove generated template test and lint configuration only
         run: |
           rm -f test/widget_test.dart
