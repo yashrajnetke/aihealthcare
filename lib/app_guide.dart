@@ -12,6 +12,21 @@ class AppGuide extends StatefulWidget {
 class _AppGuideState extends State<AppGuide> {
   String language = 'English';
   String search = '';
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  static const featureIcons = [
+    Icons.bloodtype_outlined, Icons.assignment_outlined,
+    Icons.local_hospital_outlined, Icons.history, Icons.medical_services_outlined,
+    Icons.event_available_outlined, Icons.bed_outlined, Icons.receipt_long_outlined,
+    Icons.family_restroom, Icons.notifications_outlined, Icons.chat_bubble_outline,
+    Icons.health_and_safety_outlined, Icons.watch_outlined,
+  ];
 
   static const guides = {
     'English': [
@@ -64,6 +79,18 @@ class _AppGuideState extends State<AppGuide> {
   @override
   Widget build(BuildContext context) {
     final entries = guides[language]!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final heading = switch (language) {
+      'मराठी' => 'आपल्याला काय हवे आहे?',
+      'हिन्दी' => 'आपको क्या चाहिए?',
+      _ => 'What can we help you find?',
+    };
+    final description = switch (language) {
+      'मराठी' => 'आरोग्य सेवा शोधा किंवा खालील पर्याय निवडा.',
+      'हिन्दी' => 'स्वास्थ्य सेवाएँ खोजें या नीचे दिए विकल्प चुनें।',
+      _ => 'Search for a health service or choose an option below.',
+    };
     final query = search.trim().toLowerCase();
     final matches = GuideDestination.values.where((destination) {
       final i = destination.index;
@@ -77,18 +104,49 @@ class _AppGuideState extends State<AppGuide> {
         'हिन्दी' => 'उपयोग गाइड',
         _ => 'App guide',
       })),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, children: [
+      body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        Card(
+          color: colors.primaryContainer,
+          margin: const EdgeInsets.only(bottom: 16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.explore_outlined, color: colors.onPrimaryContainer, size: 30),
+              const SizedBox(height: 8),
+              Text(heading, style: theme.textTheme.titleLarge?.copyWith(
+                color: colors.onPrimaryContainer, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(description, style: TextStyle(color: colors.onPrimaryContainer)),
+            ]),
+          ),
+        ),
+        Wrap(spacing: 8, runSpacing: 4, children: [
           for (final name in guides.keys)
             ChoiceChip(label: Text(name), selected: language == name,
               onSelected: (_) => setState(() => language = name)),
         ]),
         const SizedBox(height: 16),
         TextField(
+          controller: searchController,
+          textInputAction: TextInputAction.search,
           maxLength: 80,
           onChanged: (value) => setState(() => search = value),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
+            filled: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            suffixIcon: search.isEmpty ? null : IconButton(
+              tooltip: switch (language) {
+                'मराठी' => 'शोध मिटवा',
+                'हिन्दी' => 'खोज साफ करें',
+                _ => 'Clear search',
+              },
+              onPressed: () {
+                searchController.clear();
+                setState(() => search = '');
+              },
+              icon: const Icon(Icons.clear),
+            ),
             labelText: switch (language) {
               'मराठी' => 'सेवा शोधा',
               'हिन्दी' => 'सेवा खोजें',
@@ -96,19 +154,53 @@ class _AppGuideState extends State<AppGuide> {
             },
           ),
         ),
-        if (matches.isEmpty) Text(switch (language) {
-          'मराठी' => 'सेवा सापडली नाही.',
-          'हिन्दी' => 'कोई सेवा नहीं मिली।',
-          _ => 'No matching features.',
-        }),
+        if (matches.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Column(children: [
+              Icon(Icons.search_off, size: 40, color: colors.onSurfaceVariant),
+              const SizedBox(height: 12),
+              Text(switch (language) {
+                'मराठी' => 'सेवा सापडली नाही.',
+                'हिन्दी' => 'कोई सेवा नहीं मिली।',
+                _ => 'No matching features.',
+              }, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            ]),
+          ),
+        if (matches.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(switch (language) {
+              'मराठी' => 'उपलब्ध पर्याय: ${matches.length}',
+              'हिन्दी' => 'उपलब्ध विकल्प: ${matches.length}',
+              _ => '${matches.length} available options',
+            }, style: theme.textTheme.labelLarge),
+          ),
         for (final destination in matches)
-          Card(child: ListTile(
-            title: Text(entries[destination.index].$1),
-            subtitle: Text(entries[destination.index].$2),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.pop(context, destination),
-          )),
-      ]),
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              leading: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(featureIcons[destination.index], color: colors.onSecondaryContainer),
+                ),
+              ),
+              title: Text(entries[destination.index].$1,
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              subtitle: Text(entries[destination.index].$2),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(context, destination),
+            ),
+          ),
+      ])),
     );
   }
 }
