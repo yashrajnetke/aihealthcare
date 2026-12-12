@@ -32,6 +32,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Validate persistent environment configuration
+        run: |
+          bash -n tool/setup_aihc_environment.sh tool/start_aihc_android_emulator.sh tool/verify_patient_plus_emulator.sh
+          python3 -m json.tool .devcontainer/devcontainer.json >/dev/null
       - name: Verify toolchain and both Flutter apps
         run: bash tool/validate_aihc_development.sh
       - name: Upload patient and Plus debug APKs for CI inspection
