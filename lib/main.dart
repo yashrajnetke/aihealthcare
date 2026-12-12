@@ -35,6 +35,8 @@ import 'appointment_inbox.dart';
 import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
+import 'patient_home.dart';
+import 'location_field.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
 // reviewed in the target project. Staging builds exercise the real adapter.
@@ -90,7 +92,116 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int page = 0;
   final visited = <int>{0};
-  static const titles = ['AI Health Care', 'Donor directory', 'Blood requests', 'AI assistant', 'My account'];
+  static const titles = ['AI Health Care', 'Explore', 'Activity', 'AI assistant', 'My account'];
+  // Keep internal tab identities stable while displaying AI before Activity.
+  static const navPages = [0, 1, 3, 2, 4];
+  String? homeCity;
+
+  void openDonors() => open(Scaffold(
+    appBar: AppBar(title: const Text('Donor directory')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20),
+      children: const [DonorDirectory()])),
+  ));
+
+  void openPrivateBlood() => open(Scaffold(
+    appBar: AppBar(title: const Text('Blood requests')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20),
+      children: const [BloodRequests()])),
+  ));
+
+  Future<void> chooseHomeLocation() async {
+    final controller = TextEditingController(text: homeCity);
+    final result = await showDialog<String>(context: context, builder: (context) =>
+      AlertDialog(title: const Text('Your location'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Choose a city or use device location once. This selection is not saved to your account.'),
+            const SizedBox(height: 12),
+            LocationField(controller: controller, label: 'City'),
+          ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Use city')),
+        ],
+      ));
+    // The dialog may still be animating when its result is returned.
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    controller.dispose();
+    if (mounted && result != null && result.isNotEmpty) {
+      setState(() => homeCity = result);
+    }
+  }
+
+  void homeUnavailable(String title, String explanation, {VoidCallback? alternative}) {
+    open(Scaffold(appBar: AppBar(title: Text(title)),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
+        const Icon(Icons.info_outline, size: 40),
+        const SizedBox(height: 12),
+        Text(explanation),
+        if (alternative != null) OutlinedButton(onPressed: () {
+          Navigator.of(context).pop();
+          alternative();
+        }, child: const Text('Find doctors')),
+      ]))));
+  }
+
+  // Spark must not be treated as proof that callable services are deployed.
+  // The staging flag alone is not proof either; the destination handles errors.
+  void homeServer(Widget Function() screen, String title, {VoidCallback? alternative}) {
+    if (aihcStaging) {
+      open(screen());
+    } else {
+      homeUnavailable(title,
+        'Live server access is not verified for this Spark build. No operation has been submitted.',
+        alternative: alternative);
+    }
+  }
+
+  void homeAction(HomeAction action) {
+    switch (action) {
+      case HomeAction.doctors: open(const DoctorFinder());
+      case HomeAction.appointments: homeServer(() => const Appointments(),
+        'Appointments', alternative: () => open(const DoctorFinder()));
+      case HomeAction.blood: openPrivateBlood();
+      case HomeAction.donate: openDonors();
+      case HomeAction.ai: select(3);
+      case HomeAction.prescriptions: open(const PrescriptionRecords());
+      case HomeAction.reminders: openReminders();
+      case HomeAction.facilities: open(const BloodBankFinder());
+      case HomeAction.family: open(const PrivateCarePlanner());
+      case HomeAction.reports: homeUnavailable('Medical reports',
+        'Secure medical report storage is not verified in this build. No records are shown or uploaded.');
+      case HomeAction.emergency: open(const EmergencyAssistance());
+      case HomeAction.profile: select(4);
+      case HomeAction.notifications: homeServer(() => const AppointmentInbox(), 'Appointment updates');
+      case HomeAction.location: chooseHomeLocation();
+      case HomeAction.search: openGuide();
+    }
+  }
+
+  Widget home() {
+    final user = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
+    return PatientHome(onAction: homeAction, name: user?.displayName,
+      photoUrl: user?.photoURL, city: homeCity);
+  }
+
+  Widget activity() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Text('Your healthcare activity', style: Theme.of(context).textTheme.headlineSmall),
+    action(Icons.event_available_outlined, 'Appointments', 'Check appointment access',
+      () => homeAction(HomeAction.appointments)),
+    action(Icons.notifications_outlined, 'Appointment updates', 'Review private updates',
+      () => homeAction(HomeAction.notifications)),
+    action(Icons.assignment_outlined, 'Blood requests', 'Prepare and review private requests',
+      openPrivateBlood),
+    action(Icons.alarm_outlined, 'Health reminders', 'Manage local reminders', openReminders),
+    action(Icons.receipt_long_outlined, 'Prescriptions', 'View private records',
+      () => open(const PrescriptionRecords())),
+    action(Icons.history, 'Donation history', 'Manage your donation records',
+      () => open(const DonationHistory())),
+    action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your past visits',
+      () => open(const VisitHistory())),
+  ]);
 
   void select(int index) {
     setState(() { page = index; visited.add(index); });
@@ -112,8 +223,8 @@ class _ShellState extends State<Shell> {
     );
     if (!mounted) return;
     switch (destination) {
-      case GuideDestination.donors: select(1);
-      case GuideDestination.requests: select(2);
+      case GuideDestination.donors: openDonors();
+      case GuideDestination.requests: openPrivateBlood();
       case GuideDestination.facilities: open(const BloodBankFinder());
       case GuideDestination.history: open(const DonationHistory());
       case GuideDestination.doctors: open(const DoctorFinder());
@@ -165,13 +276,13 @@ class _ShellState extends State<Shell> {
       action(Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => open(const CommunityBlood())),
       action(Icons.share_location, 'Trusted contact location', 'Share a live location privately for 15 minutes', () => open(const SafetyShare())),
       action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
-      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => select(2)),
+      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => openPrivateBlood()),
       action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
       action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
       action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
-      action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => select(1)),
+      action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => openDonors()),
       action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
-      action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => select(1)),
+      action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => openDonors()),
       action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
       action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
       const SizedBox(height: 12),
@@ -230,9 +341,9 @@ class _ShellState extends State<Shell> {
   ]);
 
   Widget screen(int index) => switch (index) {
-    0 => dashboard(),
-    1 => const DonorDirectory(),
-    2 => const BloodRequests(),
+    0 => home(),
+    1 => dashboard(),
+    2 => activity(),
     3 => const HealthChat(),
     _ => account(),
   };
@@ -248,11 +359,11 @@ class _ShellState extends State<Shell> {
           ? ListView(key: PageStorageKey<int>(index), padding: const EdgeInsets.all(20), children: [screen(index)])
           : const SizedBox.shrink(),
     ])),
-    bottomNavigationBar: NavigationBar(selectedIndex: page, onDestinationSelected: select, destinations: const [
+    bottomNavigationBar: NavigationBar(selectedIndex: navPages.indexOf(page), onDestinationSelected: (index) => select(navPages[index]), destinations: const [
       NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-      NavigationDestination(icon: Icon(Icons.bloodtype_outlined), label: 'Donors'),
-      NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Request'),
-      NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'AI Chat'),
+      NavigationDestination(icon: Icon(Icons.explore_outlined), label: 'Explore'),
+      NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'AI Assistant'),
+      NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Activity'),
       NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
     ]),
   );
