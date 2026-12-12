@@ -19,6 +19,12 @@ def contours(source, name):
         raise ValueError("Empty logo contour: " + name)
     return " ".join("M " + " L ".join(s.split()) + " Z" for s in shapes)
 
+def brand_color(source, name):
+    match = re.search(r"static const " + name + r" = Color\(0xff([0-9a-fA-F]{6})\);", source)
+    if match is None:
+        raise ValueError("Missing brand color: " + name)
+    return "#" + match.group(1).upper()
+
 def apply(root):
     source = (root / "lib/aihc_brand.dart").read_text(encoding="utf-8")
     resources = root / "android/app/src/main/res/drawable"
@@ -33,8 +39,8 @@ def apply(root):
         attr("scaleX"): "0.72", attr("scaleY"): "0.72",
     })
     for color, data in [
-        ("#E5044B", "M50,0 A50,50 0,1 1,50,100 A50,50 0,1 1,50,0 Z"),
-        ("#ECDFC3", contours(source, "hand")),
+        (brand_color(source, "pink"), "M50,0 A50,50 0,1 1,50,100 A50,50 0,1 1,50,0 Z"),
+        (brand_color(source, "cream"), contours(source, "hand")),
         ("#FFFFFF", contours(source, "lettering")),
     ]:
         ET.SubElement(group, "path", {

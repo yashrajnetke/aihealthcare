@@ -3,6 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../lib/aihc_brand.dart';
 
 void main() {
+  testWidgets('Plus has distinct accessible logo identity', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const MaterialApp(home: AihcLogo()));
+    expect(find.bySemanticsLabel('AIHC Plus logo'), findsOneWidget);
+    expect(find.bySemanticsLabel('AIHC logo'), findsNothing);
+    handle.dispose();
+  });
   testWidgets('brand animation settles and respects reduced motion', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AnimatedAihcLogo()));
     expect(find.byType(AihcLogo), findsOneWidget);
