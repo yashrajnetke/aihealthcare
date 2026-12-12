@@ -25,6 +25,9 @@ printf '%s\n' 'GEMINI_API_KEY=synthetic-emulator-only' > "$SECRET_FILE"
 cleanup() { rm -f "$ENV_FILE" "$SECRET_FILE"; }
 trap cleanup EXIT
 
+JAVA_HOME="${JAVA_HOME_21:-/usr/lib/jvm/java-21-openjdk-amd64}"
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
+java -version
 export GCLOUD_PROJECT=demo-aihealthcare
 export CI=true
 "$FIREBASE" emulators:exec \
