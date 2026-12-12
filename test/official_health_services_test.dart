@@ -38,4 +38,28 @@ void main() {
     expect(error, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Services remain reachable at narrow width with large dark-mode text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final calls = <Uri>[];
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(useMaterial3: true),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+      home: OfficialHealthServices(
+        openExternal: (uri) async { calls.add(uri); return true; },
+      ),
+    ));
+    final abha = find.text('ABHA and digital health');
+    await tester.ensureVisible(abha);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(abha);
+    await tester.pumpAndSettle();
+    expect(calls, [officialHealthServiceUri(OfficialHealthService.abha)]);
+    expect(tester.takeException(), isNull);
+  });
 }
