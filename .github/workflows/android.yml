@@ -1,7 +1,7 @@
 name: Android integration
 on:
   push:
-    branches: [feature/initial-flutter-app]
+    branches: [feature/initial-flutter-app, feature/aihc-logo-animated-splash]
     paths-ignore:
       - 'DEVELOPMENT_STATUS.md'
       - 'coordination/**'
