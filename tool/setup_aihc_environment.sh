@@ -12,8 +12,9 @@ ANDROID_CMDLINE_TOOLS_REVISION="${ANDROID_CMDLINE_TOOLS_REVISION:-12266719}"
 PUB_CACHE="${PUB_CACHE:-/workspaces/.cache/aihc/pub}"
 GRADLE_USER_HOME="${GRADLE_USER_HOME:-/workspaces/.cache/aihc/gradle}"
 NPM_CONFIG_CACHE="${NPM_CONFIG_CACHE:-/workspaces/.cache/aihc/npm}"
-export AIHC_SDK_ROOT ANDROID_HOME ANDROID_SDK_ROOT PUB_CACHE GRADLE_USER_HOME NPM_CONFIG_CACHE
-export PATH="$AIHC_SDK_ROOT/flutter/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH"
+NPM_CONFIG_PREFIX="${NPM_CONFIG_PREFIX:-/workspaces/.cache/aihc/npm-global}"
+export AIHC_SDK_ROOT ANDROID_HOME ANDROID_SDK_ROOT PUB_CACHE GRADLE_USER_HOME NPM_CONFIG_CACHE NPM_CONFIG_PREFIX
+export PATH="$AIHC_SDK_ROOT/flutter/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$NPM_CONFIG_PREFIX/bin:$PATH"
 
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
   echo "AIHC devcontainer setup requires x86_64 Linux; use the configured Codespaces devcontainer." >&2
@@ -82,13 +83,15 @@ export JAVA_HOME_21=/usr/lib/jvm/java-21-openjdk-amd64
 export PUB_CACHE=/workspaces/.cache/aihc/pub
 export GRADLE_USER_HOME=/workspaces/.cache/aihc/gradle
 export NPM_CONFIG_CACHE=/workspaces/.cache/aihc/npm
-export PATH=/opt/aihc-sdk/flutter/bin:/opt/aihc-sdk/android-sdk/platform-tools:/opt/aihc-sdk/android-sdk/cmdline-tools/latest/bin:/opt/aihc-sdk/android-sdk/emulator:/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+export NPM_CONFIG_PREFIX=/workspaces/.cache/aihc/npm-global
+export PATH=/opt/aihc-sdk/flutter/bin:/opt/aihc-sdk/android-sdk/platform-tools:/opt/aihc-sdk/android-sdk/cmdline-tools/latest/bin:/opt/aihc-sdk/android-sdk/emulator:/workspaces/.cache/aihc/npm-global/bin:/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
 PROFILE
 fi
 
 npm install --prefix "$ROOT/emulator-tests" --no-audit --no-fund
 npm install --prefix "$ROOT/functions" --no-audit --no-fund
-"$ROOT/emulator-tests/node_modules/.bin/firebase" --version
+npm install --global --no-audit --no-fund firebase-tools@14.12.0
+firebase --version
 
 cd "$ROOT"
 flutter pub get
