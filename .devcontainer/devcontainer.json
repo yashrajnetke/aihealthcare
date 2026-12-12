@@ -1,0 +1,41 @@
+{
+  "name": "AIHC Development",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "AIHC_SDK_ROOT": "/opt/aihc-sdk",
+    "ANDROID_HOME": "/opt/aihc-sdk/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/aihc-sdk/android-sdk",
+    "JAVA_HOME": "/usr/lib/jvm/java-17-openjdk-amd64",
+    "JAVA_HOME_17": "/usr/lib/jvm/java-17-openjdk-amd64",
+    "JAVA_HOME_21": "/usr/lib/jvm/java-21-openjdk-amd64",
+    "PUB_CACHE": "/workspaces/.cache/aihc/pub",
+    "GRADLE_USER_HOME": "/workspaces/.cache/aihc/gradle",
+    "NPM_CONFIG_CACHE": "/workspaces/.cache/aihc/npm",
+    "PATH": "/opt/aihc-sdk/flutter/bin:/opt/aihc-sdk/android-sdk/platform-tools:/opt/aihc-sdk/android-sdk/cmdline-tools/latest/bin:/opt/aihc-sdk/android-sdk/emulator:/workspaces/.cache/aihc/npm-global/bin:/usr/lib/jvm/java-17-openjdk-amd64/bin:${containerEnv:PATH}"
+  },
+  "postCreateCommand": "bash tool/setup_aihc_environment.sh",
+  "forwardPorts": [4000, 5001, 8080, 9099],
+  "portsAttributes": {
+    "4000": { "label": "Firebase Emulator UI" },
+    "5001": { "label": "Firebase Functions Emulator" },
+    "8080": { "label": "Firebase Firestore Emulator" },
+    "9099": { "label": "Firebase Auth Emulator" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter"
+      ]
+    }
+  }
+}

@@ -21,6 +21,11 @@ on:
       - 'analysis_options.yaml'
       - 'firebase.plus-dev.json'
       - '.github/workflows/master-app.yml'
+      - '.devcontainer/**'
+      - 'tool/setup_aihc_environment.sh'
+      - 'tool/start_aihc_android_emulator.sh'
+      - 'tool/verify_patient_plus_emulator.sh'
+      - 'DEVELOPMENT_ENVIRONMENT.md'
   workflow_dispatch:
 permissions:
   contents: read

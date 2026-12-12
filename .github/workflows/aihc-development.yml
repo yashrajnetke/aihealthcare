@@ -1,0 +1,115 @@
+name: AIHC Development environment gates
+on:
+  pull_request:
+    branches: [feature/initial-flutter-app]
+  push:
+    branches: [feature/initial-flutter-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aihc-development-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-apps:
+    name: Flutter doctor, checks and APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Validate persistent environment configuration
+        run: |
+          bash -n tool/setup_aihc_environment.sh tool/start_aihc_android_emulator.sh tool/verify_patient_plus_emulator.sh
+          python3 -m json.tool .devcontainer/devcontainer.json >/dev/null
+      - name: Verify toolchain and both Flutter apps
+        run: bash tool/validate_aihc_development.sh
+      - name: Upload patient and Plus debug APKs for CI inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: aihc-development-debug-apks
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            master_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Install both APKs on Android emulator
+    needs: flutter-apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aihc-development-debug-apks
+          path: apks
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install patient and Plus APKs on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r apks/build/app/outputs/flutter-apk/app-debug.apk
+            adb install -r apks/master_app/build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm list packages | grep -F com.diems.aih
+            adb shell pm list packages | grep -F com.diems.aihplus
+
+  firebase-emulator:
+    name: Firebase Emulator Suite (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - rules
+          - appointments
+          - hospital_resources
+          - blood_coordination
+          - community_blood
+          - private_care_planner
+          - prescription_records
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Firebase CLI and test dependencies
+        run: |
+          npm install --prefix emulator-tests --no-audit --no-fund
+          npm install --prefix functions --no-audit --no-fund
+          emulator-tests/node_modules/.bin/firebase --version
+      - name: Run isolated demo-project emulator suite
+        env:
+          CI: 'true'
+          GCLOUD_PROJECT: demo-aihealthcare
+        run: emulator-tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-aihealthcare --config firebase.json "node --test emulator-tests/${{ matrix.suite }}.cjs"
