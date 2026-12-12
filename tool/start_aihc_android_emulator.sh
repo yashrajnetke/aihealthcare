@@ -29,11 +29,13 @@ fi
 "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -accel on -no-window -no-audio -no-boot-anim &
 emulator_pid=$!
 trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-adb wait-for-device
+timeout 240 adb wait-for-device
 for _ in $(seq 1 120); do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
     echo "Android emulator $AVD_NAME booted with KVM acceleration."
-    exit 0
+    echo "Keep this terminal open; use another terminal to install and test both apps."
+    wait "$emulator_pid"
+    exit $?
   fi
   sleep 2
 done
