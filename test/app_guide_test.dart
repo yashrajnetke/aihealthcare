@@ -47,4 +47,15 @@ void main() {
     expect(find.text('No matching features.'), findsOneWidget);
     expect(find.byType(ListTile), findsNothing);
   });
+  testWidgets('clear search restores feature list', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppGuide()));
+    await tester.enterText(find.byType(TextField), 'not-a-feature-123');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching features.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching features.'), findsNothing);
+    expect(find.text('13 available options'), findsOneWidget);
+    expect(find.text('Find donors'), findsOneWidget);
+  });
 }
