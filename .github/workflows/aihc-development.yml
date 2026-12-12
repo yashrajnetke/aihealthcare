@@ -44,6 +44,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android-emulator:
+    name: Install both APKs on Android emulator
+    needs: flutter-apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aihc-development-debug-apks
+          path: apks
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install patient and Plus APKs on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r apks/build/app/outputs/flutter-apk/app-debug.apk
+            adb install -r apks/master_app/build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm list packages | grep -F com.diems.aih
+            adb shell pm list packages | grep -F com.diems.aihplus
+
   firebase-emulator:
     name: Firebase Emulator Suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
