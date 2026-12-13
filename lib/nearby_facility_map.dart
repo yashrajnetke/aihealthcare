@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -123,21 +125,25 @@ class _NearbyFacilityMapState extends State<NearbyFacilityMap> {
     final area = origin;
     final results = visible;
     return Scaffold(appBar: AppBar(title: const Text('Nearby blood banks & hospitals')),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: [
-        const Text('Find mapped facilities within approximately 5 km. For urgent medical needs, contact your treating hospital or local emergency services directly.'),
-        FilledButton.icon(onPressed: busy ? null : locate, icon: const Icon(Icons.my_location),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+        const CareBanner(eyebrow:'HEALTHCARE NEAR YOU',title:'Explore nearby facilities',description:'Find mapped blood banks and hospitals.',icon:Icons.map_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Before searching',message:'Find mapped facilities within approximately 5 km. For urgent medical needs, contact your treating hospital or local emergency services directly.',urgent:true),
+        const SizedBox(height:14),
+        FilledButton.icon(onPressed: busy ? null : locate, icon: const DashboardMotionIcon(Icons.my_location),
           label: const Text('Find near my location')),
         TextButton(onPressed: busy ? null : () => Navigator.of(context).pop(),
           child: const Text('Return to manual city search')),
         if (busy) const LinearProgressIndicator(),
         if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),
         if (area != null) ...[
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: 8, runSpacing:8, children: [
             for (final option in _Filter.values)
               ChoiceChip(label: Text(switch (option) {
                 _Filter.all => 'All', _Filter.hospitals => 'Hospitals', _Filter.bloodBanks => 'Blood banks',
               }), selected: filter == option, onSelected: (_) => setState(() => filter = option)),
           ]),
+          const SizedBox(height:12),
           SizedBox(height: 330, child: FlutterMap(
             key: ValueKey('${area.latitude},${area.longitude}'),
             options: MapOptions(initialCenter: area, initialZoom: 12, minZoom: 4, maxZoom: 18),

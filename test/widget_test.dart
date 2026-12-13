@@ -28,6 +28,9 @@ void main(){
   await t.pumpWidget(const MaterialApp(home:LoginScreen()));
   await t.binding.setSurfaceSize(const Size(800, 1000));
   addTearDown(() => t.binding.setSurfaceSize(null));
+  await t.pumpAndSettle();
+  await t.ensureVisible(find.text('Create account'));
+  await t.pumpAndSettle();
   await t.tap(find.text('Create account'));
   await t.pumpAndSettle();
   expect(find.text('Create your account'), findsOneWidget);
@@ -41,6 +44,8 @@ void main(){
   await t.pumpAndSettle();
   expect(find.text('Enter a valid email and password if required.'),findsOneWidget);
   await t.enterText(fields.at(0), 'test@example.com');
+  await t.ensureVisible(find.text('Register'));
+  await t.pumpAndSettle();
   await t.tap(find.text('Register'));
   await t.pumpAndSettle();
   expect(find.text('Choose a password of at least six characters.'),findsOneWidget);

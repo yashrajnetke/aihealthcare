@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:flutter/services.dart';
 
 typedef ResourceCall = Future<Map<String, dynamic>> Function(String, Map<String, dynamic>);
@@ -203,14 +205,18 @@ class _HospitalResourcesState extends State<HospitalResources> with WidgetsBindi
 
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.providerView ? 'Report hospital resources' : 'Hospital availability')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Hospital-reported counts are not reservations or guarantees. For emergencies, call 112 in India or contact the treating hospital immediately.'),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+      const CareBanner(eyebrow:'HOSPITAL CARE',title:'Hospital resources',description:'Review or report hospital resource availability.',icon:Icons.local_hospital_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Confirm directly',message:'Hospital-reported counts are not reservations or guarantees. For emergencies, call 112 in India or contact the treating hospital immediately.',urgent:true),
+        const SizedBox(height:14),
       const SizedBox(height: 16),
       if (!widget.providerView) ...[
         TextField(controller: city, enabled: !busy, maxLength: 100,
           decoration: const InputDecoration(labelText: 'City'),
           onChanged: (_) => setState(() { generation++; reports = []; status = ''; })),
-        FilledButton.icon(onPressed: busy ? null : search, icon: const Icon(Icons.search), label: const Text('Check availability')),
+        const SizedBox(height:10),
+        FilledButton.icon(onPressed: busy ? null : search, icon: const DashboardMotionIcon(Icons.search), label: const Text('Check availability')),
       ] else ...[
         OutlinedButton(onPressed: busy ? null : loadAssignment, child: const Text('Load my authorized hospital')),
         if (facilityName != null) ...[
@@ -222,7 +228,7 @@ class _HospitalResourcesState extends State<HospitalResources> with WidgetsBindi
               decoration: InputDecoration(labelText: resourceLabels[i]),
               onChanged: (_) => setState(() => attest = false)),
           ),
-          CheckboxListTile(value: attest, onChanged: busy ? null : (v) => setState(() => attest = v == true),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,value: attest, onChanged: busy ? null : (v) => setState(() => attest = v == true),
             title: const Text('I confirm these counts are current and authorized for publication.')),
           FilledButton(onPressed: busy || !attest ? null : publish, child: const Text('Publish availability')),
         ],

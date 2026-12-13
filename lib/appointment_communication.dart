@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 
 typedef CommunicationApi=Future<Map<String,dynamic>> Function(String name,Map<String,dynamic> args);
@@ -62,9 +64,12 @@ class _AppointmentCommunicationState extends State<AppointmentCommunication>{
     },notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Appointment communication'),actions:[IconButton(tooltip:'Refresh messages',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Administrative messages only. No emergency monitoring, medical advice, prescriptions or medical documents. Contact the clinic directly for urgent needs.'),
+    appBar:AppBar(title:const Text('Appointment communication'),actions:[IconButton(tooltip:'Refresh messages',onPressed:busy?null:refresh,icon:const DashboardMotionIcon(Icons.refresh))]),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      const CareBanner(eyebrow:'APPOINTMENT SUPPORT',title:'Clinic communication',description:'Manage administrative messages.',icon:Icons.chat_bubble_outline),
+        const SizedBox(height:14),
+        const CareNotice(title:'Before messaging',message:'Administrative messages only. No emergency monitoring, medical advice, prescriptions or medical documents. Contact the clinic directly for urgent needs.'),
+        const SizedBox(height:14),
       if(role=='patient')SwitchListTile(value:consentEnabled,onChanged:busy||(!consentEnabled&&!canEnable)?null:consent,title:const Text('Allow assigned doctor communication')),
       if(!enabled&&role.isNotEmpty)const Text('Communication is currently disabled or the appointment is no longer eligible.'),
       for(final row in messages)Card(child:ListTile(title:Text(row['text'] as String),subtitle:Text(row['role']=='patient'?'Patient':'Doctor'))),

@@ -5,6 +5,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
+
 
 typedef CarePlannerCall=Future<Map<String,dynamic>> Function(String,Map<String,dynamic>);
 const careKinds={'bloodCare':'Blood care / transfusion visit','followUp':'Follow-up visit','checkUp':'Check-up'};
@@ -116,6 +119,7 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
       final data=await call('listPrivateCarePlansV1',{}),raw=data['plans'];
       if(raw is! List||raw.length>100)throw const FormatException('Invalid plans');
       final parsed=raw.map(parse).toList();
+      if(parsed.map((p)=>p['id']).toSet().length!=parsed.length) throw const FormatException('Duplicate plan IDs');
       if(mounted&&authorized)setState((){plans=parsed;status=plans.isEmpty?'No saved care plans.':'Private care plans loaded.';});
     }catch(e){if(mounted)setState(()=>status=failure(e));}
     finally{if(mounted)setState(()=>busy=false);}
@@ -124,7 +128,7 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     if(!editable||dates.length>=12)return;
     final now=DateUtils.dateOnly(DateTime.now());
     final d=await showDatePicker(context:context,useRootNavigator:false,initialDate:now,firstDate:now,lastDate:now.add(const Duration(days:730)));
-    if(d!=null&&mounted&&editable)setState((){
+    if(d!=null&&mounted&&editable&&authorized)setState((){
       final day=careDay(d);
       if(!dates.contains(day)){dates.add(day);dates.sort();consent=false;}
     });
@@ -141,7 +145,7 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     try{
       final r=await call('savePrivateCarePlanV1',pending!);
       final p=parse(r['plan']);
-      if(p['id']!=pending!['id'])throw const FormatException('Unconfirmed save');
+      if(p['id']!=pending!['id'] || p['kind']!=pending!['kind'] || p['role']!=pending!['role'] || p['label']!=pending!['label'] || (p['dates'] as List).join(',')!=(pending!['dates'] as List).join(',')) throw const FormatException('Unconfirmed save');
       if(mounted&&authorized)setState((){pending=null;dates.clear();label.clear();consent=false;status='Private care plan saved.';});
       ok=true;
     }catch(e){if(mounted)setState(()=>status='${failure(e)} Retry the same plan to avoid duplication.');}
@@ -165,32 +169,42 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
     finally{if (mounted) { setState(() => busy = false); showActionFeedback(context, status); }}
     if(ok&&mounted)await refresh();
   }
-  @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Family and recurring care planner')),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Record dates already agreed with your healthcare provider. This planner does not calculate transfusion intervals, book appointments, send donor requests or provide emergency alerts.'),
+  @override Widget build(BuildContext context) => CareScreen(title: 'Family care', children: !authorized ? [const Text('Sign in again to access private records.')] : [
+      const CareBanner(eyebrow: 'CARE FOR YOUR LOVED ONES', title: 'Plan your care', description: 'Organize confirmed healthcare visits.', icon: Icons.favorite_outline),
+      const SizedBox(height:14),
+      const CareNotice(title: 'Confirmed care dates only', message: 'Record dates already agreed with your healthcare provider. This planner does not calculate transfusion intervals, book appointments, send donor requests or provide emergency alerts.'),
+      const SizedBox(height:14),
       if(widget.spark)
         const Text('Spark private storage: only records created here appear in this list (up to 100). Existing server-backed plans remain separate. No provider or donor receives these records.')
       else
         OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(
-          builder:(_)=>const PrivateCarePlanner(spark:true))),child:const Text('Use Spark private care plans')),
-      const SizedBox(height:12),
-      DropdownButtonFormField<String>(initialValue:role,decoration:const InputDecoration(labelText:'Care for'),
+          builder:(_)=>const PrivateCarePlanner(spark:true))),child:const Text('Use private care plans')),
+      const SizedBox(height:20),
+      const CareSectionTitle('Care details'),
+      const SizedBox(height:10),
+      DropdownButtonFormField<String>(isDense: false, itemHeight: null, initialValue:role,isExpanded:true,decoration:const InputDecoration(labelText:'Care for',prefixIcon:DashboardMotionIcon(Icons.person_outline)),
         items:const [DropdownMenuItem(value:'self',child:Text('Myself')),DropdownMenuItem(value:'family',child:Text('Family member'))],
         onChanged:editable?(v)=>setState((){role=v!;label.clear();consent=false;}):null),
       if(role=='family')TextField(controller:label,enabled:editable,maxLength:40,
         decoration:const InputDecoration(labelText:'Private alias, e.g. Family member 1'),onChanged:(_)=>setState(()=>consent=false)),
       const SizedBox(height:8),
-      DropdownButtonFormField<String>(initialValue:kind,decoration:const InputDecoration(labelText:'Visit type'),
+      DropdownButtonFormField<String>(isDense: false, initialValue:kind,isExpanded:true,itemHeight:null,decoration:const InputDecoration(labelText:'Visit type',prefixIcon:DashboardMotionIcon(Icons.favorite_outline)),
         items:careKinds.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
         onChanged:editable?(v)=>setState((){kind=v!;consent=false;}):null),
-      OutlinedButton.icon(onPressed:editable&&dates.length<12?addDate:null,icon:const Icon(Icons.calendar_today),label:const Text('Add confirmed visit date')),
+      const SizedBox(height:12),
+      OutlinedButton.icon(onPressed:editable&&dates.length<12?addDate:null,icon:const DashboardMotionIcon(Icons.calendar_today),label:const Text('Add confirmed visit date')),
       for(final d in dates)ListTile(title:Text(d),trailing:IconButton(tooltip:'Remove date',onPressed:editable?()=>setState((){dates.remove(d);consent=false;}):null,icon:const Icon(Icons.close))),
-      CheckboxListTile(value:consent,onChanged:busy?null:(v)=>setState(()=>consent=v==true),
+      const SizedBox(height:12),
+      CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,value:consent,onChanged:busy?null:(v)=>setState(()=>consent=v==true),
         title:Text(role=='family'?'I have permission to store this private family care plan, using an alias rather than identifying details.':'I consent to storing these private visit dates in my account.')),
+      if(!consent) const Text('Confirm private storage to enable saving.'),
+      const SizedBox(height:10),
       FilledButton(onPressed:busy||!consent?null:save,child:Text(pending==null?'Save care plan':'Retry same plan')),
+      const SizedBox(height:20),
       const Divider(),
-      OutlinedButton.icon(onPressed:busy?null:refresh,icon:const Icon(Icons.refresh),label:const Text('Load my care plans')),
+      const CareSectionTitle('My care plans'),
+      const SizedBox(height:10),
+      OutlinedButton.icon(onPressed:busy?null:refresh,icon:const DashboardMotionIcon(Icons.refresh),label:const Text('Load my care plans')),
       if(busy)const LinearProgressIndicator(),
       if(status.isNotEmpty)Semantics(liveRegion:true,child:Text(status)),
       for(final p in plans)Card(child:ExpansionTile(
@@ -198,6 +212,6 @@ class _PrivateCarePlannerState extends State<PrivateCarePlanner> {
         children:[for(final d in p['dates'] as List)ListTile(leading:const Icon(Icons.calendar_today),title:Text(d as String)),
           TextButton(onPressed:busy?null:()=>remove(p),child:const Text('Delete plan'))],
       )),
-    ])),
+    ],
   );
 }

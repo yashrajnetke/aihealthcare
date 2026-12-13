@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -151,8 +154,12 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
     if (day == null || !mounted) return;
     final time = await showTimePicker(context: context, useRootNavigator: false,
       initialTime: TimeOfDay.fromDateTime(selected ?? now.add(const Duration(minutes: 5))));
-    if (time == null || !mounted) return;
+    if (time == null || !mounted || busy) return;
     final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (at.hour != time.hour || at.minute != time.minute) {
+      setState(() => message = 'This local time is unavailable. Choose a different time.');
+      return;
+    }
     if (!validReminderTime(at, DateTime.now())) {
       setState(() => message = 'Choose a time at least one minute ahead and within one year.');
       return;
@@ -288,22 +295,30 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
   String format(DateTime value) => '${MaterialLocalizations.of(context).formatMediumDate(value)} · ${TimeOfDay.fromDateTime(value).format(context)}';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Health reminders')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
-      Text('Personal reminder', style: Theme.of(context).textTheme.headlineSmall),
-      const Text('Set one optional general reminder on this device. It may remain scheduled after sign-out. Notifications and backups include no medicine names or clinical details. Android may delay delivery; do not rely on this for essential medicines or emergencies.'),
+  Widget build(BuildContext context) => CareScreen(title: 'Health reminders', children: [
+      const CareBanner(eyebrow: 'EVERYDAY WELLNESS', title: 'Stay on track', description: 'Manage your personal reminder.', icon: Icons.notifications_active_outlined),
+      const SizedBox(height:14),
+      const CareNotice(title: 'Reminder information', message: 'Set one optional general reminder on this device. It may remain scheduled after sign-out. Notifications and backups include no medicine names or clinical details. Android may delay delivery; do not rely on this for essential medicines or emergencies.'),
       const SizedBox(height: 16),
-      if (loaded) Text(scheduled == null ? 'No pending reminder.' : 'Pending: ${format(scheduled!)}'),
+      if (loaded) Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+        DashboardMotionIcon(scheduled == null ? Icons.notifications_none : Icons.notifications_active_outlined, size:38),
+        const SizedBox(height:10),
+        Text(scheduled == null ? 'No pending reminder.' : 'Pending: ${format(scheduled!)}', textAlign: TextAlign.center),
+        if(scheduled == null) const Text('Choose a date and time to get started.', textAlign: TextAlign.center),
+      ]))),
       if (loaded && scheduled != null) OutlinedButton(onPressed: busy ? null : remove, child: const Text('Cancel reminder')),
       if (!loaded && !busy) ...[
         const Text('If an existing reminder cannot be read, you can explicitly cancel this app’s local reminder. This will not cancel other apps’ notifications.'),
         OutlinedButton(onPressed: remove, child: const Text('Cancel local reminder (if any)')),
       ],
       if (loaded) ...[
-        OutlinedButton.icon(onPressed: busy ? null : chooseTime, icon: const Icon(Icons.schedule),
+        const SizedBox(height:16),
+        const CareSectionTitle('Schedule your reminder'),
+        const SizedBox(height:10),
+        OutlinedButton.icon(onPressed: busy ? null : chooseTime, icon: const DashboardMotionIcon(Icons.schedule),
           label: Text(selected == null || (selectedFromBackup && widget.backup?.available != true)
               ? 'Choose date and time' : format(selected!))),
+        const SizedBox(height:10),
         FilledButton(onPressed: busy || selected == null ||
             (selectedFromBackup && widget.backup?.available != true) ? null : save,
           child: Text(scheduled == null ? 'Schedule reminder' : 'Replace reminder')),
@@ -321,7 +336,7 @@ class _HealthRemindersState extends State<HealthReminders> with WidgetsBindingOb
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),
       TextButton(onPressed: busy ? null : refresh, child: const Text('Refresh reminders')),
-      const Text('To stop notifications completely, use Android application notification settings. No emergency alerts are sent by this feature.'),
-    ])),
+      const CareNotice(title: 'Notification settings', message: 'To stop notifications completely, use Android application notification settings. No emergency alerts are sent by this feature.'),
+    ],
   );
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'blood_bank_finder.dart';
 
@@ -110,12 +112,11 @@ class _EmergencyAssistanceState extends State<EmergencyAssistance> {
             onSelected: busy ? null : (_) => setState(() { language = name; status = ''; })),
       ]),
       const SizedBox(height: 8),
-      const Icon(Icons.emergency_outlined, size: 48, color: Colors.red),
-      Text(text(_EmergencyText.heading), style: Theme.of(context).textTheme.headlineSmall),
-      Text(text(_EmergencyText.urgent)),
+      CareNotice(title:text(_EmergencyText.heading),message:text(_EmergencyText.urgent),urgent:true),
       const SizedBox(height: 16),
-      FilledButton.icon(onPressed: busy ? null : dial, icon: const Icon(Icons.phone_outlined),
+      FilledButton.icon(onPressed: busy ? null : dial, style:FilledButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.error,foregroundColor:Theme.of(context).colorScheme.onError), icon: const DashboardMotionIcon(Icons.phone_outlined),
         label: Text(text(_EmergencyText.dial))),
+      const SizedBox(height:12),
       Text(text(_EmergencyText.outside)),
       Text(text(_EmergencyText.manual)),
       if (busy) Semantics(liveRegion: true, child: Text(text(_EmergencyText.waiting))),
@@ -123,7 +124,8 @@ class _EmergencyAssistanceState extends State<EmergencyAssistance> {
       const Divider(),
       OutlinedButton.icon(onPressed: busy ? null : () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const BloodBankFinder())),
-        icon: const Icon(Icons.local_hospital_outlined), label: Text(text(_EmergencyText.facilities))),
+        icon: const DashboardMotionIcon(Icons.local_hospital_outlined), label: Text(text(_EmergencyText.facilities))),
+      const SizedBox(height:12),
       Text(text(_EmergencyText.limits)),
     ])),
   );

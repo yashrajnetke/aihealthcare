@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 
 class DirectedBloodRequests extends StatefulWidget {
@@ -70,15 +72,18 @@ class _DirectedBloodRequestsState extends State<DirectedBloodRequests>{
     },notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Send blood bank request')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-    const Text('Send a review request to one verified blood bank. This does not reserve blood, confirm compatibility, or dispatch emergency help. Contact the treating hospital directly for urgent needs.'),
+    const CareBanner(eyebrow: 'BLOOD BANK COORDINATION', title: 'Contact a verified blood bank', description: 'Prepare a request for staff review.', icon: Icons.send_outlined),
+      const SizedBox(height: 14),
+      const CareNotice(title: 'Before sending', urgent: true, message: 'Send a review request to one verified blood bank. This does not reserve blood, confirm compatibility, or dispatch emergency help. Contact the treating hospital directly for urgent needs.'),
+      const SizedBox(height: 12),
     const SizedBox(height:16),
-    TextField(controller:city,enabled:!busy,decoration:const InputDecoration(labelText:'City'),onChanged:(_)=>setState((){banks=[];bank=null;invalidate();})),
+    TextField(controller:city,enabled:!busy,decoration:const InputDecoration(labelText:'City',prefixIcon:DashboardMotionIcon(Icons.location_on_outlined)),onChanged:(_)=>setState((){banks=[];bank=null;invalidate();})),
     OutlinedButton(onPressed:busy?null:search,child:const Text('Find verified blood banks')),
-    DropdownButtonFormField<String>(key:ValueKey(banks.map((r)=>r['organizationId']).join(',')+':'+(bank??'')),initialValue:bank,decoration:const InputDecoration(labelText:'Blood bank'),items:banks.map((r)=>DropdownMenuItem(value:r['organizationId'] as String,child:Text(r['bankName'] as String,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:(v)=>setState((){bank=v;invalidate();}),isExpanded:true),
+    DropdownButtonFormField<String>(isDense: false, itemHeight: null, key:ValueKey(banks.map((r)=>r['organizationId']).join(',')+':'+(bank??'')),initialValue:bank,decoration:const InputDecoration(labelText:'Blood bank'),items:banks.map((r)=>DropdownMenuItem(value:r['organizationId'] as String,child:Text(r['bankName'] as String,softWrap:true))).toList(),onChanged:busy?null:(v)=>setState((){bank=v;invalidate();}),isExpanded:true),
     const SizedBox(height:12),
-    DropdownButtonFormField<String>(initialValue:group,decoration:const InputDecoration(labelText:'Blood group'),items:groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:busy?null:(v)=>setState((){group=v!;invalidate();})),
+    DropdownButtonFormField<String>(isDense: false, itemHeight: null, initialValue:group,isExpanded:true,decoration:const InputDecoration(labelText:'Blood group'),items:groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),onChanged:busy?null:(v)=>setState((){group=v!;invalidate();})),
     const SizedBox(height:12),
-    DropdownButtonFormField<String>(initialValue:component,decoration:const InputDecoration(labelText:'Blood component'),items:components.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:busy?null:(v)=>setState((){component=v!;invalidate();})),
+    DropdownButtonFormField<String>(isDense: false, isExpanded: true, itemHeight: null, initialValue:component,decoration:const InputDecoration(labelText:'Blood component'),items:components.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:busy?null:(v)=>setState((){component=v!;invalidate();})),
     const SizedBox(height:12),
     TextField(controller:units,enabled:!busy,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Requested units (1–20)'),onChanged:(_)=>setState(invalidate)),
     CheckboxListTile(value:consent,onChanged:busy?null:(v)=>setState(()=>consent=v==true),title:const Text('I consent to share this request with the selected blood bank.')),

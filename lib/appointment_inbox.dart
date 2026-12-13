@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AppointmentNotice {
@@ -74,12 +76,15 @@ class _AppointmentInboxState extends State<AppointmentInbox> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Appointment updates'), actions: [
-      IconButton(tooltip:'Refresh updates', onPressed: busy || !authorized ? null : load, icon: const Icon(Icons.refresh)),
+      IconButton(tooltip:'Refresh updates', onPressed: busy || !authorized ? null : load, icon: const DashboardMotionIcon(Icons.refresh)),
     ]),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Private appointment status updates. Refresh to check for changes. This is not a push or emergency alert service.'),
+      const CareBanner(eyebrow: 'YOUR HEALTHCARE', title: 'Appointment updates', description: 'Review private status notices.', icon: Icons.notifications_outlined),
+      const SizedBox(height: 14),
+      const CareNotice(title: 'Private updates', urgent: false, message: 'Private appointment status updates. Refresh to check for changes. This is not a push or emergency alert service.'),
+      const SizedBox(height: 12),
       if (busy) const Padding(padding: EdgeInsets.all(12), child: Text('Loading or saving updates…')),
-      if (error.isNotEmpty) Text(error),
+      if (error.isNotEmpty) CareNotice(title:'Updates unavailable',message:error),
       if (authorized && !busy && error.isEmpty && notices.isEmpty) const Padding(
         padding: EdgeInsets.all(20), child: Text('No appointment updates yet.')),
       if (!authorized) const Text('Sign in again to view your private updates.'),

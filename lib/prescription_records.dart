@@ -5,6 +5,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
+
 
 typedef PrescriptionCall = Future<Map<String,dynamic>> Function(String,Map<String,dynamic>);
 String prescriptionDate(DateTime value) =>
@@ -122,6 +125,7 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
       final raw=data['records'];
       if(raw is! List||raw.length>100) throw const FormatException('Invalid list');
       final result=raw.map(parse).toList();
+      if(result.map((r)=>r['id']).toSet().length!=result.length) throw const FormatException('Duplicate record IDs');
       if(mounted&&authorized) setState((){records=result;status=result.isEmpty?'No saved records.':'Private records loaded.';});
     } catch(e) {if(mounted) setState(()=>status=failure(e));}
     finally {if(mounted) setState(()=>busy=false);}
@@ -130,7 +134,7 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
   Future<void> chooseDate() async {
     final picked=await showDatePicker(context:context,useRootNavigator:false,initialDate:date,
       firstDate:DateTime(1900),lastDate:DateUtils.dateOnly(DateTime.now()));
-    if(picked!=null&&mounted) setState((){date=picked;consent=false;});
+    if(picked!=null&&mounted&&authorized&&!busy&&pendingId==null) setState((){date=picked;consent=false;});
   }
 
   Future<void> save() async {
@@ -147,7 +151,7 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
     try {
       final response=await call('savePrescriptionRecordV1',pendingData!);
       final record=parse(response['record']);
-      if(record['id']!=pendingId) throw const FormatException('Unconfirmed save');
+      if(record['id']!=pendingId || record['title']!=pendingData!['title'] || record['instructions']!=pendingData!['instructions'] || record['prescribedOn']!=pendingData!['prescribedOn']) throw const FormatException('Unconfirmed save');
       if(mounted&&authorized) setState((){
         pendingId=null;pendingData=null;title.clear();instructions.clear();consent=false;
         date=DateUtils.dateOnly(DateTime.now());status='Private record saved.';
@@ -179,30 +183,40 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
     if(removed&&mounted) await refresh();
   }
 
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar:AppBar(title:const Text('My prescription records')),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Save information from an existing prescription for your own reference. AIHC does not prescribe medicines, assess doses, or verify clinician instructions. Do not rely on this record for urgent or essential medication decisions.'),
+  @override Widget build(BuildContext context) => CareScreen(title: 'Prescription records', children: !authorized ? [const Text('Sign in again to access private records.')] : [
+      const CareBanner(eyebrow: 'PERSONAL HEALTH RECORDS', title: 'Your prescriptions', description: 'Organize existing prescription details.', icon: Icons.receipt_long_outlined),
+      const SizedBox(height:14),
+      const CareNotice(title: 'Personal reference only', message: 'Save information from an existing prescription for your own reference. AIHC does not prescribe medicines, assess doses, or verify clinician instructions. Do not rely on this record for urgent or essential medication decisions.'),
+      const SizedBox(height:14),
       if(widget.spark)
         const Text('Spark private storage: only records saved here appear in this list (up to 100). Existing records remain separate. This is not clinician-issued documentation.')
       else
         OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(
-          builder:(_)=>const PrescriptionRecords(spark:true))),child:const Text('Use Spark private records')),
-      const SizedBox(height:16),
+          builder:(_)=>const PrescriptionRecords(spark:true))),child:const Text('Use private records')),
+      const SizedBox(height:20),
+      const CareSectionTitle('Prescription details'),
+      const SizedBox(height:10),
       TextField(controller:title,enabled:!busy&&pendingId==null,maxLength:120,
-        decoration:const InputDecoration(labelText:'Prescription title'),
+        decoration:const InputDecoration(labelText:'Prescription title',prefixIcon:DashboardMotionIcon(Icons.description_outlined)),
         onChanged:(_)=>setState(()=>consent=false)),
+      const SizedBox(height:10),
       TextField(controller:instructions,enabled:!busy&&pendingId==null,maxLength:500,maxLines:3,
         decoration:const InputDecoration(labelText:'Instructions as written (optional)'),
         onChanged:(_)=>setState(()=>consent=false)),
-      OutlinedButton.icon(onPressed:busy||pendingId!=null?null:chooseDate,icon:const Icon(Icons.calendar_today),
+      OutlinedButton.icon(onPressed:busy||pendingId!=null?null:chooseDate,icon:const DashboardMotionIcon(Icons.calendar_today),
         label:Text('Prescribed on: ${prescriptionDate(date)}')),
-      CheckboxListTile(value:consent,onChanged:busy?null:(v)=>setState(()=>consent=v==true),
+      const SizedBox(height:12),
+      CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,value:consent,onChanged:busy?null:(v)=>setState(()=>consent=v==true),
         title:const Text('I consent to storing this sensitive, self-reported information privately in my account.')),
+      if(!consent) const Text('Confirm private storage to enable saving.'),
+      const SizedBox(height:10),
       FilledButton(onPressed:busy||!consent?null:save,
         child:Text(pendingId==null?'Save private record':'Retry same record')),
+      const SizedBox(height:20),
       const Divider(),
-      OutlinedButton.icon(onPressed:busy?null:refresh,icon:const Icon(Icons.refresh),label:const Text('Load my records')),
+      const CareSectionTitle('My prescription records'),
+      const SizedBox(height:10),
+      OutlinedButton.icon(onPressed:busy?null:refresh,icon:const DashboardMotionIcon(Icons.refresh),label:const Text('Load my records')),
       if(busy) const LinearProgressIndicator(),
       if(status.isNotEmpty) Semantics(liveRegion:true,child:Text(status)),
       for(final row in records) Card(child:ExpansionTile(
@@ -211,6 +225,6 @@ class _PrescriptionRecordsState extends State<PrescriptionRecords> {
           ?'No instructions recorded.':row['instructions'] as String)),
           TextButton(onPressed:busy?null:()=>remove(row),child:const Text('Delete record'))],
       )),
-    ])),
+    ],
   );
 }

@@ -21,6 +21,7 @@ void main() {
       return {'plans':[{'id':List.filled(48,'a').join(),'kind':'bloodCare','role':'family',
         'label':'Family member 1','dates':['2027-01-01','2027-01-08']}]};
     })));
+    await tester.ensureVisible(find.text('Load my care plans'));
     await tester.tap(find.text('Load my care plans'));
     await tester.pumpAndSettle();
     expect(calls,['listPrivateCarePlansV1']);
@@ -34,7 +35,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home:PrivateCarePlanner(spark:true,
       callOverride:(name,args) async => {'plans':[]})));
     expect(find.textContaining('Spark private storage'),findsOneWidget);
-    expect(find.text('Use Spark private care plans'),findsNothing);
+    expect(find.text('Use private care plans'),findsNothing);
+    await tester.ensureVisible(find.text('Load my care plans'));
     await tester.tap(find.text('Load my care plans'));
     await tester.pumpAndSettle();
     expect(find.text('No saved care plans.'),findsOneWidget);
