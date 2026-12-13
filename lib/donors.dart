@@ -159,7 +159,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
 
   Widget cityStateField(String label, DonorCityState? value,
       ValueChanged<DonorCityState?> change) =>
-      DropdownButtonFormField<DonorCityState>(
+      DropdownButtonFormField<DonorCityState>(isDense: false, itemHeight: null, 
         key: ValueKey('$label:$value'),
         initialValue: value,
         decoration: InputDecoration(labelText: label),

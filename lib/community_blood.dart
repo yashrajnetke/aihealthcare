@@ -374,7 +374,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
               child: const Text('Find registered facilities'),
             ),
             if (facilities.isNotEmpty)
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isDense: false, itemHeight: null, 
                 key: ValueKey(facilities),
                 initialValue: facility,
                 isExpanded: true,
@@ -389,7 +389,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
                 onChanged: busy ? null : (v) => setState(() => facility = v),
               ),
             const SizedBox(height:12),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isDense: false, itemHeight: null, 
               isExpanded:true, initialValue: group,
               decoration: const InputDecoration(
                 labelText: 'Blood group requested',
@@ -410,7 +410,7 @@ class _CommunityBloodState extends State<CommunityBlood> {
               ),
             ),
             const SizedBox(height:12),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isDense: false, itemHeight: null, 
               isExpanded:true, initialValue: urgency,
               decoration: const InputDecoration(labelText: 'Urgency'),
               items: const [

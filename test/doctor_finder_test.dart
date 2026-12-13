@@ -36,6 +36,18 @@ void main() {
           home: DoctorFinder(openMaps: (_) async => false),
         ));
         await tester.pumpAndSettle();
+        final dropdown = find.byType(DropdownButton<String>);
+        await tester.ensureVisible(dropdown);
+        await tester.pumpAndSettle();
+        final selector = tester.widget<DropdownButton<String>>(dropdown);
+        expect(selector.isDense, isFalse);
+        expect(selector.itemHeight, isNull);
+        final selected = find.descendant(of: dropdown, matching: find.text('General physician')).hitTestable();
+        expect(selected, findsOneWidget);
+        final bounds = tester.getRect(dropdown);
+        final textBounds = tester.getRect(selected);
+        expect(textBounds.top, greaterThanOrEqualTo(bounds.top - 1));
+        expect(textBounds.bottom, lessThanOrEqualTo(bounds.bottom + 1));
         for (final label in ['Find a doctor near you', 'Country: India',
           'Use current location', 'Search doctors on Maps', 'Before you search']) {
           await tester.ensureVisible(find.text(label));

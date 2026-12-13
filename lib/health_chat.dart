@@ -154,11 +154,11 @@ class _HealthChatState extends State<HealthChat> {
   }
 
   Widget settings(BuildContext context){
-    Widget languageField()=>DropdownButtonFormField<String>(
+    Widget languageField()=>DropdownButtonFormField<String>(isDense: false, itemHeight: null, 
       isExpanded:true,initialValue:language,decoration:const InputDecoration(labelText:'AI reply language'),
       items:languages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
       onChanged:busy?null:(v){if(v!=null)setState((){language=v;consent=false;});});
-    Widget topicField()=>DropdownButtonFormField<String>(
+    Widget topicField()=>DropdownButtonFormField<String>(isDense: false, 
       key:ValueKey(mode),isExpanded:true,itemHeight:null,initialValue:mode,
       decoration:const InputDecoration(labelText:'Education topic'),
       items:modes.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),

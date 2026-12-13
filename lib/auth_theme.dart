@@ -20,6 +20,7 @@ ThemeData authTheme(ThemeData base) {
     dialogTheme: DialogThemeData(backgroundColor:c.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true, fillColor: c.surface,
+      errorMaxLines: 4, helperMaxLines: 4,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       labelStyle: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
       hintStyle: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),

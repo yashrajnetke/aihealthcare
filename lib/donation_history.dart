@@ -172,7 +172,7 @@ class _DonationHistoryState extends State<DonationHistory> {
             decoration: const InputDecoration(labelText: 'Hospital or blood bank',prefixIcon:DashboardMotionIcon(Icons.local_hospital_outlined)),
             validator: (v) => v == null || v.trim().isEmpty || v.trim().length > 150 ? 'Enter a donation location of 1–150 characters' : null),
           const SizedBox(height:12),
-          DropdownButtonFormField<String>(isExpanded:true,key: ValueKey(group), initialValue: group,
+          DropdownButtonFormField<String>(isDense: false, itemHeight: null, isExpanded:true,key: ValueKey(group), initialValue: group,
             decoration: const InputDecoration(labelText: 'Blood group'),
             items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
             onChanged: busy ? null : (v) => setState(() => group = v),

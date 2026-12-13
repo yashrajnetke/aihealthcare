@@ -171,7 +171,7 @@ class _AppointmentsState extends State<Appointments> {
     final agreed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(c)=>StatefulBuilder(builder:(c,update)=>AlertDialog(
       title:const Text('Verify completed donation'),content:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('Match booking ${row['id']} with the donor at your facility. Only confirm after the donation has taken place.'),
-        DropdownButtonFormField<String>(decoration:const InputDecoration(labelText:'Blood group verified by staff'),
+        DropdownButtonFormField<String>(isDense: false, isExpanded: true, itemHeight: null, decoration:const InputDecoration(labelText:'Blood group verified by staff'),
           items:[for(final g in ['A+','A-','B+','B-','O+','O-','AB+','AB-'])DropdownMenuItem(value:g,child:Text(g))],onChanged:(g)=>update(()=>group=g)),
       ]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Back')),
       FilledButton(onPressed:group==null?null:()=>Navigator.pop(c,true),child:const Text('Confirm donation'))])));

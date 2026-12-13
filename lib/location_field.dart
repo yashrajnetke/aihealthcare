@@ -214,7 +214,8 @@ class LocationFieldState extends State<LocationField> {
         onFieldSubmitted: widget.onSubmitted,
         style: widget.premium ? Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16) : null,
         decoration: InputDecoration(labelText: widget.label, errorText: widget.errorText,
-          prefixIcon: widget.premium ? const DashboardMotionIcon(Icons.location_on_outlined) : null),
+          prefixIcon: widget.premium ? const DashboardMotionIcon(Icons.location_on_outlined) : null,
+          counterText: widget.premium && !focus.hasFocus && widget.controller.text.isEmpty ? '' : null),
         onChanged: (value) { widget.onChanged?.call(value); updateSuggestions(); }),
       if (widget.enabled && !locating && !choosingCountry && suggestions.isNotEmpty)
         Material(elevation: 2, child: Column(children: [

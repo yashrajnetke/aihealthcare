@@ -172,7 +172,7 @@ class _VisitHistoryState extends State<VisitHistory> {
           LocationField(controller: city, enabled: enabled,premium:true, label: 'City',
             validator: (v) => validVisitText(v ?? '',100) ? null : 'Enter the facility city'),
           const SizedBox(height:12),
-          DropdownButtonFormField<String>(isExpanded:true,itemHeight:null,key: ValueKey(type), initialValue: type,
+          DropdownButtonFormField<String>(isDense: false, isExpanded:true,itemHeight:null,key: ValueKey(type), initialValue: type,
             decoration: const InputDecoration(labelText: 'Visit type'),
             items: visitTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: enabled ? (v) { if (v != null) setState(() { type = v; approvedVisit = null; }); } : null),

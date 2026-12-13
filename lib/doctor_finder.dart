@@ -140,14 +140,14 @@ class _DoctorFinderState extends State<DoctorFinder> {
                 borderRadius: BorderRadius.circular(20)),
               child: Padding(padding: const EdgeInsets.all(16),
                 child: LayoutBuilder(builder: (context, limits) {
-                  final showArt = limits.maxWidth >= 240 &&
+                  final showArt = limits.maxWidth >= 350 &&
                     MediaQuery.textScalerOf(context).scale(14) <= 18;
                   return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('HEALTHCARE DIRECTORY', style: t.labelSmall?.copyWith(
                         color: c.primary, letterSpacing: .7)),
                       const SizedBox(height: 6),
-                      Text('Find a doctor near you', style: t.headlineSmall?.copyWith(
+                      Text('Find a doctor near you', style: t.titleLarge?.copyWith(
                         color: c.onPrimaryContainer)),
                       const SizedBox(height: 6),
                       Text('Explore doctors and clinics in your preferred location.',
@@ -166,7 +166,7 @@ class _DoctorFinderState extends State<DoctorFinder> {
             const SizedBox(height: 24),
             heading('Choose specialty'),
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isDense: false, 
               initialValue: specialty,
               isExpanded: true,
               itemHeight: null,
@@ -174,9 +174,7 @@ class _DoctorFinderState extends State<DoctorFinder> {
               decoration: const InputDecoration(labelText: 'Medical specialty',
                 prefixIcon: DashboardMotionIcon(Icons.medical_services_outlined)),
               items: [for (final name in doctorSpecialties)
-                DropdownMenuItem(value: name, child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(name)))],
+                DropdownMenuItem(value: name, child: Text(name))],
               onChanged: busy ? null : (value) {
                 if (value != null) setState(() {
                   specialty = value; message = null; failedSearch = null;

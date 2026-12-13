@@ -138,7 +138,7 @@ class _DonorAreaMapState extends State<DonorAreaMap> {
           decoration: const InputDecoration(labelText: 'Donor city',prefixIcon:DashboardMotionIcon(Icons.location_on_outlined)),
         ),
         const SizedBox(height:12),
-        DropdownButtonFormField<String>(isExpanded:true,
+        DropdownButtonFormField<String>(isDense: false, itemHeight: null, isExpanded:true,
           decoration: const InputDecoration(labelText: 'Blood group'),
           items: [
             for (final g in bloodGroups)

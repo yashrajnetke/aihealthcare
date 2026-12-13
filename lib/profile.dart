@@ -273,7 +273,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           label:'City', premium:true,
           validator: (v) => validProfileText(v) == null ? 'Enter a valid city of 1–100 characters' : null),
         const SizedBox(height:18),
-        DropdownButtonFormField<String>(key:ValueKey(formRevision),initialValue: group, isExpanded:true,
+        DropdownButtonFormField<String>(isDense: false, itemHeight: null, key:ValueKey(formRevision),initialValue: group, isExpanded:true,
           decoration: const InputDecoration(labelText:'Blood group', prefixIcon:DashboardMotionIcon(Icons.bloodtype_outlined)),
           items: groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),
           onChanged: editable ? (v)=>setState(()=>group=v) : null,

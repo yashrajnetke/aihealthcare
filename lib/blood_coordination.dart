@@ -210,10 +210,10 @@ class _BloodCoordinationState extends State<BloodCoordination> {
       if (widget.providerView && facilityId != null) ...[
         Text(facilityName??'',style:Theme.of(context).textTheme.titleLarge),
         const Text('Publish only a hospital-approved blood component requirement. Do not enter patient details.'),
-        DropdownButtonFormField<String>(key:ValueKey(group),initialValue:group,isExpanded:true,decoration:const InputDecoration(labelText:'Blood group'),
+        DropdownButtonFormField<String>(isDense: false, itemHeight: null, key:ValueKey(group),initialValue:group,isExpanded:true,decoration:const InputDecoration(labelText:'Blood group'),
           items:bloodGroups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),
           onChanged:busy||pendingId!=null?null:(v)=>setState((){group=v;attest=false;})),
-        DropdownButtonFormField<String>(key:ValueKey(component),initialValue:component,decoration:const InputDecoration(labelText:'Blood component'),
+        DropdownButtonFormField<String>(isDense: false, isExpanded: true, itemHeight: null, key:ValueKey(component),initialValue:component,decoration:const InputDecoration(labelText:'Blood component'),
           items:bloodComponents.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
           onChanged:busy||pendingId!=null?null:(v)=>setState((){component=v;attest=false;})),
         TextField(controller:units,enabled:!busy&&pendingId==null,keyboardType:TextInputType.number,
