@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'auth_theme.dart';
+import 'aihc_brand.dart';
+import 'dashboard_motion_icon.dart';
 
 bool validInternationalPhone(String n) =>
     RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(n);
@@ -113,77 +116,102 @@ class _PhoneAccessState extends State<PhoneAccess> {
   }
 
   @override
-  Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.link ? 'Link verified phone' : 'Phone sign-in'),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          widget.link ? 'Link your number to this account for future sign-in.' : 'Use a number linked to your account. A new number creates a separate phone-only account. Blood coordination also requires a verified email.',
-        ),
-        const Text(
-          'Requesting a code shares your number with Firebase for authentication. SMS charges may apply.',
-        ),
-        TextField(
-          controller: phone,
-          enabled: !busy && verification == null,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(
-            labelText: 'Phone number with country code',
-          ),
-        ),
-        if (verification == null)
-          FilledButton(
-            onPressed: busy ? null : send,
-            child: const Text('Send SMS code'),
-          )
-        else ...[
-          TextField(
-            controller: code,
-            enabled: !busy,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            autofillHints: const [AutofillHints.oneTimeCode],
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Six-digit code'),
-          ),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () {
-                    if (code.text.length != 6) {
-                      setState(() => message = 'Enter the six-digit code.');
-                      return;
-                    }
-                    submit(
-                      PhoneAuthProvider.credential(
-                        verificationId: verification!,
-                        smsCode: code.text,
-                      ),
-                      generation,
-                    );
-                  },
-            child: const Text('Verify code'),
-          ),
-          TextButton(
-            onPressed: busy
-                ? null
-                : () {
-                    setState(() {
-                      generation++;
-                      verification = null;
-                      message = '';
-                      code.clear();
-                    });
-                  },
-            child: const Text('Change number or resend'),
-          ),
-        ],
-        if (message.isNotEmpty)
-          Semantics(liveRegion: true, child: Text(message)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = authTheme(Theme.of(context));
+    final c = theme.colorScheme;
+    final t = theme.textTheme;
+    return Theme(data: theme, child: Scaffold(
+      backgroundColor: c.surfaceContainerLowest,
+      appBar: AppBar(backgroundColor: c.surfaceContainerLowest,
+        foregroundColor: c.onSurface,
+        title: Text(widget.link ? 'Link verified phone' : 'Phone sign-in')),
+      body: SafeArea(child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.all(24),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Center(child: AnimatedAihcLogo(size: 72)),
+            const SizedBox(height: 20),
+            Text(verification == null ? 'Verify your phone' : 'Enter your verification code',
+              style: t.headlineSmall),
+            const SizedBox(height: 8),
+            Text(widget.link ? 'Link your number to this account for future sign-in.' : 'Use a number linked to your account. A new number creates a separate phone-only account. Blood coordination also requires a verified email.',
+              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+            const SizedBox(height: 14),
+            DecoratedBox(decoration: BoxDecoration(color: c.secondaryContainer,
+              borderRadius: BorderRadius.circular(14)),
+              child: Padding(padding: const EdgeInsets.all(12),
+                child: Text('Requesting a code shares your number with Firebase for authentication. SMS charges may apply.',
+                  style: t.bodySmall?.copyWith(color: c.onSecondaryContainer)))),
+            const SizedBox(height: 20),
+            TextField(
+              controller: phone,
+              enabled: !busy && verification == null,
+              keyboardType: TextInputType.phone,
+              style: t.bodyMedium?.copyWith(fontSize: 16),
+              decoration: const InputDecoration(
+                labelText: 'Phone number with country code',
+                prefixIcon: DashboardMotionIcon(Icons.phone_android),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (verification == null)
+              FilledButton.icon(
+                onPressed: busy ? null : send,
+                icon: const DashboardMotionIcon(Icons.sms_outlined),
+                label: const Text('Send SMS code'),
+              )
+            else ...[
+              TextField(
+                controller: code,
+                enabled: !busy,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: const [AutofillHints.oneTimeCode],
+                keyboardType: TextInputType.number,
+                style: t.bodyMedium?.copyWith(fontSize: 16),
+                decoration: const InputDecoration(labelText: 'Six-digit code',
+                  prefixIcon: DashboardMotionIcon(Icons.lock_outline)),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: busy ? null : () {
+                  if (code.text.length != 6) {
+                    setState(() => message = 'Enter the six-digit code.');
+                    return;
+                  }
+                  submit(PhoneAuthProvider.credential(
+                    verificationId: verification!, smsCode: code.text), generation);
+                },
+                icon: const DashboardMotionIcon(Icons.verified_outlined),
+                label: const Text('Verify code'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: busy ? null : () {
+                  setState(() {
+                    generation++;
+                    verification = null;
+                    message = '';
+                    code.clear();
+                  });
+                },
+                child: const Text('Change number or resend'),
+              ),
+            ],
+            if (busy) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(semanticsLabel: 'Verifying phone'),
+            ],
+            if (message.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Semantics(liveRegion: true, child: Text(message,
+                style: t.bodyMedium?.copyWith(color: c.onSurface))),
+            ],
+          ]),
+        )),
+      )),
+    ));
+  }
 }
