@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
 import 'package:flutter/services.dart';
@@ -210,45 +212,68 @@ class _BloodRequestsState extends State<BloodRequests> {
   @override Widget build(BuildContext context) {
     if (!authorized) return const Text('Sign in required.');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Blood request preparation', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-      const Text('For urgent blood needs, contact the treating hospital or blood bank immediately. This feature saves private request details only. It does not contact donors, reserve blood, or send emergency alerts.'),
-      const SizedBox(height: 12),
+      const CareBanner(eyebrow: 'PRIVATE BLOOD REQUEST', title: 'Prepare a request',
+        description: 'Review details before saving.', icon: Icons.bloodtype_outlined),
+      const SizedBox(height: 14),
+      const CareNotice(title: 'Urgent blood requirement?', urgent: true,
+        message: 'For urgent blood needs, contact the treating hospital or blood bank immediately. This feature saves private request details only. It does not contact donors, reserve blood, or send emergency alerts.'),
+      const SizedBox(height: 20),
       Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const CareSectionTitle('Hospital details'),
+        const SizedBox(height: 10),
         TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
-          decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
+          decoration: const InputDecoration(labelText: 'Hospital or blood bank',
+            prefixIcon: DashboardMotionIcon(Icons.local_hospital_outlined)),
           onChanged: (_) => invalidateConsent(),
           validator: (v) => validBloodRequestField(v ?? '', 150) ? null : 'Enter a valid hospital name'),
         OutlinedButton.icon(onPressed: busy ? null : useProfileCity,
-          icon: const Icon(Icons.person_outline), label: const Text('Use my saved city')),
-        LocationField(controller: city, enabled: !busy, maxLength: 100,
+          icon: const DashboardMotionIcon(Icons.person_outline), label: const Text('Use my saved city')),
+        const SizedBox(height: 12),
+        LocationField(controller: city, enabled: !busy, maxLength: 100, premium: true,
           label: 'City',
           onChanged: (_) => invalidateConsent(),
           validator: (v) => validBloodRequestField(v ?? '', 100) && validDonorCity(v ?? '')
             ? null : 'Enter a valid city'),
-        DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
-          decoration: const InputDecoration(labelText: 'Requested blood group'),
-          items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-          onChanged: busy ? null : (v) => setState(() { group = v; consentedDraft = null; }),
-          validator: (v) => donorGroups.contains(v) ? null : 'Select the requested blood group'),
+        const SizedBox(height: 20),
+        const CareSectionTitle('Blood requirement'),
+        const SizedBox(height: 10),
+        FormField<String>(key: ValueKey(group), initialValue: group,
+          validator: (v) => donorGroups.contains(v) ? null : 'Select the requested blood group',
+          builder: (field) => CareBloodGroups(label: 'Requested blood group',
+            groups: donorGroups, value: group, error: field.errorText,
+            onChanged: busy ? null : (v) {
+              field.didChange(v);
+              setState(() { group = v; consentedDraft = null; });
+            })),
+        const SizedBox(height: 16),
         TextFormField(controller: units, enabled: !busy, keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: 'Units requested by hospital'),
           onChanged: (_) => invalidateConsent(),
           validator: (v) => validRequestUnits(int.tryParse(v?.trim() ?? '')) ? null : 'Enter a whole number from 1 to 20'),
-        CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() {
+        const SizedBox(height: 16),
+        CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: consent, onChanged: busy ? null : (v) => setState(() {
           consentedDraft = v == true ? currentDraft : null;
         }),
           title: const Text('Save these details privately in my account. Do not include patient names or medical documents.')),
+        if (!consent) const Padding(padding: EdgeInsets.only(bottom: 10),
+          child: Text('Confirm private saving to enable review.')),
+        const SizedBox(height: 8),
         FilledButton(onPressed: busy || !consent ? null : save, child: const Text('Review request details')),
       ])),
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty) Text(message),
+      const SizedBox(height: 20),
       const Divider(),
-      const Text('Saved requests', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      const CareSectionTitle('Saved requests'),
+      const SizedBox(height: 10),
       StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
-        if (snapshot.hasError) return const Text('Unable to load saved requests.');
+        if (snapshot.hasError) return const CareNotice(title: 'Saved requests unavailable',
+          message: 'Unable to load saved requests. Check your connection or contact support.');
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final docs = snapshot.data!.docs;
-        if (docs.isEmpty) return const Text('No saved requests.');
+        if (docs.isEmpty) return const CareNotice(title: 'No saved requests',
+          message: 'Privately saved blood request details will appear here.');
         return Column(children: [
           for (final doc in docs) ListTile(
             title: Text(doc.data()['hospital'] is String ? doc.data()['hospital'] as String : 'Saved request'),

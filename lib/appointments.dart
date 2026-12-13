@@ -3,6 +3,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'action_feedback.dart';
+import 'auth_theme.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'location_field.dart';
 import 'appointment_communication.dart';
 import 'clinical_records.dart';
@@ -197,24 +200,48 @@ class _AppointmentsState extends State<Appointments> {
           OutlinedButton(onPressed:busy?null:()=>act(row,'cancel'),child:const Text('Cancel appointment')),
       ])));
   }
-  @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.donation?(widget.providerView?'Manage donation sessions':'Donation appointments'):(widget.providerView?'Provider appointments':'Appointments'))),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
-      const Text('For non-urgent care only. A requested slot is not confirmed until the authorized provider accepts it. Contact the clinic directly for urgent care.'),
-      if(widget.donation)const Text('Book a screening visit at a participating blood bank. Bring your booking reference. Staff will verify any completed donation.'),
-      if(widget.donation&&widget.providerView)FilledButton(onPressed:busy?null:publishSlot,child:const Text('Publish a donation slot')),
-      if(!widget.providerView)...[
-        LocationField(controller:city,enabled:!busy,label:'City',onChanged:(_)=>setState(()=>slots=[])),
-        FilledButton(onPressed:busy?null:search,child:const Text('Find available slots')),
-        for(final slot in slots) tile(slot,available:true),
-      ],
-      const Divider(),
-      Text(widget.providerView?'Assigned requests':'My appointment requests',style:Theme.of(context).textTheme.titleLarge),
-      OutlinedButton(onPressed:busy?null:()=>refresh(),child:const Text('Refresh requests')),
-      if(!widget.providerView&&lastSync!=null)Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
-      for(final row in appointments) tile(row,available:false),
-      if(busy) const LinearProgressIndicator(),
-      if(message.isNotEmpty) Semantics(liveRegion:true,child:Text(message)),
-      const Text('Only a bounded set of server records is shown. No payment or emergency dispatch is provided.'),
-    ])));
+  @override Widget build(BuildContext context) {
+    final theme = authTheme(Theme.of(context));
+    final title = widget.donation ? (widget.providerView ? 'Manage donation sessions' : 'Donation appointments')
+      : (widget.providerView ? 'Provider appointments' : 'Appointments');
+    return Theme(data: theme, child: Scaffold(
+      backgroundColor: theme.colorScheme.surfaceContainerLowest,
+      appBar: AppBar(title: Text(title), backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        foregroundColor: theme.colorScheme.onSurface),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+        CareBanner(eyebrow: 'YOUR HEALTHCARE', title: title,
+          description: 'Review appointment requests and provider decisions.', icon: Icons.calendar_month_outlined),
+        const SizedBox(height: 14),
+        const CareNotice(title: 'Before booking', message: 'For non-urgent care only. A requested slot is not confirmed until the authorized provider accepts it. Contact the clinic directly for urgent care.'),
+        const SizedBox(height: 16),
+        if(widget.donation) const Text('Book a screening visit at a participating blood bank. Bring your booking reference. Staff will verify any completed donation.'),
+        if(widget.donation && widget.providerView) FilledButton(onPressed: busy ? null : publishSlot, child: const Text('Publish a donation slot')),
+        if(!widget.providerView) ...[
+          const CareSectionTitle('Find available slots'),
+          const SizedBox(height: 10),
+          LocationField(controller: city, enabled: !busy, label: 'City', premium: true,
+            onChanged: (_) => setState(() => slots = [])),
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: busy ? null : search, icon: const DashboardMotionIcon(Icons.search),
+            label: const Text('Find available slots')),
+          for(final slot in slots) tile(slot, available: true),
+        ],
+        const SizedBox(height: 20),
+        const Divider(),
+        CareSectionTitle(widget.providerView ? 'Assigned requests' : 'My appointment requests'),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(onPressed: busy ? null : () => refresh(),
+          icon: const DashboardMotionIcon(Icons.refresh), label: const Text('Refresh requests')),
+        if(!widget.providerView && lastSync != null) Text('Last server sync: '+TimeOfDay.fromDateTime(lastSync!).format(context)+' • auto-refresh every 5 seconds while open'),
+        for(final row in appointments) tile(row, available: false),
+        if(busy) const LinearProgressIndicator(),
+        if(message.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Semantics(liveRegion: true, child: CareNotice(title: 'Appointment status', message: message)),
+        ],
+        const SizedBox(height: 12),
+        const Text('Only a bounded set of server records is shown. No payment or emergency dispatch is provided.'),
+      ])),
+    ));
+  }
 }

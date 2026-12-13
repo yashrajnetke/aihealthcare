@@ -39,6 +39,8 @@ import 'patient_home.dart';
 import 'aihc_brand.dart';
 import 'dashboard_motion_icon.dart';
 import 'dashboard_theme.dart';
+import 'auth_theme.dart';
+import 'care_screen_components.dart';
 import 'location_field.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
@@ -100,17 +102,20 @@ class _ShellState extends State<Shell> {
   static const navPages = [0, 1, 3, 2, 4];
   String? homeCity;
 
-  void openDonors() => open(Scaffold(
-    appBar: AppBar(title: const Text('Donor directory')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20),
-      children: const [DonorDirectory()])),
-  ));
+  Widget carePage(String title, Widget child) {
+    final theme = authTheme(Theme.of(context));
+    return Theme(data: theme, child: Scaffold(
+      backgroundColor: theme.colorScheme.surfaceContainerLowest,
+      appBar: AppBar(title: Text(title), backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        foregroundColor: theme.colorScheme.onSurface),
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(20),
+        children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: child))])),
+    ));
+  }
 
-  void openPrivateBlood() => open(Scaffold(
-    appBar: AppBar(title: const Text('Blood requests')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20),
-      children: const [BloodRequests()])),
-  ));
+  void openDonors() => open(carePage('Donor directory', const DonorDirectory()));
+
+  void openPrivateBlood() => open(carePage('Blood requests', const BloodRequests()));
 
   Future<void> chooseHomeLocation() async {
     final controller = TextEditingController(text: homeCity);
@@ -155,9 +160,18 @@ class _ShellState extends State<Shell> {
     if (aihcStaging) {
       open(screen());
     } else {
-      homeUnavailable(title,
-        'Live server access is not verified for this Spark build. No operation has been submitted.',
-        alternative: alternative);
+      if (title == 'Appointments') {
+        open(carePage(title, AppointmentUnavailableContent(
+          explanation: 'Live booking access is not verified for this build. No operation has been submitted.',
+          onFindDoctors: alternative == null ? null : () {
+            Navigator.of(context).pop();
+            alternative();
+          })));
+      } else {
+        homeUnavailable(title,
+          'Live server access is not verified for this Spark build. No operation has been submitted.',
+          alternative: alternative);
+      }
     }
   }
 

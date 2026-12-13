@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'donor_error.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'donor_city.dart';
 import 'location_field.dart';
 import 'profile_autofill.dart';
@@ -9,6 +11,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 export 'donor_city.dart' show donorCityKey, validDonorCity;
+
+String patientDonorFailure(Object error, String operation) {
+  if (error is FirebaseException && error.code == 'permission-denied') {
+    return '$operation unavailable for this account or app configuration. Retry or contact support. No result is confirmed.';
+  }
+  return donorFailure(error, operation);
+}
 
 const donorGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 class DonorDirectory extends StatefulWidget {
@@ -21,7 +30,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   final ownCity = TextEditingController();
   String? searchGroup, ownGroup;
   DonorCityState? searchState, ownState;
-  bool consent = false, busy = false, loading = true, listed = false, loaded = false;
+  bool consent = false, busy = false, loading = false, listed = false, loaded = false;
   String status = '', registrationError = '', searchError = '';
   int? matchCount;
   String? get uid => FirebaseAuth.instance.currentUser?.uid;
@@ -31,6 +40,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   @override void dispose() { searchCity.dispose(); ownCity.dispose(); super.dispose(); }
 
   Future<void> load() async {
+    if (busy || loading) return;
     final owner = uid;
     setState(() { loading = true; loaded = false; registrationError = ''; });
     try {
@@ -47,7 +57,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         loaded = true;
       });
     } catch (e) {
-      if (mounted && uid == owner) setState(() => registrationError = donorFailure(e, 'Registration check'));
+      if (mounted && uid == owner) setState(() => registrationError = patientDonorFailure(e, 'Registration check'));
     } finally { if (mounted) setState(() => loading = false); }
   }
 
@@ -101,7 +111,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         status = remove ? 'Availability withdrawn.' : 'Availability published.';
       });
     } catch (e) {
-      if (mounted && uid == owner) setState(() => status = donorFailure(e, remove ? 'Withdraw availability' : 'Publish availability'));
+      if (mounted && uid == owner) setState(() => status = patientDonorFailure(e, remove ? 'Withdraw availability' : 'Publish availability'));
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -130,7 +140,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       if (count == null) throw StateError('Missing donor count');
       if (mounted && uid == owner) setState(() => matchCount = count);
     } catch (e) {
-      if (mounted && uid == owner) setState(() => searchError = donorFailure(e, 'Donor search'));
+      if (mounted && uid == owner) setState(() => searchError = patientDonorFailure(e, 'Donor search'));
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -150,15 +160,22 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       );
 
   Widget groupField(String label, String? value, ValueChanged<String?> change) =>
-      DropdownButtonFormField<String>(key: ValueKey('$label:$value'), initialValue: value, decoration: InputDecoration(labelText: label),
-          items: donorGroups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-          onChanged: busy ? null : change);
+    CareBloodGroups(label: label, groups: donorGroups, value: value,
+      onChanged: busy ? null : change);
 
   @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Find potential donors', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-      const Text('City and blood group only. Search returns an aggregate count, not individual donor details. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility. Contact your hospital directly for urgent blood needs.'),
-      LocationField(controller: searchCity, enabled: !busy, maxLength: 100,
+      const CareBanner(eyebrow: 'EVERY DROP MATTERS', title: 'Give hope. Save lives.',
+        description: 'Explore potential donor availability.', icon: Icons.bloodtype_outlined),
+      const SizedBox(height: 14),
+      const CareNotice(title: 'Urgent blood needs', urgent: true,
+        message: 'Contact your hospital directly for urgent blood needs. Availability and blood group are self-reported; a hospital must verify eligibility and compatibility.'),
+      const SizedBox(height: 20),
+      const CareSectionTitle('Find potential donors'),
+      const SizedBox(height: 10),
+      const Text('City and blood group only. The app search shows an aggregate count, not individual donor details.'),
+      const SizedBox(height: 12),
+      LocationField(controller: searchCity, enabled: !busy, maxLength: 100, premium: true,
         onChanged: (_) => setState(() {
           searchState = null; searchError = ''; matchCount = null;
         }), label: 'City'),
@@ -166,20 +183,28 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         cityStateField('State for search city', searchState, (v) => setState(() {
           searchState = v; searchError = ''; matchCount = null;
         })),
+      const SizedBox(height: 16),
       groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
+      const SizedBox(height: 14),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
-      if (searchError.isNotEmpty) Semantics(liveRegion: true, child: Text(searchError)),
+      if (searchError.isNotEmpty) ...[const SizedBox(height: 10), Semantics(liveRegion: true,
+        child: CareNotice(title: 'Search unavailable', message: searchError))],
       if (matchCount != null) Text(matchCount == 50 ? '50 or more listings returned (limited search).' : '$matchCount matching availability listings.'),
+      const SizedBox(height: 20),
       const Divider(),
-      const Text('Volunteer as a potential donor', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      const CareSectionTitle('Volunteer as a potential donor'),
+      const SizedBox(height: 10),
       if (loading || busy) const LinearProgressIndicator(),
-      if (registrationError.isNotEmpty) Semantics(liveRegion: true, child: Text(registrationError)),
+      if (registrationError.isNotEmpty) ...[Semantics(liveRegion: true, child: CareNotice(
+        title: 'Registration unavailable', message: registrationError)), const SizedBox(height: 10)],
       if (!loading && !loaded) OutlinedButton(onPressed: busy ? null : load, child: const Text('Retry registration check')),
       if (loaded) ...[
         Text(listed ? 'Your availability is listed.' : 'You are not listed.'),
         OutlinedButton.icon(onPressed: busy ? null : useSavedProfile,
-          icon: const Icon(Icons.person_outline), label: const Text('Use saved profile')),
-        LocationField(controller: ownCity, enabled: !busy, maxLength: 100, label: 'Your city',
+          icon: const DashboardMotionIcon(Icons.person_outline), label: const Text('Use saved profile')),
+        const SizedBox(height: 12),
+        LocationField(controller: ownCity, enabled: !busy, maxLength: 100, premium: true, label: 'Your city',
           onChanged: (_) => setState(() {
             ownState = null; consent = false; status = '';
           })),
@@ -189,13 +214,15 @@ class _DonorDirectoryState extends State<DonorDirectory> {
             ownState = v; consent = false; status = '';
           })),
         ],
+        const SizedBox(height: 12),
         groupField('Your blood group', ownGroup, (v) => setState(() { ownGroup = v; consent = false; })),
-        CheckboxListTile(value: consent, onChanged: busy || resolvedDonorCityKey(ownCity.text, ownState) == null
+        const SizedBox(height: 12),
+        CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: consent, onChanged: busy || resolvedDonorCityKey(ownCity.text, ownState) == null
             ? null : (v) => setState(() => consent = v ?? false),
           title: const Text('I agree to publish my city, self-reported blood group, account identifier and availability update time to the donor directory. The app search displays only a count. No contact details are published.')),
         FilledButton(onPressed: busy || !consent ? null : () => publish(false), child: Text(listed ? 'Update availability' : 'Publish availability')),
         if (listed) OutlinedButton(onPressed: busy ? null : () => publish(true), child: const Text('Withdraw availability')),
       ],
-      if (status.isNotEmpty) Text(status),
+      if (status.isNotEmpty) ...[const SizedBox(height: 10), Semantics(liveRegion: true, child: Text(status))],
     ]);
 }
