@@ -187,8 +187,7 @@ class _ShellState extends State<Shell> {
       case HomeAction.reminders: openReminders();
       case HomeAction.facilities: open(const BloodBankFinder());
       case HomeAction.family: open(const PrivateCarePlanner());
-      case HomeAction.reports: homeUnavailable('Medical reports',
-        'Secure medical report storage is not verified in this build. No records are shown or uploaded.');
+      case HomeAction.reports: open(const MedicalReportsUnavailable());
       case HomeAction.emergency: open(const EmergencyAssistance());
       case HomeAction.profile: select(4);
       case HomeAction.notifications: homeServer(() => const AppointmentInbox(), 'Appointment updates');

@@ -13,11 +13,14 @@ void main() {
     expect(uri.path, '/maps/search/');
     expect(uri.queryParameters, {'api': '1', 'query': 'blood banks in Pune & Pimpri'});
     expect(bloodBankMapUri('Pune', hospitals: true).queryParameters['query'], 'hospitals in Pune');
+    expect(bloodBankMapUri('Pune, India', country: 'India').queryParameters['query'], 'blood banks in Pune, India');
+    expect(bloodBankMapUri('Pune', country: 'India').queryParameters['query'], 'blood banks in Pune, India');
   });
   testWidgets('Finder validates location before opening maps', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: BloodBankFinder(cityLoader: _testCities)));
+    await tester.ensureVisible(find.text('Find blood banks'));
     await tester.tap(find.text('Find blood banks'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a city or locality first.'), findsOneWidget);
@@ -38,9 +41,10 @@ void main() {
       },
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.ensureVisible(find.text('Find hospitals'));
     await tester.tap(find.text('Find hospitals'));
     await tester.pumpAndSettle();
-    expect(attempted, bloodBankMapUri('Pune', hospitals: true));
+    expect(attempted, bloodBankMapUri('Pune', hospitals: true, country: 'India'));
     expect(find.text('Copy search link'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Mumbai');
     await tester.pumpAndSettle();
@@ -54,6 +58,7 @@ void main() {
       openExternal: (_) async => throw StateError('External handler unavailable'),
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.ensureVisible(find.text('Find hospitals'));
     await tester.tap(find.text('Find hospitals'));
     await tester.pumpAndSettle();
     expect(find.text('Copy search link'), findsOneWidget);
@@ -72,9 +77,10 @@ void main() {
       },
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.ensureVisible(find.text('Find blood banks'));
     await tester.tap(find.text('Find blood banks'));
     await tester.pumpAndSettle();
-    expect(attempted, bloodBankMapUri('Pune'));
+    expect(attempted, bloodBankMapUri('Pune', country: 'India'));
     expect(find.text('Copy search link'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
@@ -87,6 +93,7 @@ void main() {
       openExternal: (_) => pending.future,
     )));
     await tester.enterText(find.byType(TextField), 'Pune');
+    await tester.ensureVisible(find.text('Find hospitals'));
     await tester.tap(find.text('Find hospitals'));
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);

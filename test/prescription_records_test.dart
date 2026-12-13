@@ -28,8 +28,10 @@ void main() {
     })));
     await tester.enterText(find.byType(TextField).first,'Synthetic prescription');
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton,'Save private record')).onPressed,isNull);
+    await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save private record'));
     await tester.tap(find.text('Save private record'));
     await tester.pumpAndSettle();
     expect(calls,['savePrescriptionRecordV1','listPrescriptionRecordsV1']);
@@ -42,7 +44,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home:PrescriptionRecords(spark:true,
       callOverride:(name,args) async => {'records':[]})));
     expect(find.textContaining('Spark private storage'),findsOneWidget);
-    expect(find.text('Use Spark private records'),findsNothing);
+    expect(find.text('Use private records'),findsNothing);
+    await tester.ensureVisible(find.text('Load my records'));
     await tester.tap(find.text('Load my records'));
     await tester.pumpAndSettle();
     expect(find.text('No saved records.'),findsOneWidget);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dashboard_motion_icon.dart';
+import 'auth_theme.dart';
 
 class CareBanner extends StatelessWidget {
   const CareBanner({super.key, required this.eyebrow, required this.title,
@@ -135,4 +136,34 @@ class AppointmentUnavailableContent extends StatelessWidget {
         ]))),
     ]);
   }
+}
+
+class CareScreen extends StatelessWidget {
+  const CareScreen({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+  @override Widget build(BuildContext context) {
+    final theme = authTheme(Theme.of(context));
+    return Theme(data: theme, child: Scaffold(
+      backgroundColor: theme.colorScheme.surfaceContainerLowest,
+      appBar: AppBar(title: Text(title), backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        foregroundColor: theme.colorScheme.onSurface),
+      body: SafeArea(child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.all(20),
+        child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))))),
+    ));
+  }
+}
+
+class MedicalReportsUnavailable extends StatelessWidget {
+  const MedicalReportsUnavailable({super.key});
+  @override Widget build(BuildContext context) => const CareScreen(title: 'Medical reports', children: [
+    CareBanner(eyebrow: 'YOUR HEALTH RECORDS', title: 'Medical documents',
+      description: 'Manage your healthcare records.', icon: Icons.description_outlined),
+    SizedBox(height: 16),
+    CareNotice(title: 'Reports unavailable',
+      message: 'Secure medical report storage is not verified in this build. No records are shown or uploaded.'),
+  ]);
 }
