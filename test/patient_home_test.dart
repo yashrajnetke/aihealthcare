@@ -58,4 +58,29 @@ void main() {
     await t.tap(search);
     expect(actions.last, HomeAction.search);
   });
+
+  testWidgets('Editorial dashboard prioritizes emergency and AI without losing care services', (t) async {
+    await t.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ListView(
+      padding: const EdgeInsets.all(20), children: [
+        PatientHome(onAction: (_) {}),
+      ],
+    ))));
+    await t.pumpAndSettle();
+    final emergency = find.byKey(const ValueKey('home-emergency'));
+    final ai = find.byKey(const ValueKey('home-ai'));
+    final doctors = find.byKey(const ValueKey('home-doctors'));
+    expect(emergency.hitTestable(), findsOneWidget);
+    expect(t.getTopLeft(emergency).dy, lessThan(t.getTopLeft(ai).dy));
+    expect(t.getTopLeft(ai).dy, lessThan(t.getTopLeft(doctors).dy));
+    for (final service in PatientHome.services) {
+      expect(find.byKey(ValueKey('home-${service.$1.name}')), findsOneWidget);
+    }
+    expect(find.text('Save and share a private request; not a live dispatch'), findsOneWidget);
+    expect(find.text('Find nearby facilities; confirm stock directly'), findsOneWidget);
+    await t.ensureVisible(find.text('Medical reports'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
 }
