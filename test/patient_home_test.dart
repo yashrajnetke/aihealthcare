@@ -83,4 +83,31 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Compact service grid shows three columns and keeps reports accessible', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 780));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final actions = <HomeAction>[];
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ListView(
+      padding: const EdgeInsets.all(20), children: [
+        PatientHome(onAction: actions.add),
+      ],
+    ))));
+    await t.pumpAndSettle();
+    final doctors = find.byKey(const ValueKey('home-doctors'));
+    final appointments = find.byKey(const ValueKey('home-appointments'));
+    final blood = find.byKey(const ValueKey('home-blood'));
+    expect(t.getTopLeft(doctors).dy, closeTo(t.getTopLeft(appointments).dy, 1));
+    expect(t.getTopLeft(doctors).dy, closeTo(t.getTopLeft(blood).dy, 1));
+    expect(t.getTopLeft(doctors).dx, lessThan(t.getTopLeft(appointments).dx));
+    expect(t.getTopLeft(appointments).dx, lessThan(t.getTopLeft(blood).dx));
+    expect(find.textContaining('Call 112'), findsOneWidget);
+    expect(find.textContaining('Not a diagnosis'), findsOneWidget);
+    final reports = find.byKey(const ValueKey('home-reports'));
+    await t.ensureVisible(reports);
+    await t.pumpAndSettle();
+    await t.tap(reports);
+    expect(actions.last, HomeAction.reports);
+    expect(t.takeException(), isNull);
+  });
 }
