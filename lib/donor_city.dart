@@ -8,7 +8,8 @@ String donorCityKey(String value) =>
 
 bool validDonorCity(String value) {
   final key = donorCityKey(value);
-  return key.isNotEmpty && key.length <= 100;
+  return key.isNotEmpty && key.length <= 100 &&
+      !RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]').hasMatch(value);
 }
 
 String _aliasKey(String value) =>

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'donor_error.dart';
+import 'care_backend_safety.dart';
 import 'care_screen_components.dart';
 import 'dashboard_motion_icon.dart';
 import 'donor_city.dart';
@@ -27,13 +28,17 @@ class DonorDirectory extends StatefulWidget {
 
 class _DonorDirectoryState extends State<DonorDirectory> {
   final searchCity = TextEditingController();
+  final searchLocation = GlobalKey<LocationFieldState>();
+  final ownLocation = GlobalKey<LocationFieldState>();
   final ownCity = TextEditingController();
   String? searchGroup, ownGroup;
   DonorCityState? searchState, ownState;
   bool consent = false, busy = false, loading = false, listed = false, loaded = false;
   String status = '', registrationError = '', searchError = '';
   int? matchCount;
+  late final String? accountUid = FirebaseAuth.instance.currentUser?.uid;
   String? get uid => FirebaseAuth.instance.currentUser?.uid;
+  bool get authorized => accountUid != null && uid == accountUid;
   CollectionReference<Map<String,dynamic>> get directory =>
       FirebaseFirestore.instance.collection('donorAvailabilityV1');
   @override void initState() { super.initState(); load(); }
@@ -41,10 +46,10 @@ class _DonorDirectoryState extends State<DonorDirectory> {
 
   Future<void> load() async {
     if (busy || loading) return;
-    final owner = uid;
+    final owner = accountUid;
     setState(() { loading = true; loaded = false; registrationError = ''; });
     try {
-      if (owner == null) throw FirebaseException(plugin: 'cloud_firestore', code: 'unauthenticated');
+      if (owner == null || !authorized) throw FirebaseException(plugin: 'cloud_firestore', code: 'unauthenticated');
       final snapshot = await directory.doc(owner).get(const GetOptions(source: Source.server)).timeout(const Duration(seconds: 20));
       if (!mounted || uid != owner) return;
       final data = snapshot.data();
@@ -53,7 +58,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       setState(() {
         listed = snapshot.exists;
         ownState = null;
-        consent = listed && !requiresDonorCityState(ownCity.text);
+        consent = false; // Require fresh explicit consent before republishing.
         loaded = true;
       });
     } catch (e) {
@@ -63,10 +68,10 @@ class _DonorDirectoryState extends State<DonorDirectory> {
 
   Future<void> useSavedProfile() async {
     final owner = uid;
-    if (owner == null || busy || !loaded) return;
+    if (owner == null || !authorized || busy || !loaded) return;
     setState(() { busy = true; status = ''; });
     try {
-      final data = await readOwnProfile(owner);
+      final data = await readOwnProfile(owner).timeout(const Duration(seconds: 20));
       if (!mounted || uid != owner) return;
       ownCity.text = fillBlankProfileText(ownCity.text, data['city']);
       setState(() {
@@ -77,7 +82,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         status = 'Review your city and self-reported blood group before publishing. Nothing has been published.';
       });
     } catch (_) {
-      if (mounted) setState(() => status = 'Could not read saved profile. Enter details manually.');
+      if (mounted && authorized) setState(() => status = 'Could not read saved profile. Enter details manually.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -86,6 +91,10 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   Future<void> publish(bool remove) async {
     final owner = uid;
     if (owner == null || busy || !loaded) return;
+    if (!remove && (ownLocation.currentState?.locating == true || ownLocation.currentState?.choosingCountry == true)) {
+      setState(() => status = 'Finish the location lookup before publishing.');
+      return;
+    }
     final cityKey = resolvedDonorCityKey(ownCity.text, ownState);
     if (!remove && requiresDonorCityState(ownCity.text) && cityKey == null) {
       setState(() => status = 'Choose Maharashtra or Bihar before updating your listing.');
@@ -97,17 +106,17 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     }
     setState(() { busy = true; status = ''; matchCount = null; });
     try {
-      if (remove) {
-        await directory.doc(owner).delete();
-      } else {
-        await directory.doc(owner).set({
-          'cityKey': cityKey,
-          'bloodGroup': ownGroup,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
+      final ref = directory.doc(owner);
+      await awaitCareWrite(() => remove ? ref.delete() : ref.set({
+        'cityKey': cityKey,
+        'bloodGroup': ownGroup,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }), onSlow: () {
+        if (mounted && authorized) setState(() => status =
+          'Waiting for server confirmation. Availability has not been confirmed. Do not submit again.');
+      });
       if (mounted && uid == owner) setState(() {
-        listed = !remove; consent = !remove;
+        listed = !remove; consent = false;
         status = remove ? 'Availability withdrawn.' : 'Availability published.';
       });
     } catch (e) {
@@ -118,8 +127,12 @@ class _DonorDirectoryState extends State<DonorDirectory> {
   Future<void> search() async {
     if (busy) return;
     final owner = uid;
-    if (owner == null) {
+    if (owner == null || !authorized) {
       setState(() { searchError = 'Sign in again to search donors.'; matchCount = null; });
+      return;
+    }
+    if (searchLocation.currentState?.locating == true || searchLocation.currentState?.choosingCountry == true) {
+      setState(() { searchError = 'Finish the location lookup before searching.'; matchCount = null; });
       return;
     }
     final cityKey = resolvedDonorCityKey(searchCity.text, searchState);
@@ -137,7 +150,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
           .where('bloodGroup', isEqualTo: searchGroup).limit(50)
           .count().get().timeout(const Duration(seconds: 20));
       final count = result.count;
-      if (count == null) throw StateError('Missing donor count');
+      if (count == null || count < 0 || count > 50) throw StateError('Invalid donor count');
       if (mounted && uid == owner) setState(() => matchCount = count);
     } catch (e) {
       if (mounted && uid == owner) setState(() => searchError = patientDonorFailure(e, 'Donor search'));
@@ -163,7 +176,8 @@ class _DonorDirectoryState extends State<DonorDirectory> {
     CareBloodGroups(label: label, groups: donorGroups, value: value,
       onChanged: busy ? null : change);
 
-  @override Widget build(BuildContext context) => Column(
+  @override Widget build(BuildContext context) => !authorized
+    ? const Text('Sign in again to access the donor directory.') : Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const CareBanner(eyebrow: 'EVERY DROP MATTERS', title: 'Give hope. Save lives.',
         description: 'Explore potential donor availability.', icon: Icons.bloodtype_outlined),
@@ -175,7 +189,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
       const SizedBox(height: 10),
       const Text('City and blood group only. The app search shows an aggregate count, not individual donor details.'),
       const SizedBox(height: 12),
-      LocationField(controller: searchCity, enabled: !busy, maxLength: 100, premium: true,
+      LocationField(key: searchLocation, controller: searchCity, enabled: !busy, maxLength: 100, premium: true,
         onChanged: (_) => setState(() {
           searchState = null; searchError = ''; matchCount = null;
         }), label: 'City'),
@@ -184,7 +198,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
           searchState = v; searchError = ''; matchCount = null;
         })),
       const SizedBox(height: 16),
-      groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; })),
+      groupField('Requested blood group', searchGroup, (v) => setState(() { searchGroup = v; matchCount = null; searchError = ''; })),
       const SizedBox(height: 14),
       FilledButton(onPressed: busy ? null : search, child: const Text('Search availability')),
       if (searchError.isNotEmpty) ...[const SizedBox(height: 10), Semantics(liveRegion: true,
@@ -204,7 +218,7 @@ class _DonorDirectoryState extends State<DonorDirectory> {
         OutlinedButton.icon(onPressed: busy ? null : useSavedProfile,
           icon: const DashboardMotionIcon(Icons.person_outline), label: const Text('Use saved profile')),
         const SizedBox(height: 12),
-        LocationField(controller: ownCity, enabled: !busy, maxLength: 100, premium: true, label: 'Your city',
+        LocationField(key: ownLocation, controller: ownCity, enabled: !busy, maxLength: 100, premium: true, label: 'Your city',
           onChanged: (_) => setState(() {
             ownState = null; consent = false; status = '';
           })),
