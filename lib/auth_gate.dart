@@ -8,23 +8,28 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'backend.dart';
 import 'phone_access.dart';
 import 'emergency_assistance.dart';
+import 'aihc_brand.dart';
+import 'auth_theme.dart';
+import 'dashboard_motion_icon.dart';
 
 // Public emergency navigation never depends on authentication or Firebase.
 Widget emergencyEntry(BuildContext context) => IconButton(
   key: const ValueKey('public-emergency-entry'),
   tooltip: 'Emergency assistance (India 112)',
-  icon: const Icon(Icons.emergency_outlined),
+  icon: const DashboardMotionIcon(Icons.emergency_outlined),
   color: Theme.of(context).colorScheme.error,
   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => const EmergencyAssistance(),
   )),
 );
 
-Widget authStatusScreen(BuildContext context, Widget content) => Scaffold(
+Widget authStatusScreen(BuildContext context, Widget content) => Theme(data: authTheme(Theme.of(context)), child: Scaffold(
   appBar: AppBar(title: const Text('AI Health Care'), actions: [emergencyEntry(context)]),
   body: SafeArea(child: Center(child: SingleChildScrollView(
     padding: const EdgeInsets.all(24),
     child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const AnimatedAihcLogo(size: 92),
+      const SizedBox(height: 24),
       content,
       const SizedBox(height: 24),
       const Text('For a life-threatening emergency in India, call 112.', textAlign: TextAlign.center),
@@ -35,7 +40,7 @@ Widget authStatusScreen(BuildContext context, Widget content) => Scaffold(
       ),
     ]),
   ))),
-);
+));
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.child, this.initializeBackend});
@@ -219,88 +224,157 @@ class _LoginScreenState extends State<LoginScreen> {
     final reset = page == _AuthPage.reset;
     final register = page == _AuthPage.register;
     final login = page == _AuthPage.login;
-    return PopScope(
+    final theme = authTheme(Theme.of(context));
+    final c = theme.colorScheme;
+    final t = theme.textTheme;
+    Widget heading(String label) => Text(label, style: t.labelLarge?.copyWith(
+      color: c.onSurface, fontWeight: FontWeight.w600));
+    return Theme(data: theme, child: PopScope(
       canPop: login,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !login && !busy) changePage(_AuthPage.login);
       },
       child: Scaffold(
+        backgroundColor: c.surfaceContainerLowest,
         appBar: AppBar(
-          title: const Text('AI Health Care'),
+          backgroundColor: c.surfaceContainerLowest,
+          foregroundColor: c.onSurface,
+          title: login ? null : const Text('AI Health Care'),
           actions: [emergencyEntry(context)],
           leading: login ? null : IconButton(
             tooltip: 'Back to sign in',
             onPressed: busy ? null : () => changePage(_AuthPage.login),
-            icon: const Icon(Icons.arrow_back)),
+            icon: const DashboardMotionIcon(Icons.arrow_back)),
         ),
-        body: SafeArea(child: AutofillGroup(child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const Icon(Icons.favorite, size: 72, color: Colors.pink),
-            const SizedBox(height: 16),
-            Text(reset ? 'Reset password' : register ? 'Create your account' : 'Welcome',
-              style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 20),
-            if (reset) const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Text('Enter your registered email address to request a reset link.')),
-            TextField(controller: email, enabled: !busy,
-              keyboardType: TextInputType.emailAddress, autocorrect: false,
-              textInputAction: reset ? TextInputAction.done : TextInputAction.next,
-              onSubmitted: reset ? (_) => submit() : null,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: 'Email')),
-            if (!reset) ...[
-              const SizedBox(height: 16),
-              TextField(controller: password, enabled: !busy,
-                obscureText: !showPassword, autocorrect: false, enableSuggestions: false,
-                textInputAction: register ? TextInputAction.next : TextInputAction.done,
-                onSubmitted: register ? null : (_) => submit(),
-                autofillHints: [register ? AutofillHints.newPassword : AutofillHints.password],
-                decoration: InputDecoration(labelText: 'Password', suffixIcon: IconButton(
-                  tooltip: showPassword ? 'Hide password' : 'Show password',
-                  onPressed: busy ? null : () => setState(() => showPassword = !showPassword),
-                  icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility)))),
-            ],
-            if (register) ...[
-              const SizedBox(height: 16),
-              // Keep the visible heading separate from the editable semantics node.
-              // Android UIAutomator does not reliably expose Flutter text field hints.
-              Semantics(container: true, child: const Text('Confirm password')),
-              const SizedBox(height: 6),
-              TextField(key: const ValueKey('registration-confirmation'), controller: confirmation,
-                enabled: !busy, obscureText: !showPassword,
-                autocorrect: false, enableSuggestions: false,
-                textInputAction: TextInputAction.done, onSubmitted: (_) => submit(),
-                decoration: const InputDecoration(hintText: 'Re-enter password')),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(onPressed: busy ? null : submit,
-              child: Text(reset ? 'Send reset link' : register ? 'Register' : 'Sign in')),
-            if (login) ...[
-              OutlinedButton(onPressed: busy ? null : () => changePage(_AuthPage.register),
-                child: const Text('Create account')),
-              TextButton(onPressed: busy ? null : () => changePage(_AuthPage.reset),
-                child: const Text('Forgot password?')),
-            ] else
-              TextButton(onPressed: busy ? null : () => changePage(_AuthPage.login),
-                child: const Text('Return to sign in')),
-            if (busy) const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
-            if (message.isNotEmpty) Semantics(liveRegion: true,
-              child: Text(message, style: TextStyle(color: success
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.error))),
-            if (!reset) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: busy ? null : submitGoogle,
-                child: const Text('Continue with Google'),
-              ),
-              TextButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PhoneAccess())),child:const Text('Continue with phone')),
-            ],
-          ],
-        ))),
+        body: SafeArea(child: LayoutBuilder(builder: (context, limits) {
+          final compact = limits.maxHeight < 540;
+          return AutofillGroup(child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+            child: Center(child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(child: DecoratedBox(
+                  decoration: BoxDecoration(color: c.primaryContainer, shape: BoxShape.circle),
+                  child: Padding(padding: const EdgeInsets.all(8),
+                    child: AnimatedAihcLogo(size: compact ? 54 : 76)),
+                )),
+                const SizedBox(height: 10),
+                if (login) ...[
+                  Text('AI Health Care', textAlign: TextAlign.center,
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('Your health. Our priority.', textAlign: TextAlign.center,
+                    style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                  const SizedBox(height: 18),
+                ] else const SizedBox(height: 8),
+                Text(reset ? 'Reset password' : register ? 'Create your account' : 'Welcome back',
+                  style: t.headlineSmall?.copyWith(fontSize: 28, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 5),
+                Text(reset ? 'Enter your registered email address to request a reset link.'
+                  : register ? 'Create an account to access your healthcare services.'
+                  : 'Sign in to access your healthcare services.',
+                  style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                const SizedBox(height: 18),
+                heading('Email address'),
+                const SizedBox(height: 6),
+                TextField(controller: email, enabled: !busy,
+                  style: t.bodyMedium?.copyWith(fontSize: 16),
+                  keyboardType: TextInputType.emailAddress, autocorrect: false,
+                  textInputAction: reset ? TextInputAction.done : TextInputAction.next,
+                  onSubmitted: reset ? (_) => submit() : null,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(hintText: 'Enter your email',
+                    prefixIcon: DashboardMotionIcon(Icons.email_outlined))),
+                if (!reset) ...[
+                  const SizedBox(height: 14),
+                  heading('Password'),
+                  const SizedBox(height: 6),
+                  TextField(controller: password, enabled: !busy,
+                    style: t.bodyMedium?.copyWith(fontSize: 16),
+                    obscureText: !showPassword, autocorrect: false, enableSuggestions: false,
+                    textInputAction: register ? TextInputAction.next : TextInputAction.done,
+                    onSubmitted: register ? null : (_) => submit(),
+                    autofillHints: [register ? AutofillHints.newPassword : AutofillHints.password],
+                    decoration: InputDecoration(hintText: 'Enter your password',
+                      prefixIcon: const DashboardMotionIcon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: showPassword ? 'Hide password' : 'Show password',
+                        onPressed: busy ? null : () => setState(() => showPassword = !showPassword),
+                        icon: DashboardMotionIcon(showPassword ? Icons.visibility_off : Icons.visibility)))),
+                ],
+                if (register) ...[
+                  const SizedBox(height: 14),
+                  Semantics(container: true, child: heading('Confirm password')),
+                  const SizedBox(height: 6),
+                  TextField(key: const ValueKey('registration-confirmation'), controller: confirmation,
+                    style: t.bodyMedium?.copyWith(fontSize: 16),
+                    enabled: !busy, obscureText: !showPassword,
+                    autocorrect: false, enableSuggestions: false,
+                    textInputAction: TextInputAction.done, onSubmitted: (_) => submit(),
+                    decoration: const InputDecoration(hintText: 'Re-enter password',
+                      prefixIcon: DashboardMotionIcon(Icons.lock_outline))),
+                ],
+                if (login)
+                  Align(alignment: Alignment.centerRight, child: TextButton(
+                    onPressed: busy ? null : () => changePage(_AuthPage.reset),
+                    child: const Text('Forgot password?')))
+                else const SizedBox(height: 18),
+                if (message.isNotEmpty) ...[
+                  Semantics(liveRegion: true, child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: success ? c.secondaryContainer : c.errorContainer,
+                      borderRadius: BorderRadius.circular(12)),
+                    child: Padding(padding: const EdgeInsets.all(12),
+                      child: Text(message, style: t.bodyMedium?.copyWith(color: success
+                        ? c.onSecondaryContainer : c.onErrorContainer))))),
+                  const SizedBox(height: 12),
+                ],
+                FilledButton(onPressed: busy ? null : submit,
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Flexible(child: Text(reset ? 'Send reset link' : register ? 'Register' : 'Sign in')),
+                    const SizedBox(width: 10),
+                    const DashboardMotionIcon(Icons.arrow_forward, size: 18),
+                  ])),
+                if (busy) ...[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(semanticsLabel: 'Contacting Firebase'),
+                ],
+                if (!reset) ...[
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    Expanded(child: Divider(color: c.outlineVariant)),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('Or continue with', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant))),
+                    Expanded(child: Divider(color: c.outlineVariant)),
+                  ]),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : submitGoogle,
+                    icon: const AuthGoogleMark(),
+                    label: const Text('Continue with Google'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PhoneAccess())),
+                    icon: const DashboardMotionIcon(Icons.phone_android, size: 21),
+                    label: const Text('Continue with phone')),
+                ],
+                const SizedBox(height: 10),
+                if (login)
+                  Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('New to AIHC?', style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                      TextButton(onPressed: busy ? null : () => changePage(_AuthPage.register),
+                        child: const Text('Create account')),
+                    ])
+                else TextButton(onPressed: busy ? null : () => changePage(_AuthPage.login),
+                  child: const Text('Return to sign in')),
+              ]),
+            )),
+          ));
+        })),
       ),
-    );
+    ));
   }
 }
