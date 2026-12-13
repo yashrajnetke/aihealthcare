@@ -349,10 +349,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     Expanded(child: Divider(color: c.outlineVariant)),
                   ]),
                   const SizedBox(height: 10),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed: busy ? null : submitGoogle,
-                    icon: const AuthGoogleMark(),
-                    label: const Text('Continue with Google'),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      AuthGoogleMark(),
+                      SizedBox(width: 10),
+                      Flexible(child: Text('Continue with Google', textAlign: TextAlign.center)),
+                    ]),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
