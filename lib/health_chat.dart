@@ -195,8 +195,9 @@ class _HealthChatState extends State<HealthChat> {
 
   Widget composer(BuildContext context){
     final t=Theme.of(context),c=t.colorScheme;
-    return DecoratedBox(decoration:BoxDecoration(color:c.surface,borderRadius:BorderRadius.circular(18),
-      border:Border.all(color:c.outlineVariant)),
+    return Material(color:c.surface,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:c.outlineVariant)),
+      clipBehavior:Clip.antiAlias,
       child:Padding(padding:const EdgeInsets.all(10),child:Column(mainAxisSize:MainAxisSize.min,
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           if(canInclude)CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,
