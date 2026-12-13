@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:country_state_city/country_state_city.dart' as geo;
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
@@ -39,7 +40,7 @@ class LocationField extends StatefulWidget {
   const LocationField({super.key, required this.controller, required this.label,
     this.enabled = true, this.maxLength = 100, this.validator, this.onChanged,
     this.onSubmitted, this.errorText, this.allowCountry = false,
-    this.cityLoader = loadCityNames});
+    this.cityLoader = loadCityNames, this.premium = false, this.showLocationNotice = true});
   final Future<List<String>> Function(String) cityLoader;
   final TextEditingController controller;
   final String label;
@@ -50,6 +51,7 @@ class LocationField extends StatefulWidget {
   final String? errorText;
   // Country-wide queries are only appropriate for general Maps discovery.
   final bool allowCountry;
+  final bool premium, showLocationNotice;
   @override
   LocationFieldState createState() => LocationFieldState();
 }
@@ -58,7 +60,7 @@ class LocationFieldState extends State<LocationField> {
   final focus = FocusNode();
   String countryCode = 'IN', countryName = 'India';
   List<String> cities = [], suggestions = [];
-  bool locating = false, loading = false;
+  bool locating = false, loading = false, choosingCountry = false;
   String? status;
   int generation = 0;
   int _cityLoadGeneration = 0;
@@ -142,9 +144,11 @@ class LocationFieldState extends State<LocationField> {
   }
 
   Future<void> chooseCountry() async {
+    if (!widget.enabled || locating || choosingCountry) return;
     focus.unfocus();
+    setState(() => choosingCountry = true);
     try {
-      final countries = await LocationDirectory.countries();
+      final countries = await LocationDirectory.countries().timeout(const Duration(seconds: 10));
       if (!mounted || !widget.enabled) return;
       final selected = await showDialog<geo.Country>(context: context,
         useRootNavigator: false, builder: (_) => _CountryPicker(countries: countries));
@@ -158,12 +162,14 @@ class LocationFieldState extends State<LocationField> {
       if (widget.allowCountry) select(countryName);
       await loadCities();
     } catch (_) {
-      if (mounted) setState(() => status = 'Country list unavailable. Enter the location manually.');
+      if (mounted && widget.enabled) setState(() => status = 'Country list unavailable. Enter the location manually.');
+    } finally {
+      if (mounted) setState(() => choosingCountry = false);
     }
   }
 
   Future<void> useCurrentLocation() async {
-    if (!widget.enabled || locating) return;
+    if (!widget.enabled || locating || choosingCountry) return;
     focus.unfocus();
     final request = ++generation;
     final original = widget.controller.text;
@@ -219,27 +225,50 @@ class LocationFieldState extends State<LocationField> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TextFormField(controller: widget.controller, focusNode: focus,
-        enabled: widget.enabled && !locating, maxLength: widget.maxLength,
+        enabled: widget.enabled && !locating && !choosingCountry, maxLength: widget.maxLength,
         textCapitalization: TextCapitalization.words, validator: widget.validator,
         textInputAction: widget.onSubmitted == null ? TextInputAction.next : TextInputAction.search,
         onFieldSubmitted: widget.onSubmitted,
-        decoration: InputDecoration(labelText: widget.label, errorText: widget.errorText),
+        style: widget.premium ? Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16) : null,
+        decoration: InputDecoration(labelText: widget.label, errorText: widget.errorText,
+          prefixIcon: widget.premium ? const DashboardMotionIcon(Icons.location_on_outlined) : null),
         onChanged: (value) { widget.onChanged?.call(value); updateSuggestions(); }),
       if (widget.enabled && suggestions.isNotEmpty)
         Material(elevation: 2, child: Column(children: [
           for (final value in suggestions)
             ListTile(dense: true, title: Text(value), onTap: () => select(value)),
         ])),
-      Wrap(spacing: 8, children: [
-        TextButton.icon(onPressed: widget.enabled && !locating ? chooseCountry : null,
+      if (widget.premium) ...[
+        OutlinedButton(
+          onPressed: widget.enabled && !locating && !choosingCountry ? chooseCountry : null,
+          child: Row(children: [
+            const DashboardMotionIcon(Icons.public, size: 21),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Country: $countryName')),
+            const Icon(Icons.chevron_right),
+          ])),
+        const SizedBox(height: 8),
+        TextButton(
+          style: TextButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          onPressed: widget.enabled && !locating && !choosingCountry ? useCurrentLocation : null,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const DashboardMotionIcon(Icons.my_location, size: 21),
+            const SizedBox(width: 10),
+            Flexible(child: Text(locating ? 'Finding your city…' : 'Use current location',
+              textAlign: TextAlign.center)),
+          ])),
+      ] else Wrap(spacing: 8, children: [
+        TextButton.icon(onPressed: widget.enabled && !locating && !choosingCountry ? chooseCountry : null,
           icon: const Icon(Icons.public), label: Text('Country: $countryName')),
-        TextButton.icon(onPressed: widget.enabled && !locating ? useCurrentLocation : null,
+        TextButton.icon(onPressed: widget.enabled && !locating && !choosingCountry ? useCurrentLocation : null,
           icon: const Icon(Icons.my_location), label: const Text('Use current location')),
       ]),
       if (loading && focus.hasFocus && widget.enabled) const Text('Loading city suggestions…'),
-      if (locating) const LinearProgressIndicator(),
+      if (locating || choosingCountry) const LinearProgressIndicator(),
       if (status != null) Semantics(liveRegion: true, child: Text(status!)),
-      const Text('Location is optional; device geocoding may use an online service. Only the selected city is filled.'),
+      if (widget.showLocationNotice) const Text('Location is optional; device geocoding may use an online service. Only the selected city is filled.'),
     ]);
 }
 
