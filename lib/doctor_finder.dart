@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'location_service.dart';
 import 'location_field.dart';
 import 'auth_theme.dart';
 import 'dashboard_motion_icon.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 const doctorSpecialties = [
   'General physician',
@@ -17,11 +18,14 @@ const doctorSpecialties = [
 ];
 
 Uri? doctorSearchUri(String city, String specialty, {String? country}) {
-  final area = city.trim();
-  if (area.isEmpty || area.length > 100 || !doctorSpecialties.contains(specialty)) {
+  final forbidden = RegExp(r'[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]');
+  if (forbidden.hasMatch(city) || forbidden.hasMatch(country ?? '')) return null;
+  final area = city.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (area.isEmpty || city.trim().length > 100 || !doctorSpecialties.contains(specialty)) {
     return null;
   }
-  final region = country?.trim() ?? '';
+  final region = country?.trim().replaceAll(RegExp(r'\s+'), ' ') ?? '';
+  if (region.length > 100) return null;
   final lower = area.toLowerCase();
   final countryLower = region.toLowerCase();
   final location = region.isEmpty || lower == countryLower ||
@@ -32,11 +36,9 @@ Uri? doctorSearchUri(String city, String specialty, {String? country}) {
   });
 }
 
-Future<bool> _openDoctorMaps(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
-
 class DoctorFinder extends StatefulWidget {
-  const DoctorFinder({super.key, this.openMaps = _openDoctorMaps});
-  final Future<bool> Function(Uri) openMaps;
+  const DoctorFinder({super.key, this.openMaps});
+  final Future<bool> Function(Uri)? openMaps;
   @override
   State<DoctorFinder> createState() => _DoctorFinderState();
 }
@@ -48,6 +50,7 @@ class _DoctorFinderState extends State<DoctorFinder> {
   bool busy = false;
   String? message;
   Uri? failedSearch;
+  Future<bool>? _launchPending;
 
   @override
   void dispose() {
@@ -57,6 +60,12 @@ class _DoctorFinderState extends State<DoctorFinder> {
 
   Future<void> search() async {
     if (busy) return;
+    if (_launchPending != null) {
+      setState(() => message = failedSearch == null
+        ? 'The previous Maps request is still pending. Please retry when it finishes.'
+        : 'The previous Maps request is still pending. You can copy the link instead.');
+      return;
+    }
     if (locationKey.currentState?.locating == true || locationKey.currentState?.choosingCountry == true) {
       setState(() => message = 'Finish the location lookup before searching.');
       return;
@@ -69,17 +78,29 @@ class _DoctorFinderState extends State<DoctorFinder> {
     }
     FocusScope.of(context).unfocus();
     setState(() { busy = true; message = null; failedSearch = null; });
-    var opened = false;
+    var opened = false, timedOut = false, active = true;
+    late final Future<bool> pending;
+    pending = Future<bool>.sync(() => widget.openMaps?.call(uri) ??
+      launchDoctorMaps(uri, current: () => active && mounted &&
+        ModalRoute.of(context)?.isCurrent != false)).whenComplete(() {
+      if (identical(_launchPending, pending)) _launchPending = null;
+    });
+    _launchPending = pending;
     try {
-      opened = await widget.openMaps(uri);
+      opened = await pending.timeout(const Duration(seconds: 12));
+    } on TimeoutException {
+      timedOut = true;
     } catch (_) {
-      // A missing browser or Maps handler must not be reported as success.
+      // No success claim when the operating system rejects a launch.
     } finally {
+      active = false;
       if (mounted) setState(() {
         busy = false;
         if (!opened) {
           failedSearch = uri;
-          message = 'Could not open Maps. Copy the search link instead.';
+          message = timedOut
+            ? 'Maps did not respond. Copy the search link or retry when the previous request finishes.'
+            : 'Could not open Maps. Copy the search link instead.';
         }
       });
     }

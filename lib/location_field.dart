@@ -1,36 +1,19 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'location_service.dart';
 import 'dashboard_motion_icon.dart';
 import 'package:country_state_city/country_state_city.dart' as geo;
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 
-List<String> matchPlaceNames(Iterable<String> names, String query) {
-  final term = query.trim().toLowerCase();
-  if (term.isEmpty) return const [];
-  final matches = names.where((name) => name.toLowerCase().startsWith(term)).toSet().toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-  return matches.take(8).toList();
-}
+List<String> matchPlaceNames(Iterable<String> names, String query) =>
+    CityPrefixIndex(names).match(query);
 
 class LocationDirectory {
-  static Future<List<geo.Country>>? _countries;
-  static final _cities = <String, Future<List<geo.City>>>{};
-  static Future<List<geo.Country>> countries() async {
-    try {
-      return await (_countries ??= geo.getAllCountries());
-    } catch (_) {
-      _countries = null;
-      rethrow;
-    }
-  }
-  static Future<List<geo.City>> cities(String code) async {
-    try {
-      return await _cities.putIfAbsent(code, () => geo.getCountryCities(code));
-    } catch (_) {
-      _cities.remove(code);
-      rethrow;
-    }
-  }
+  static final _countries = LocationCache<String, List<geo.Country>>(capacity: 1);
+  static final _cities = LocationCache<String, List<geo.City>>(capacity: 4);
+  static Future<List<geo.Country>> countries() =>
+    _countries.load('all', () async => List<geo.Country>.unmodifiable(await geo.getAllCountries()));
+  static Future<List<geo.City>> cities(String code) =>
+    _cities.load(code, () async => List<geo.City>.unmodifiable(await geo.getCountryCities(code)));
 }
 
 Future<List<String>> loadCityNames(String code) async =>
@@ -40,8 +23,10 @@ class LocationField extends StatefulWidget {
   const LocationField({super.key, required this.controller, required this.label,
     this.enabled = true, this.maxLength = 100, this.validator, this.onChanged,
     this.onSubmitted, this.errorText, this.allowCountry = false,
-    this.cityLoader = loadCityNames, this.premium = false, this.showLocationNotice = true});
+    this.cityLoader = loadCityNames, this.premium = false, this.showLocationNotice = true,
+    this.localityService = const DeviceLocalityService()});
   final Future<List<String>> Function(String) cityLoader;
+  final DeviceLocalityService localityService;
   final TextEditingController controller;
   final String label;
   final bool enabled;
@@ -60,6 +45,7 @@ class LocationFieldState extends State<LocationField> {
   final focus = FocusNode();
   String countryCode = 'IN', countryName = 'India';
   List<String> cities = [], suggestions = [];
+  CityPrefixIndex _index = CityPrefixIndex(const []);
   bool locating = false, loading = false, choosingCountry = false;
   String? status;
   int generation = 0;
@@ -96,7 +82,10 @@ class LocationFieldState extends State<LocationField> {
       _cityLoadGeneration++;
       loading = false;
       suggestions = [];
-      if (widget.cityLoader != oldWidget.cityLoader) cities = [];
+      if (widget.cityLoader != oldWidget.cityLoader) {
+        cities = [];
+        _index = CityPrefixIndex(const []);
+      }
     }
     if (!widget.enabled && oldWidget.enabled) {
       generation++;
@@ -117,6 +106,7 @@ class LocationFieldState extends State<LocationField> {
       if (!isCurrent()) return;
       setState(() {
         cities = data;
+        _index = CityPrefixIndex(data);
         loading = false;
       });
       updateSuggestions();
@@ -131,7 +121,7 @@ class LocationFieldState extends State<LocationField> {
   void updateSuggestions() {
     if (!mounted) return;
     setState(() => suggestions = focus.hasFocus
-      ? matchPlaceNames(cities, widget.controller.text) : []);
+      ? _index.match(widget.controller.text) : []);
   }
 
   void select(String value) {
@@ -146,23 +136,29 @@ class LocationFieldState extends State<LocationField> {
   Future<void> chooseCountry() async {
     if (!widget.enabled || locating || choosingCountry) return;
     focus.unfocus();
+    final request = ++generation;
+    bool current() => mounted && widget.enabled && request == generation;
     setState(() => choosingCountry = true);
     try {
       final countries = await LocationDirectory.countries().timeout(const Duration(seconds: 10));
-      if (!mounted || !widget.enabled) return;
+      if (!current() || ModalRoute.of(context)?.isCurrent == false) return;
       final selected = await showDialog<geo.Country>(context: context,
         useRootNavigator: false, builder: (_) => _CountryPicker(countries: countries));
-      if (selected == null || !mounted || !widget.enabled) return;
+      if (selected == null || !current()) return;
       setState(() {
+        _cityLoadGeneration++;
+        loading = false;
         countryCode = selected.isoCode;
         countryName = selected.name;
         cities = [];
+        _index = CityPrefixIndex(const []);
         suggestions = [];
       });
       if (widget.allowCountry) select(countryName);
-      await loadCities();
+      // Keep the selection responsive; suggestions may load independently.
+      unawaited(loadCities());
     } catch (_) {
-      if (mounted && widget.enabled) setState(() => status = 'Country list unavailable. Enter the location manually.');
+      if (current()) setState(() => status = 'Country list unavailable. Enter the location manually.');
     } finally {
       if (mounted) setState(() => choosingCountry = false);
     }
@@ -174,47 +170,34 @@ class LocationFieldState extends State<LocationField> {
     final request = ++generation;
     final original = widget.controller.text;
     setState(() { locating = true; status = null; });
+    bool current() => mounted && widget.enabled && request == generation &&
+      widget.controller.text == original && ModalRoute.of(context)?.isCurrent != false;
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw StateError('Turn on device location services, then retry.');
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission != LocationPermission.whileInUse && permission != LocationPermission.always) {
-        throw StateError('Location permission was not granted. You can type manually or enable it in Android settings.');
-      }
-      final position = await Geolocator.getCurrentPosition(locationSettings:
-        const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)));
-      final places = await placemarkFromCoordinates(position.latitude, position.longitude)
-        .timeout(const Duration(seconds: 15));
-      if (!mounted || !widget.enabled || request != generation ||
-          widget.controller.text != original) return;
-      if (places.isEmpty) throw StateError('Could not resolve a city. Enter it manually.');
-      final place = places.first;
-      final city = (place.locality ?? '').trim();
-      if (city.isEmpty || city.length > widget.maxLength) {
-        throw StateError('Could not resolve a city. Enter it manually.');
-      }
-      // Do not persist coordinates, street address or a location stream.
-      final code = (place.isoCountryCode ?? '').trim();
-      if (code.isNotEmpty && code != countryCode) {
+      final place = await widget.localityService.lookup(maxLength: widget.maxLength,
+        allowDistrict: widget.allowCountry, current: current);
+      if (place == null || !current()) return;
+      // Country and city belong to the same resolved result.
+      if (place.countryCode != countryCode || place.countryName != countryName) {
         setState(() {
           _cityLoadGeneration++;
           loading = false;
-          countryCode = code;
-          countryName = place.country ?? code;
+          countryCode = place.countryCode;
+          countryName = place.countryName;
           cities = [];
+          _index = CityPrefixIndex(const []);
           suggestions = [];
         });
       }
-      select(city);
-      if (mounted) setState(() => status = 'City filled from current location. Review before saving.');
-    } on StateError catch (error) {
-      if (mounted && request == generation) setState(() => status = error.message.toString());
+      select(place.name);
+      if (mounted && widget.enabled && request == generation) setState(() => status = place.district
+        ? 'District filled from current location. Review or enter your city.'
+        : 'City filled from current location. Review before saving.');
+    } on LocationLookupFailure catch (error) {
+      if (current()) setState(() => status = error.message);
+    } on TimeoutException {
+      if (current()) setState(() => status = 'Location lookup timed out. Retry or enter the city manually.');
     } catch (_) {
-      if (mounted && request == generation) setState(() => status = 'Location lookup failed. Enter the city manually.');
+      if (current()) setState(() => status = 'Location lookup failed. Enter the city manually.');
     } finally {
       if (mounted && request == generation) setState(() => locating = false);
     }
@@ -233,7 +216,7 @@ class LocationFieldState extends State<LocationField> {
         decoration: InputDecoration(labelText: widget.label, errorText: widget.errorText,
           prefixIcon: widget.premium ? const DashboardMotionIcon(Icons.location_on_outlined) : null),
         onChanged: (value) { widget.onChanged?.call(value); updateSuggestions(); }),
-      if (widget.enabled && suggestions.isNotEmpty)
+      if (widget.enabled && !locating && !choosingCountry && suggestions.isNotEmpty)
         Material(elevation: 2, child: Column(children: [
           for (final value in suggestions)
             ListTile(dense: true, title: Text(value), onTap: () => select(value)),
