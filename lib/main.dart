@@ -363,7 +363,9 @@ class _ShellState extends State<Shell> {
       body: SafeArea(child: IndexedStack(index: page, children: [
         for (var index = 0; index < titles.length; index++)
           visited.contains(index)
-            ? ListView(key: PageStorageKey<int>(index), padding: EdgeInsets.fromLTRB(
+            ? index == 3
+              ? TickerMode(enabled:page==3,child:screen(index))
+              : ListView(key: PageStorageKey<int>(index), padding: EdgeInsets.fromLTRB(
                 20, index == 0 ? 8 : 20, 20, 20), children: [screen(index)])
             : const SizedBox.shrink(),
       ])),
