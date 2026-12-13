@@ -38,6 +38,7 @@ import 'patient_home.dart';
 import 'aihc_brand.dart';
 import 'dashboard_motion_icon.dart';
 import 'dashboard_theme.dart';
+import 'explore_dashboard.dart';
 import 'auth_theme.dart';
 import 'care_screen_components.dart';
 import 'location_field.dart';
@@ -262,76 +263,41 @@ class _ShellState extends State<Shell> {
         trailing: const Icon(Icons.chevron_right), onTap: onTap,
       ));
 
-  Widget dashboard() {
-    final colors = Theme.of(context).colorScheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Need urgent help?', style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: colors.onErrorContainer, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('For a life-threatening emergency in India, call 112. Do not wait for an app response.',
-              style: TextStyle(color: colors.onErrorContainer)),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const ValueKey('home-emergency'),
-              onPressed: () => open(const EmergencyAssistance()),
-              icon: const Icon(Icons.emergency_outlined),
-              label: const Text('Emergency assistance'),
-              style: FilledButton.styleFrom(backgroundColor: colors.error, foregroundColor: colors.onError),
-            ),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text('Blood donation', style: Theme.of(context).textTheme.titleLarge),
-      action(Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => open(const CommunityBlood())),
-      action(Icons.share_location, 'Trusted contact location', 'Share a live location privately for 15 minutes', () => open(const SafetyShare())),
-      action(Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
-      action(Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => openPrivateBlood()),
-      action(Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
-      action(Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
-      action(Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
-      action(Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => openDonors()),
-      action(Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
-      action(Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => openDonors()),
-      action(Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
-      action(Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
-      const SizedBox(height: 12),
-      Text('Hospital and doctor care', style: Theme.of(context).textTheme.titleLarge),
-      action(Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
-      action(Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
-      action(Icons.bed_outlined, 'Hospital bed request', 'Request review by authorized hospital staff', () => open(const HospitalBedBooking())),
-      action(Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
-      action(Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
-      action(Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
-      action(Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
-      const SizedBox(height: 12),
-      Text('Everyday health', style: Theme.of(context).textTheme.titleLarge),
-      action(Icons.chat_bubble_outline, 'AI health assistant', 'General health education; not emergency or diagnostic care', () => select(3)),
-      action(Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner())),
-      action(Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords())),
-      action(Icons.notifications_outlined, 'Health reminders', _reminderBackupEnabled ? 'Schedule on this device; optional account backup' : 'Schedule a private reminder on this device', openReminders),
-      action(Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
-      action(Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
-      action(Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
-      const SizedBox(height: 12),
-      Card(color: colors.primaryContainer, child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Every drop matters', style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: colors.onPrimaryContainer, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text('Blood donation and personal health tools in one place.', style: TextStyle(color: colors.onPrimaryContainer)),
-        ]),
-      )),
-      const SizedBox(height: 12),
-      const Text('For urgent blood needs, contact your treating hospital directly. This app does not reserve blood or provide emergency dispatch.'),
-    ]);
-  }
+  Widget dashboard() => ExploreDashboard(
+    onEmergency: () => open(const EmergencyAssistance()),
+    blood: [
+      ExploreService('send-blood', Icons.notification_important_outlined, 'Send a blood request', 'Invite matching volunteers and follow responses', () => open(const CommunityBlood())),
+      ExploreService('trusted-location', Icons.share_location, 'Trusted contact location', 'Share a live location privately for 15 minutes', () => open(const SafetyShare())),
+      ExploreService('volunteer-invitations', Icons.inbox_outlined, 'Volunteer invitations', 'Manage alerts and respond to blood requests', () => open(const CommunityBlood(inbox:true))),
+      ExploreService('private-blood', Icons.assignment_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch', () => openPrivateBlood()),
+      ExploreService('facilities', Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly', () => open(const BloodBankFinder())),
+      ExploreService('verified-bank', Icons.send_outlined, 'Write to a verified blood bank', 'Send a blood request for staff review', () => open(const DirectedBloodRequests())),
+      ExploreService('hospital-blood', Icons.volunteer_activism_outlined, 'Hospital blood requests', 'View matching hospital-approved requirements', () => open(const BloodCoordination())),
+      ExploreService('donor-search', Icons.bloodtype_outlined, 'Find potential donors', 'Search by city and blood group', () => openDonors()),
+      ExploreService('donor-map', Icons.map_outlined, 'Donor area map', 'See approximate areas shared by volunteers', () => open(const DonorAreaMap())),
+      ExploreService('donor-volunteer', Icons.volunteer_activism_outlined, 'Volunteer as a donor', 'Manage your availability', () => openDonors()),
+      ExploreService('donation-appointment', Icons.event_available, 'Book a donation appointment', 'Request a screening slot at a participating facility', () => open(const Appointments(donation:true))),
+      ExploreService('donation-history', Icons.history, 'Donation history', 'Manage your personal records', () => open(const DonationHistory())),
+    ],
+    hospital: [
+      ExploreService('government', Icons.health_and_safety_outlined, 'Government healthcare services', 'Official blood stock, Ayushman Bharat and ABHA information', () => open(const OfficialHealthServices())),
+      ExploreService('hospital-availability', Icons.local_hospital_outlined, 'Hospital availability', 'Check current hospital-reported resources', () => open(const HospitalResources())),
+      ExploreService('hospital-bed', Icons.bed_outlined, 'Hospital bed request', 'Request review by authorized hospital staff', () => open(const HospitalBedBooking())),
+      ExploreService('appointments', Icons.event_available_outlined, 'Appointments', 'Request available clinic slots', () => open(const Appointments())),
+      ExploreService('appointment-updates', Icons.notifications_active_outlined, 'Appointment updates', 'Review private appointment status notices', () => open(const AppointmentInbox())),
+      ExploreService('doctors', Icons.medical_services_outlined, 'Find doctors', 'Search doctors and clinics on Maps', () => open(const DoctorFinder())),
+      ExploreService('visit-history', Icons.calendar_month_outlined, 'Hospital visit history', 'Manage your own past visits', () => open(const VisitHistory())),
+    ],
+    everyday: [
+      ExploreService('ai', Icons.chat_bubble_outline, 'AI health assistant', 'General health education; not emergency or diagnostic care', () => select(3)),
+      ExploreService('family', Icons.calendar_month_outlined, 'Family and recurring care planner', 'Record confirmed care dates for yourself or family', () => open(const PrivateCarePlanner())),
+      ExploreService('prescriptions', Icons.receipt_long_outlined, 'Prescription records', 'Save and view your private self-reported records', () => open(const PrescriptionRecords())),
+      ExploreService('reminders', Icons.notifications_outlined, 'Health reminders', _reminderBackupEnabled ? 'Schedule on this device; optional account backup' : 'Schedule a private reminder on this device', openReminders),
+      ExploreService('tracker', Icons.watch_outlined, 'Health tracker', 'Read synced steps and heart rate', () => open(const HealthTracker())),
+      ExploreService('guide', Icons.help_outline, 'App guide', 'English · मराठी · हिन्दी', openGuide),
+      ExploreService('profile', Icons.manage_accounts_outlined, 'Your profile', 'Personal details and verification', () => select(4)),
+    ],
+  );
 
   Widget profileSetting(IconData icon,String title,String subtitle,VoidCallback onTap) =>
     ListTile(leading:DashboardMotionIcon(icon),title:Text(title),subtitle:Text(subtitle),
@@ -379,7 +345,7 @@ class _ShellState extends State<Shell> {
     final colors = theme.colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Scaffold(
-      backgroundColor: page == 0 || page == 4 ? colors.surfaceContainerLowest : null,
+      backgroundColor: page == 0 || page == 1 || page == 4 ? colors.surfaceContainerLowest : null,
       appBar: AppBar(
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
