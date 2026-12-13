@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'profile_sync.dart';
 import 'action_feedback.dart';
 import 'account_verification.dart';
 import 'care_backend_safety.dart';
@@ -20,7 +22,12 @@ class _ProfileEditorState extends State<ProfileEditor> {
   final city = TextEditingController();
   final form = GlobalKey<FormState>();
   final location = GlobalKey<LocationFieldState>();
-  static const groups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  static const groups = profileGroups;
+  ProfileValues? baseline;
+  StreamSubscription<DocumentSnapshot<Map<String,dynamic>>>? profileSubscription;
+  StreamSubscription<User?>? authSubscription;
+  bool serverCurrent = false, conflict = false;
+  int formRevision = 0;
   String? group;
   bool busy = true, loaded = false, reviewing = false, loading = false;
   late final String? owner = user?.uid;
@@ -33,23 +40,91 @@ class _ProfileEditorState extends State<ProfileEditor> {
   User? get user => FirebaseAuth.instance.currentUser;
   DocumentReference<Map<String,dynamic>> document(String uid) =>
       FirebaseFirestore.instance.collection('users').doc(uid);
-  @override void initState() { super.initState(); load(); }
-  @override void dispose() { name.dispose(); city.dispose(); super.dispose(); }
+  @override void initState() {
+    super.initState();
+    authSubscription = FirebaseAuth.instance.userChanges().listen((_) {
+      if (mounted) setState(() {});
+    }, onError: (Object _) {
+      if (mounted) setState(() => serverCurrent = false);
+    });
+    load();
+  }
+  @override void dispose() {
+    unawaited(profileSubscription?.cancel());
+    unawaited(authSubscription?.cancel());
+    name.dispose(); city.dispose(); super.dispose();
+  }
+
+  void applyServer(ProfileValues value) {
+    final changed = baseline == null || !baseline!.sameServerValues(value);
+    baseline = value;
+    name.text = value.name;
+    city.text = value.city;
+    group = value.group;
+    savedName = value.name; savedCity = value.city; savedGroup = value.group;
+    if (changed) formRevision++;
+    loaded = true; loadedUid = owner; conflict = false;
+  }
+
+  void listenToProfile() {
+    if (profileSubscription != null || !authorized) return;
+    profileSubscription = document(owner!).snapshots(includeMetadataChanges: true).listen((snapshot) {
+      if (!mounted || !authorized) return;
+      if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
+        if (serverCurrent) setState(() => serverCurrent = false);
+        return;
+      }
+      final remote = ProfileValues(snapshot.data() ?? {});
+      // An active editor or transaction must never have its draft replaced.
+      if (busy || reviewing || locationBusy || !loaded || baseline == null) return;
+      setState(() {
+        serverCurrent = true;
+        if (baseline!.sameServerValues(remote)) { conflict = false; return; }
+        if (baseline!.matchesDraft(name.text, city.text, group)) {
+          applyServer(remote);
+        } else {
+          conflict = true;
+        }
+      });
+    }, onError: (Object _) {
+      if (mounted && authorized) setState(() {
+        serverCurrent = false;
+        message = 'Live profile synchronization unavailable. Your edits are preserved.';
+      });
+      profileSubscription = null;
+    }, cancelOnError: true);
+  }
+
+  Future<void> reloadProfile() async {
+    if (busy || reviewing || locationBusy || !authorized) return;
+    if (baseline != null && !baseline!.matchesDraft(name.text, city.text, group)) {
+      setState(() => reviewing = true);
+      bool? confirmed;
+      try {
+        confirmed = await showDialog<bool>(context:context,useRootNavigator:false,builder:(context)=>AlertDialog(
+          title:const Text('Reload saved profile?'),
+          content:const Text('Unsaved changes will be discarded.'),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Keep editing')),
+            FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Reload')),
+          ]));
+      } finally { if(mounted) setState(()=>reviewing=false); }
+      if(confirmed!=true || !mounted || !authorized) return;
+    }
+    await load();
+  }
   Future<void> load() async {
     if (loading || !authorized) return;
     loading = true;
-    setState(() { busy = true; loaded = false; loadedUid = null; message = ''; });
+    setState(() { busy = true; message = ''; serverCurrent = false; });
     try {
       final uid = owner!;
       final data = await readOwnProfile(uid).timeout(const Duration(seconds: 20));
       if (!mounted || user?.uid != uid) return;
-      name.text = validProfileText(data['displayName']) ?? '';
-      city.text = validProfileText(data['city']) ?? '';
-      group = groups.contains(data['bloodGroup']) ? data['bloodGroup'] as String : null;
-      setState(() { loaded = true; loadedUid = uid; savedName = name.text; savedCity = city.text; savedGroup = group; });
+      setState(() { applyServer(ProfileValues(data)); serverCurrent = true; });
     } catch (_) {
       if (mounted) setState(() => message = 'Unable to load profile. Check connection and permissions.');
-    } finally { loading = false; if (mounted) setState(() => busy = false); }
+    } finally { loading = false; if (mounted) { setState(() => busy = false); if (loaded && authorized) listenToProfile(); } }
   }
   Future<void> autofill() async {
     if (busy || reviewing || locationBusy || !loaded || !authorized || user?.uid != loadedUid) return;
@@ -111,7 +186,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     } catch (_) {
       if (mounted) setState(() => message = 'Document could not be read. Try a clear supported file or enter details manually.');
     } finally {
-      if (mounted) { setState(() => busy = false); showActionFeedback(context, message); }
+      if (mounted) { setState(() => busy = false); if(authorized) showActionFeedback(context, message); }
     }
   }
 
@@ -122,19 +197,45 @@ class _ProfileEditorState extends State<ProfileEditor> {
     try {
       final uid = user?.uid;
       if (uid == null || uid != loadedUid) throw StateError('Profile session changed');
-      final submittedName = name.text.trim(), submittedCity = city.text.trim();
-      final submittedGroup = group;
-      await awaitCareWrite(() => document(uid).set({
-        'displayName': submittedName,
-        'city': submittedCity,
-        'bloodGroup': submittedGroup,
-        'profileUpdatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true)), onSlow: () {
+      final original = baseline!;
+      final draft = ProfileValues({'displayName': name.text.trim(), 'city': city.text.trim(), 'bloodGroup': group});
+      final ref = document(uid);
+      final result = await awaitCareWrite(() => FirebaseFirestore.instance.runTransaction<ProfileValues>((tx) async {
+        if (!authorized) throw StateError('Profile session changed');
+        final snapshot = await tx.get(ref);
+        if (!authorized) throw StateError('Profile session changed');
+        final remote = ProfileValues(snapshot.data() ?? {});
+        final changes = original.changesAgainst(remote, draft);
+        final merged = ProfileValues({...remote.raw, ...changes});
+        if (merged.name.isEmpty || merged.city.isEmpty || merged.group == null) {
+          throw const ProfileConflict();
+        }
+        if (changes.isNotEmpty) tx.set(ref, {
+          ...changes, 'profileUpdatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge:true));
+        return merged;
+      }), onSlow: () {
         if (mounted && authorized) setState(() => message = 'Waiting for server confirmation. Profile is not confirmed saved. Do not submit again.');
       });
-      if (mounted && user?.uid == uid) setState(() { savedName = submittedName; savedCity = submittedCity; savedGroup = submittedGroup; message = 'Profile saved.'; });
+      if (mounted && authorized) setState(() {
+        applyServer(result); serverCurrent = true; message = 'Profile saved.';
+      });
+    } on ProfileConflict {
+      if (mounted && authorized) setState(() {
+        conflict = true; message = 'Profile changed on another device. Your edits are preserved. Reload saved details before editing again.';
+      });
+    } on FirebaseException catch (e) {
+      if (mounted && authorized) setState(() {
+        serverCurrent = false;
+        message = e.code == 'permission-denied'
+          ? 'Profile saving is not authorized. Contact support.'
+          : 'Save not confirmed. Your edits are preserved. Check connection and retry.';
+      });
     } catch (_) {
-      if (mounted) setState(() => message = 'Profile could not be saved. Check connection and permissions.');
+      if (mounted && authorized) setState(() {
+        serverCurrent = false; message = 'Save not confirmed. Your edits are preserved. Check connection and retry.';
+      });
+
     } finally { if (mounted) { setState(() => busy = false); showActionFeedback(context, message); } }
   }
   @override Widget build(BuildContext context) {
@@ -172,7 +273,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           label:'City', premium:true,
           validator: (v) => validProfileText(v) == null ? 'Enter a valid city of 1–100 characters' : null),
         const SizedBox(height:18),
-        DropdownButtonFormField<String>(initialValue: group, isExpanded:true,
+        DropdownButtonFormField<String>(key:ValueKey(formRevision),initialValue: group, isExpanded:true,
           decoration: const InputDecoration(labelText:'Blood group', prefixIcon:DashboardMotionIcon(Icons.bloodtype_outlined)),
           items: groups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),
           onChanged: editable ? (v)=>setState(()=>group=v) : null,
@@ -187,6 +288,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
           ])),
       ])),
       if (!loaded && !busy) OutlinedButton(onPressed:load,child:const Text('Retry profile')),
+      if (loaded && !serverCurrent) const Text('Latest server status is not verified. Existing edits are preserved.'),
+      if (loaded && conflict) const Text('Saved profile details changed elsewhere. Review before saving.'),
+      if (loaded && (!serverCurrent || conflict)) OutlinedButton(onPressed:editable?reloadProfile:null,child:const Text('Reload saved profile')),
       if (message.isNotEmpty) ...[const SizedBox(height:10), Semantics(liveRegion:true,child:Text(message))],
     ]);
   }

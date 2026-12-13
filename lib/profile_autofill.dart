@@ -15,8 +15,10 @@ String fillBlankProfileText(String current, Object? suggested) =>
 Future<Map<String, dynamic>> readOwnProfile(String expectedUid) async {
   final auth = FirebaseAuth.instance;
   if (auth.currentUser?.uid != expectedUid) throw StateError('Session changed');
-  final data = (await FirebaseFirestore.instance.collection('users').doc(expectedUid)
-    .get(const GetOptions(source: Source.server))).data() ?? <String, dynamic>{};
+  final snapshot = await FirebaseFirestore.instance.collection('users').doc(expectedUid)
+    .get(const GetOptions(source: Source.server));
+  if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) throw StateError('Profile not confirmed by server');
+  final data = snapshot.data() ?? <String, dynamic>{};
   if (auth.currentUser?.uid != expectedUid) throw StateError('Session changed');
   return data;
 }

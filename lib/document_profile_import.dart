@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -8,6 +9,20 @@ import 'document_profile_parser.dart';
 
 const maxDocumentBytes = 15 * 1024 * 1024;
 const maxDocumentPages = 3;
+const maxProfileImagePixels = 24000000;
+
+/// Check encoded image dimensions without allocating a full decoded bitmap.
+Future<void> validateProfileImage(File file) async {
+  final buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
+  try {
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      if (descriptor.width <= 0 || descriptor.height <= 0 || descriptor.width * descriptor.height > maxProfileImagePixels) {
+        throw const FormatException('Image resolution too large.');
+      }
+    } finally { descriptor.dispose(); }
+  } finally { buffer.dispose(); }
+}
 
 Future<DocumentProfileFields?> pickProfileDocument() async {
   TextRecognizer? recognizer;
@@ -25,7 +40,8 @@ Future<DocumentProfileFields?> pickProfileDocument() async {
       throw const FormatException('Select a JPG, PNG or PDF up to 15 MB.');
     }
     final file = File(path);
-    if (await file.length() > maxDocumentBytes) throw const FormatException('File too large.');
+    final actualSize = await file.length();
+    if (actualSize <= 0 || actualSize > maxDocumentBytes) throw const FormatException('File too large.');
     final extension = picked.extension?.toLowerCase();
     recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     final text = StringBuffer();
@@ -38,6 +54,7 @@ Future<DocumentProfileFields?> pickProfileDocument() async {
       for (var i = 1; i <= pdf.pagesCount; i++) {
         final page = await pdf.getPage(i);
         try {
+          if (!page.width.isFinite || !page.height.isFinite || page.width <= 0 || page.height <= 0) throw const FormatException('Invalid PDF dimensions.');
           final factor = math.min(2.5, 2000 / math.max(page.width, page.height));
           final image = await page.render(width: page.width * factor,
             height: page.height * factor, format: PdfPageImageFormat.png);
@@ -55,6 +72,7 @@ Future<DocumentProfileFields?> pickProfileDocument() async {
         }
       }
     } else if (['jpg', 'jpeg', 'png'].contains(extension)) {
+      await validateProfileImage(file);
       final result = await recognizer.processImage(InputImage.fromFilePath(path));
       text.writeln(result.text);
     } else {

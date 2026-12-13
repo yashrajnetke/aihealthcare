@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'care_backend_safety.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AccountVerification extends StatefulWidget {
@@ -10,15 +12,29 @@ class _AccountVerificationState extends State<AccountVerification> {
   bool busy = false;
   bool tokenRefreshNeeded = false;
   String message = '';
+  late final String? owner = FirebaseAuth.instance.currentUser?.uid;
+  StreamSubscription<User?>? subscription;
+  @override void initState() {
+    super.initState();
+    final account = owner;
+    subscription = FirebaseAuth.instance.userChanges().listen((u) {
+      if (mounted && u?.uid == account) setState(() {});
+    }, onError: (Object _) {
+      if (mounted) setState(() => tokenRefreshNeeded = true);
+    });
+  }
+  @override void dispose() { unawaited(subscription?.cancel()); super.dispose(); }
   Future<void> run(bool send) async {
     if (busy) return;
     final auth = FirebaseAuth.instance;
     final user = auth.currentUser;
-    if (user == null || user.email == null) return;
+    if (user == null || user.uid != owner || user.email == null) return;
     setState(() { busy = true; message = ''; });
     try {
       if (send) {
-        if (!user.emailVerified) await user.sendEmailVerification();
+        if (!user.emailVerified) await awaitCareWrite(user.sendEmailVerification, onSlow: () {
+          if (mounted && auth.currentUser?.uid == user.uid) setState(() => message = 'Waiting for email request confirmation. Do not resend yet.');
+        });
         if (mounted && auth.currentUser?.uid == user.uid) {
           setState(() => message = user.emailVerified
             ? 'Email already verified.' : 'Verification email requested. Check your inbox.');
@@ -63,7 +79,7 @@ class _AccountVerificationState extends State<AccountVerification> {
   }
   @override Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null || user.email == null) return const SizedBox.shrink();
+    if (user == null || user.uid != owner || user.email == null) return const SizedBox.shrink();
     return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children:[Icon(user.emailVerified ? Icons.verified_outlined : Icons.info_outline,
