@@ -14,12 +14,12 @@ class PatientHome extends StatelessWidget {
   static const services = <(HomeAction, IconData, String, String)>[
     (HomeAction.doctors, Icons.medical_services_outlined, 'Find doctors', 'Search clinics'),
     (HomeAction.appointments, Icons.event_available_outlined, 'Book appointment', 'Check service access'),
-    (HomeAction.blood, Icons.bloodtype_outlined, 'Request blood', 'Prepare privately'),
+    (HomeAction.blood, Icons.bloodtype_outlined, 'Prepare a blood request', 'Save and share a private request; not a live dispatch'),
     (HomeAction.donate, Icons.volunteer_activism_outlined, 'Donate blood', 'Manage availability'),
     (HomeAction.ai, Icons.chat_bubble_outline, 'AI health assistant', 'Health education'),
     (HomeAction.prescriptions, Icons.receipt_long_outlined, 'Prescriptions', 'Private records'),
     (HomeAction.reminders, Icons.alarm_outlined, 'Medicine reminders', 'On this device'),
-    (HomeAction.facilities, Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Confirm directly'),
+    (HomeAction.facilities, Icons.local_hospital_outlined, 'Blood banks and hospitals', 'Find nearby facilities; confirm stock directly'),
     (HomeAction.family, Icons.groups_outlined, 'Family healthcare', 'Plan care dates'),
   ];
 
