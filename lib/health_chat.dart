@@ -22,7 +22,8 @@ class _HealthChatState extends State<HealthChat> {
   final question=TextEditingController();
   final focus=FocusNode();
   final conversation=ScrollController();
-  bool consent=false,busy=false,includePrevious=false;
+  bool busy=false,confirming=false;
+  bool get locked=>busy||confirming;
   String error='',language='en',mode='general';
   String? pendingQuestion;
   static const modes=<String,String>{
@@ -36,7 +37,7 @@ class _HealthChatState extends State<HealthChat> {
   static const languages={'en':'English','mr':'मराठी','hi':'हिन्दी'};
   final messages=<({String question,String answer})>[];
   bool get canInclude=>messages.isNotEmpty&&messages.last.answer.length<=4000;
-  bool get canSend=>!busy&&consent&&question.text.trim().length>=3&&question.text.length<=1500;
+  bool get canSend=>!locked&&question.text.trim().length>=3&&question.text.trim().length<=1500;
 
   @override void dispose(){
     focus.dispose();question.dispose();conversation.dispose();super.dispose();
@@ -57,13 +58,48 @@ class _HealthChatState extends State<HealthChat> {
   Future<void> send() async {
     if(!canSend)return;
     final value=question.text.trim();
-    final previous=includePrevious&&canInclude?messages.last:null;
-    final payload=<String,dynamic>{
-      'question':value,'consent':true,'language':language,'mode':mode,
-      if(previous!=null)...{'includePrevious':true,'previous':{'question':previous.question,'answer':previous.answer}},
-    };
+    final replyLanguage=language, educationMode=mode;
+    final previous=canInclude?messages.last:null;
+    var sharePrevious=false;
     focus.unfocus();
-    setState((){busy=true;error='';consent=false;pendingQuestion=value;});
+    setState((){confirming=true;error='';});
+    bool? approved;
+    try {
+      approved=await showDialog<bool>(context:context,builder:(context)=>
+        StatefulBuilder(builder:(context,update)=>AlertDialog(
+          title:const Text('Confirm before sending'),
+          scrollable:true,
+          content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.'),
+            const SizedBox(height:12),
+            Text(value),
+            const SizedBox(height:12),
+            Text('Reply language: ${languages[replyLanguage]}'),
+            Text('Topic: ${modes[educationMode]}'),
+            if(previous!=null)CheckboxListTile(
+              key:const ValueKey('ai-previous-consent'),
+              contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,
+              title:const Text('Include my previous question and answer for this follow-up'),
+              value:sharePrevious,onChanged:(v)=>update(()=>sharePrevious=v==true)),
+            const SizedBox(height:8),
+            const Text('General education only. AI may make mistakes. Not for diagnosis or treatment. For urgent symptoms or blood needs, contact emergency services or your treating hospital.'),
+          ]),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancel')),
+            FilledButton(key:const ValueKey('ai-confirm-send'),
+              onPressed:()=>Navigator.pop(context,true),child:const Text('Agree and send')),
+          ],
+        )));
+    } finally {
+      if(mounted)setState(()=>confirming=false);
+    }
+    if(!mounted||approved!=true)return;
+    if(question.text.trim()!=value||language!=replyLanguage||mode!=educationMode||busy)return;
+    final payload=<String,dynamic>{
+      'question':value,'consent':true,'language':replyLanguage,'mode':educationMode,
+      if(sharePrevious&&previous!=null)...{'includePrevious':true,'previous':{'question':previous.question,'answer':previous.answer}},
+    };
+    setState((){busy=true;error='';pendingQuestion=value;});
     scrollLatest();
     try{
       final data=await widget.request(payload);
@@ -74,13 +110,14 @@ class _HealthChatState extends State<HealthChat> {
       setState((){
         messages.add((question:value,answer:data['answer'] as String));
         if(messages.length>10)messages.removeAt(0);
-        question.clear();includePrevious=false;consent=false;
+        question.clear();
       });
     }on FirebaseFunctionsException catch(e){
       if(mounted)setState(()=>error=switch(e.code){
         'permission-denied'||'unauthenticated'=>'Sign in and verify your email first.',
         'resource-exhausted'=>'Usage limit reached. Try later.',
-        'deadline-exceeded'||'unavailable'=>'No answer was received. Check your connection and confirm consent again to retry.',
+        'deadline-exceeded'||'unavailable'=>'No answer was received. Check your connection and tap send to retry.',
+        'failed-precondition'||'not-found'||'unimplemented'=>'The AI server is not configured or deployed. Please contact the app administrator.',
         'invalid-argument'=>'The question could not be accepted. Review its content and try again.',
         _=>'AI service unavailable. No answer was received.',
       });
@@ -92,9 +129,9 @@ class _HealthChatState extends State<HealthChat> {
   }
 
   void chooseTopic(String value,{String? suggestion}){
-    if(busy)return;
+    if(locked)return;
     setState((){
-      mode=value;consent=false;error='';
+      mode=value;error='';
       if(suggestion!=null&&question.text.trim().isEmpty){
         question.text=suggestion;
         question.selection=TextSelection.collapsed(offset:suggestion.length);
@@ -123,7 +160,7 @@ class _HealthChatState extends State<HealthChat> {
         return Wrap(spacing:10,runSpacing:10,children:[
           for(final item in shortcuts)
             SizedBox(width:width,child:OutlinedButton(
-              onPressed:busy?null:()=>chooseTopic(item.mode,suggestion:item.suggestion),
+              onPressed:locked?null:()=>chooseTopic(item.mode,suggestion:item.suggestion),
               style:OutlinedButton.styleFrom(padding:const EdgeInsets.all(13)),
               child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Icon(item.icon,color:c.primary,size:26),const SizedBox(height:8),
@@ -157,12 +194,12 @@ class _HealthChatState extends State<HealthChat> {
     Widget languageField()=>DropdownButtonFormField<String>(isDense: false, itemHeight: null, 
       isExpanded:true,initialValue:language,decoration:const InputDecoration(labelText:'AI reply language'),
       items:languages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
-      onChanged:busy?null:(v){if(v!=null)setState((){language=v;consent=false;});});
+      onChanged:locked?null:(v){if(v!=null)setState((){language=v;error='';});});
     Widget topicField()=>DropdownButtonFormField<String>(isDense: false, 
       key:ValueKey(mode),isExpanded:true,itemHeight:null,initialValue:mode,
       decoration:const InputDecoration(labelText:'Education topic'),
       items:modes.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),
-      onChanged:busy?null:(v){if(v!=null)chooseTopic(v);});
+      onChanged:locked?null:(v){if(v!=null)chooseTopic(v);});
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       LayoutBuilder(builder:(context,limits)=>limits.maxWidth>=560&&MediaQuery.textScalerOf(context).scale(14)<=18
         ?Row(children:[Expanded(child:languageField()),const SizedBox(width:10),Expanded(flex:2,child:topicField())])
@@ -177,6 +214,8 @@ class _HealthChatState extends State<HealthChat> {
     const SizedBox(height:14),
     const CareNotice(title:'Health information only',message:'General education only. AI may make mistakes. For urgent symptoms or blood needs contact emergency services or your treating hospital. Do not rely on this chat for diagnosis or treatment.'),
     const SizedBox(height:14),
+    settings(context),
+    const SizedBox(height:14),
     for(final message in messages)...[
       bubble(context,'You',message.question,user:true),
       bubble(context,'AI Health Assistant',message.answer,user:false),
@@ -187,10 +226,9 @@ class _HealthChatState extends State<HealthChat> {
       const LinearProgressIndicator(),
     ],
     if(messages.isNotEmpty)Align(alignment:Alignment.centerRight,child:TextButton(
-      onPressed:busy?null:()=>setState((){messages.clear();includePrevious=false;consent=false;error='';}),
+      onPressed:locked?null:()=>setState((){messages.clear();error='';}),
       child:const Text('Clear conversation'))),
     const SizedBox(height:12),
-    settings(context),
   ];
 
   Widget composer(BuildContext context){
@@ -200,18 +238,12 @@ class _HealthChatState extends State<HealthChat> {
       clipBehavior:Clip.antiAlias,
       child:Padding(padding:const EdgeInsets.all(10),child:Column(mainAxisSize:MainAxisSize.min,
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          if(canInclude)CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,
-            dense:true,value:includePrevious,title:const Text('Include my previous question and answer for this follow-up'),
-            onChanged:busy?null:(v)=>setState((){includePrevious=v==true;consent=false;})),
-          CheckboxListTile(key:const ValueKey('ai-consent'),contentPadding:EdgeInsets.zero,
-            controlAffinity:ListTileControlAffinity.leading,dense:true,value:consent,
-            title:Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.',style:t.textTheme.bodySmall),
-            onChanged:busy?null:(v)=>setState(()=>consent=v==true)),
-          const SizedBox(height:6),
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(child:TextField(key:const ValueKey('ai-question'),controller:question,focusNode:focus,
-              enabled:!busy,maxLength:1500,minLines:1,maxLines:3,
-              onChanged:(_)=>setState((){consent=false;error='';}),
+              enabled:!locked,maxLength:1500,minLines:1,maxLines:3,
+              keyboardType:TextInputType.multiline,textInputAction:TextInputAction.newline,
+              scrollPadding:const EdgeInsets.all(12),
+              onChanged:(_)=>setState(()=>error=''),
               decoration:const InputDecoration(hintText:'Ask a general health question...',contentPadding:EdgeInsets.all(12)))),
             const SizedBox(width:8),
             IconButton.filled(key:const ValueKey('ai-send'),tooltip:'Send question',
@@ -219,7 +251,8 @@ class _HealthChatState extends State<HealthChat> {
               style:IconButton.styleFrom(backgroundColor:c.primary,foregroundColor:c.onPrimary,
                 minimumSize:const Size(48,48))),
           ]),
-          if(error.isNotEmpty)Semantics(liveRegion:true,child:Text(error,style:t.textTheme.bodySmall?.copyWith(color:c.error))),
+          if(error.isNotEmpty)Semantics(liveRegion:true,child:Text(error,style:t.textTheme.bodySmall?.copyWith(color:c.error)))
+          else if(!busy)Text('Review privacy consent before sending.',style:t.textTheme.bodySmall?.copyWith(color:c.onSurfaceVariant)),
         ])));
   }
 
@@ -231,15 +264,20 @@ class _HealthChatState extends State<HealthChat> {
     final theme=base.copyWith(colorScheme:c,inputDecorationTheme:base.inputDecorationTheme.copyWith(fillColor:c.surface));
     return Theme(data:theme,child:ColoredBox(color:c.surfaceContainerLowest,
       child:LayoutBuilder(builder:(context,limits){
-        final compact=!limits.hasBoundedHeight||limits.maxHeight<610||MediaQuery.textScalerOf(context).scale(14)>18;
-        final items=history(context);
-        if(compact)return ListView(controller:conversation,padding:const EdgeInsets.all(16),
-          keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,
-          children:[...items,const SizedBox(height:12),composer(context)]);
+        // Keep the input in the SAME widget tree when Android resizes the view.
+        // Moving it between a ListView and Column loses the active IME session.
+        final keyboard=MediaQuery.viewInsetsOf(context).bottom>0;
+        final height=limits.maxHeight;
+        final composerLimit=height.isFinite
+          ? (keyboard||height<240?height:height*.65)
+          : 300.0;
         return Column(children:[
           Expanded(child:ListView(controller:conversation,padding:const EdgeInsets.all(16),
-            keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,children:items)),
-          Padding(padding:const EdgeInsets.fromLTRB(16,0,16,10),child:composer(context)),
+            keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,children:history(context))),
+          ConstrainedBox(constraints:BoxConstraints(maxHeight:composerLimit),
+            child:SingleChildScrollView(
+              padding:const EdgeInsets.fromLTRB(16,0,16,10),
+              child:composer(context))),
         ]);
       })));
   }

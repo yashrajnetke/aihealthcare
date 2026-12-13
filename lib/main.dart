@@ -219,6 +219,7 @@ class _ShellState extends State<Shell> {
   ]);
 
   void select(int index) {
+    if(page==3&&index!=3)FocusScope.of(context).unfocus();
     setState(() { page = index; visited.add(index); });
   }
 
@@ -369,7 +370,7 @@ class _ShellState extends State<Shell> {
                 20, index == 0 ? 8 : 20, 20, 20), children: [screen(index)])
             : const SizedBox.shrink(),
       ])),
-      bottomNavigationBar: DecoratedBox(
+      bottomNavigationBar: page==3&&MediaQuery.viewInsetsOf(context).bottom>0 ? null : DecoratedBox(
         decoration: BoxDecoration(color: colors.surface,
           border: Border(top: BorderSide(color: colors.outlineVariant))),
         child: NavigationBarTheme(data: theme.navigationBarTheme, child: NavigationBar(
