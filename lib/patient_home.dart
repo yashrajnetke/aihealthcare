@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dashboard_motion_icon.dart';
+import 'dashboard_theme.dart';
 
 /// A presentation-only homepage. Data and navigation remain owned by Shell.
 class PatientHome extends StatelessWidget {
@@ -26,7 +27,7 @@ class PatientHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = dashboardTheme(Theme.of(context));
     final c = theme.colorScheme;
     final type = theme.textTheme;
     final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
@@ -36,7 +37,7 @@ class PatientHome extends StatelessWidget {
     Widget heading(String title) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 10),
       child: Semantics(header: true, child: Text(title,
-        style: type.titleMedium?.copyWith(fontWeight: FontWeight.w700,
+        style: type.titleMedium?.copyWith(fontWeight: FontWeight.w600,
           letterSpacing: -0.4))),
     );
 
@@ -138,7 +139,7 @@ class PatientHome extends StatelessWidget {
     final blood = services.firstWhere((s) => s.$1 == HomeAction.blood);
     final facilities = services.firstWhere((s) => s.$1 == HomeAction.facilities);
 
-    return Center(child: ConstrainedBox(
+    return Theme(data: theme, child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -212,7 +213,7 @@ class PatientHome extends StatelessWidget {
                   color: c.onErrorContainer, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text('Life-threatening emergency in India? Call 112. Do not wait for the app.',
-                  style: type.bodySmall?.copyWith(color: c.onErrorContainer)),
+                  style: type.bodySmall?.copyWith(color: c.onErrorContainer, fontWeight: FontWeight.w500)),
               ])),
               const SizedBox(width: 6),
               DashboardMotionIcon(Icons.chevron_right, color: c.onErrorContainer, size: 20),
@@ -221,18 +222,18 @@ class PatientHome extends StatelessWidget {
         const SizedBox(height: 12),
 
         // Compact editorial hero with a decorative, theme-aware medical motif.
-        panel(background: c.primaryContainer, border: Colors.transparent,
+        panel(background: c.surface, border: c.outlineVariant,
           radius: 20, child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('AI HEALTH ASSISTANT',
-                    style: type.labelSmall?.copyWith(color: c.onPrimaryContainer,
+                    style: type.labelSmall?.copyWith(color: c.primary,
                       letterSpacing: 0.6, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text('Understand your health', style: type.titleLarge?.copyWith(
-                    color: c.onPrimaryContainer, fontWeight: FontWeight.w800,
+                    color: c.onSurface, fontWeight: FontWeight.w700,
                     letterSpacing: -0.4)),
                 ])),
                 if (!largeText) ...[
@@ -240,7 +241,7 @@ class PatientHome extends StatelessWidget {
                   ExcludeSemantics(child: SizedBox.square(dimension: 64,
                     child: Stack(alignment: Alignment.center, children: [
                       Container(width: 58, height: 58, decoration: BoxDecoration(
-                        shape: BoxShape.circle, color: c.surface)),
+                        shape: BoxShape.circle, color: c.primaryContainer)),
                       DashboardMotionIcon(Icons.health_and_safety_outlined, size: 36, color: c.primary),
                       Positioned(top: 0, right: 0, child: DashboardMotionIcon(Icons.auto_awesome,
                         color: c.primary, size: 17)),
@@ -249,7 +250,7 @@ class PatientHome extends StatelessWidget {
               ]),
               const SizedBox(height: 5),
               Text('General health education. Not a diagnosis, treatment or emergency service.',
-                style: type.bodySmall?.copyWith(color: c.onPrimaryContainer)),
+                style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: const ValueKey('home-ai'),
@@ -299,7 +300,7 @@ class PatientHome extends StatelessWidget {
         )),
         const SizedBox(height: 16),
       ]),
-    ));
+    )));
   }
 }
 
