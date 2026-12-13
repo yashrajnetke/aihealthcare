@@ -33,9 +33,9 @@ class PatientHome extends StatelessWidget {
         ? 'Welcome' : 'Hello, ${name!.trim()}';
 
     Widget heading(String title) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      padding: const EdgeInsets.only(top: 20, bottom: 10),
       child: Semantics(header: true, child: Text(title,
-        style: type.titleLarge?.copyWith(fontWeight: FontWeight.w700,
+        style: type.titleMedium?.copyWith(fontWeight: FontWeight.w700,
           letterSpacing: -0.4))),
     );
 
@@ -63,78 +63,87 @@ class PatientHome extends StatelessWidget {
       );
     }
 
-    Widget tile((HomeAction, IconData, String, String) service,
-        {bool featured = false}) {
+    Widget tile((HomeAction, IconData, String, String) service) {
       final action = service.$1;
-      final foreground = featured ? c.onPrimaryContainer : c.onSurface;
-      return panel(
-        background: featured ? c.primaryContainer : c.surfaceContainerLow,
-        border: featured ? Colors.transparent : c.outlineVariant,
-        actionKey: ValueKey('home-${action.name}'),
-        onTap: () => onAction(action),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              iconTile(service.$2,
-                featured ? c.surface : c.secondaryContainer,
-                featured ? c.primary : c.onSecondaryContainer),
-              const Spacer(),
-              Icon(Icons.north_east, color: foreground, size: 16),
-            ]),
-            const SizedBox(height: 10),
-            Text(service.$3, style: type.titleSmall?.copyWith(
-              color: foreground, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(service.$4, style: type.bodySmall?.copyWith(
-              color: featured ? foreground : c.onSurfaceVariant)),
-          ]),
+      final urgent = action == HomeAction.blood;
+      final label = switch (action) {
+        HomeAction.doctors => 'Find doctors',
+        HomeAction.appointments => 'Appointments',
+        HomeAction.reminders => 'Reminders',
+        HomeAction.family => 'Family care',
+        _ => service.$3,
+      };
+      return Semantics(button: true,
+        child: panel(
+          background: c.surface,
+          radius: 14,
+          actionKey: ValueKey('home-${action.name}'),
+          onTap: () => onAction(action),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 78),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                iconTile(service.$2, urgent ? c.errorContainer : c.primaryContainer,
+                  urgent ? c.onErrorContainer : c.onPrimaryContainer, size: 34),
+                const SizedBox(height: 7),
+                Text(label, textAlign: TextAlign.center,
+                  style: type.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
         ),
       );
     }
 
-    Widget serviceGrid(List<(HomeAction, IconData, String, String)> items,
-        {bool featured = false}) => LayoutBuilder(
-      builder: (context, constraints) {
+    Widget serviceGrid(List<(HomeAction, IconData, String, String)> items) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final columns = largeText ? 1
-          : constraints.maxWidth >= 600 && !featured ? 3 : 2;
-        const gap = 10.0;
+          : constraints.maxWidth >= 310 && scale <= 1.15 ? 3 : 2;
+        const gap = 8.0;
         final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(spacing: gap, runSpacing: gap, children: [
           for (final item in items)
-            SizedBox(width: width, child: tile(item, featured: featured)),
+            SizedBox(width: width, child: tile(item)),
         ]);
-      },
-    );
+      });
 
-    Widget compactRecord(HomeAction action, IconData icon, String label,
-        {String? subtitle}) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      leading: iconTile(icon, c.secondaryContainer, c.onSecondaryContainer),
-      title: Text(label, style: type.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: subtitle == null ? null : Text(subtitle,
-        style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-      trailing: Icon(Icons.chevron_right, color: c.onSurfaceVariant),
+    Widget recordCard(HomeAction action, IconData icon, String label,
+        String subtitle) => panel(
+      background: c.surface,
+      radius: 16,
       onTap: () => onAction(action),
+      child: Padding(padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          iconTile(icon, c.secondaryContainer, c.onSecondaryContainer, size: 34),
+          const SizedBox(height: 8),
+          Text(label, style: type.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+        ]),
+      ),
     );
 
+    final gridServices = [
+      for (final action in [
+        HomeAction.doctors, HomeAction.appointments, HomeAction.blood,
+        HomeAction.donate, HomeAction.prescriptions, HomeAction.reminders,
+        HomeAction.facilities, HomeAction.family,
+      ]) services.firstWhere((service) => service.$1 == action),
+      (HomeAction.reports, Icons.folder_open_outlined, 'Medical reports',
+        'Report storage is not verified in this build.'),
+    ];
     final blood = services.firstWhere((s) => s.$1 == HomeAction.blood);
-    final priority = services.where((s) =>
-      s.$1 == HomeAction.doctors || s.$1 == HomeAction.appointments).toList();
-    final otherServices = services.where((s) =>
-      s.$1 != HomeAction.doctors && s.$1 != HomeAction.appointments &&
-      s.$1 != HomeAction.blood && s.$1 != HomeAction.ai).toList();
+    final facilities = services.firstWhere((s) => s.$1 == HomeAction.facilities);
 
     return Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('YOUR HEALTH, YOUR DAY', style: type.labelSmall?.copyWith(
-              color: c.primary, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
-            const SizedBox(height: 4),
             Text(greeting, style: type.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+              fontWeight: FontWeight.w700, letterSpacing: -0.6)),
           ])),
           IconButton(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -175,7 +184,7 @@ class PatientHome extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             backgroundColor: c.surfaceContainerLow,
             side: BorderSide(color: c.outlineVariant),
-            minimumSize: const Size(48, 52), alignment: Alignment.centerLeft,
+            minimumSize: const Size(48, 48), alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
           onPressed: () => onAction(HomeAction.search),
@@ -188,98 +197,96 @@ class PatientHome extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Keep the emergency entry on the first viewport at ordinary text sizes.
+        // Direct access to the existing emergency confirmation route.
         panel(background: c.errorContainer, border: Colors.transparent,
-          radius: 16, child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.emergency_outlined, color: c.onErrorContainer, size: 22),
-                const SizedBox(width: 8),
-                Expanded(child: Text('Need urgent help?',
-                  style: type.titleMedium?.copyWith(color: c.onErrorContainer,
-                    fontWeight: FontWeight.w700))),
-              ]),
-              const SizedBox(height: 4),
-              Text('For a life-threatening emergency in India, call 112. Do not wait for an app response.',
-                style: type.bodySmall?.copyWith(color: c.onErrorContainer)),
-              const SizedBox(height: 8),
-              FilledButton.icon(key: const ValueKey('home-emergency'),
-                style: FilledButton.styleFrom(backgroundColor: c.error,
-                  foregroundColor: c.onError, minimumSize: const Size(48, 48)),
-                onPressed: () => onAction(HomeAction.emergency),
-                icon: const Icon(Icons.emergency_outlined, size: 18),
-                label: const Text('Emergency assistance')),
+          radius: 14, actionKey: const ValueKey('home-emergency'),
+          onTap: () => onAction(HomeAction.emergency),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              iconTile(Icons.emergency_outlined, c.error, c.onError, size: 36),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Emergency assistance', style: type.titleSmall?.copyWith(
+                  color: c.onErrorContainer, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text('Life-threatening emergency in India? Call 112. Do not wait for the app.',
+                  style: type.bodySmall?.copyWith(color: c.onErrorContainer)),
+              ])),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right, color: c.onErrorContainer, size: 20),
             ]),
           )),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
-        // Editorial feature card, rather than another repetitive service tile.
+        // Compact editorial hero with a decorative, theme-aware medical motif.
         panel(background: c.primaryContainer, border: Colors.transparent,
-          radius: 24, child: Padding(
-            padding: const EdgeInsets.all(16),
+          radius: 20, child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text('YOUR AI HEALTH ASSISTANT',
-                  style: type.labelSmall?.copyWith(color: c.onPrimaryContainer,
-                    letterSpacing: 0.8, fontWeight: FontWeight.w700))),
-                const SizedBox(width: 8),
-                iconTile(Icons.auto_awesome, c.surface, c.primary, size: 42),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('AI HEALTH ASSISTANT',
+                    style: type.labelSmall?.copyWith(color: c.onPrimaryContainer,
+                      letterSpacing: 0.6, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('Understand your health', style: type.titleLarge?.copyWith(
+                    color: c.onPrimaryContainer, fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4)),
+                ])),
+                if (!largeText) ...[
+                  const SizedBox(width: 8),
+                  ExcludeSemantics(child: SizedBox.square(dimension: 64,
+                    child: Stack(alignment: Alignment.center, children: [
+                      Container(width: 58, height: 58, decoration: BoxDecoration(
+                        shape: BoxShape.circle, color: c.surface)),
+                      Icon(Icons.health_and_safety_outlined, size: 36, color: c.primary),
+                      Positioned(top: 0, right: 0, child: Icon(Icons.auto_awesome,
+                        color: c.primary, size: 17)),
+                    ]))),
+                ],
               ]),
-              const SizedBox(height: 8),
-              Text('Understand your health', style: type.headlineSmall?.copyWith(
-                color: c.onPrimaryContainer, fontWeight: FontWeight.w800,
-                letterSpacing: -0.5)),
-              const SizedBox(height: 6),
-              Text('Ask general health questions. Not a diagnosis, treatment or emergency service.',
+              const SizedBox(height: 5),
+              Text('General health education. Not a diagnosis, treatment or emergency service.',
                 style: type.bodySmall?.copyWith(color: c.onPrimaryContainer)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               FilledButton.icon(
                 key: const ValueKey('home-ai'),
                 onPressed: () => onAction(HomeAction.ai),
                 style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('Open AI assistant')),
+                label: const Text('Ask AI')),
             ]),
           )),
 
         heading('Quick healthcare services'),
-        serviceGrid(priority, featured: true),
-        const SizedBox(height: 10),
-        panel(actionKey: const ValueKey('home-blood'),
-          onTap: () => onAction(HomeAction.blood),
-          child: Padding(padding: const EdgeInsets.all(14),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              iconTile(blood.$2, c.errorContainer, c.onErrorContainer, size: 44),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(blood.$3, style: type.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(blood.$4, style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-              ])),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right, color: c.onSurfaceVariant),
-            ]),
-          )),
-        const SizedBox(height: 10),
-        serviceGrid(otherServices),
+        serviceGrid(gridServices),
+        const SizedBox(height: 8),
+        Text(blood.$4, style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        Text(facilities.$4, style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        Text('Appointment access and report storage are not verified in this build.',
+          style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
 
         heading('Your health dashboard'),
-        Text('Open your private records to check the latest information. No unverified counts are shown.',
+        Text('Open your private records. No unverified counts are shown.',
           style: type.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        panel(child: Column(children: [
-          compactRecord(HomeAction.appointments, Icons.event_outlined, 'Upcoming appointments'),
-          Divider(height: 1, indent: 62, endIndent: 12, color: c.outlineVariant),
-          compactRecord(HomeAction.reminders, Icons.alarm_outlined, 'Your medicine reminders'),
-          Divider(height: 1, indent: 62, endIndent: 12, color: c.outlineVariant),
-          compactRecord(HomeAction.prescriptions, Icons.receipt_long_outlined, 'Your prescription records'),
-          Divider(height: 1, indent: 62, endIndent: 12, color: c.outlineVariant),
-          compactRecord(HomeAction.blood, Icons.bloodtype_outlined, 'Your blood requests'),
-          Divider(height: 1, indent: 62, endIndent: 12, color: c.outlineVariant),
-          compactRecord(HomeAction.reports, Icons.folder_open_outlined, 'Medical reports',
-            subtitle: 'Report storage is not verified in this build.'),
-        ])),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          const gap = 8.0;
+          final width = largeText ? constraints.maxWidth : (constraints.maxWidth - gap) / 2;
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            SizedBox(width: width, child: recordCard(HomeAction.appointments,
+              Icons.event_outlined, 'Upcoming appointments', 'Check service access')),
+            SizedBox(width: width, child: recordCard(HomeAction.reminders,
+              Icons.alarm_outlined, 'Your medicine reminders', 'On this device')),
+            SizedBox(width: width, child: recordCard(HomeAction.prescriptions,
+              Icons.receipt_long_outlined, 'Your prescription records', 'View private records')),
+            SizedBox(width: width, child: recordCard(HomeAction.blood,
+              Icons.bloodtype_outlined, 'Your blood requests', 'Review private requests')),
+          ]);
+        }),
         heading('Every drop matters'),
         panel(child: Padding(padding: const EdgeInsets.all(14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
