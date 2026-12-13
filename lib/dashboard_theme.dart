@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Dashboard-only design tokens. Keep the original brand seed and platform
-/// font; no network fonts, new dependencies, or changes to other routes.
+/// Dashboard-only design tokens. Keep the original brand seed; Inter is bundled
+/// locally with its OFL license. No network fonts or new dependencies.
 ThemeData dashboardTheme(ThemeData base) {
   final dark = base.brightness == Brightness.dark;
   final seed = ColorScheme.fromSeed(
@@ -25,7 +25,7 @@ ThemeData dashboardTheme(ThemeData base) {
     errorContainer: dark ? const Color(0xff5e2020) : const Color(0xfffee2e2),
     onErrorContainer: dark ? const Color(0xffffdad6) : const Color(0xff8b1919),
   );
-  final t = base.textTheme.apply(bodyColor: colors.onSurface, displayColor: colors.onSurface);
+  final t = base.textTheme.apply(fontFamily: 'Inter', bodyColor: colors.onSurface, displayColor: colors.onSurface);
   final text = t.copyWith(
     headlineSmall: t.headlineSmall?.copyWith(fontSize: 26, fontWeight: FontWeight.w700, height: 1.2),
     titleLarge: t.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25),
