@@ -37,6 +37,7 @@ import 'app_preferences.dart';
 import 'official_health_services.dart';
 import 'patient_home.dart';
 import 'aihc_brand.dart';
+import 'dashboard_motion_icon.dart';
 import 'location_field.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
@@ -366,7 +367,7 @@ class _ShellState extends State<Shell> {
             ])
           : Text(titles[page]),
         actions: [
-          IconButton(tooltip: 'Find a feature', icon: const Icon(Icons.search), onPressed: openGuide),
+          IconButton(tooltip: 'Find a feature', icon: const DashboardMotionIcon(Icons.search), onPressed: openGuide),
         ],
       ),
       body: SafeArea(child: IndexedStack(index: page, children: [
@@ -387,12 +388,12 @@ class _ShellState extends State<Shell> {
           indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           selectedIndex: navPages.indexOf(page),
           onDestinationSelected: (index) => select(navPages[index]),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explore'),
-            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'AI Assistant'),
-            NavigationDestination(icon: Icon(Icons.assignment_outlined), selectedIcon: Icon(Icons.assignment), label: 'Activity'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+          destinations: [
+            NavigationDestination(icon: DashboardMotionIcon(Icons.home_outlined), selectedIcon: DashboardMotionIcon(Icons.home, selected: page == 0), label: 'Home'),
+            NavigationDestination(icon: DashboardMotionIcon(Icons.explore_outlined), selectedIcon: DashboardMotionIcon(Icons.explore, selected: page == 1), label: 'Explore'),
+            NavigationDestination(icon: DashboardMotionIcon(Icons.chat_bubble_outline), selectedIcon: DashboardMotionIcon(Icons.chat_bubble, selected: page == 3), label: 'AI Assistant'),
+            NavigationDestination(icon: DashboardMotionIcon(Icons.assignment_outlined), selectedIcon: DashboardMotionIcon(Icons.assignment, selected: page == 2), label: 'Activity'),
+            NavigationDestination(icon: DashboardMotionIcon(Icons.person_outline), selectedIcon: DashboardMotionIcon(Icons.person, selected: page == 4), label: 'Profile'),
           ],
         ),
       ),
