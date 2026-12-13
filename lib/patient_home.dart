@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dashboard_motion_icon.dart';
 
 /// A presentation-only homepage. Data and navigation remain owned by Shell.
 class PatientHome extends StatelessWidget {
@@ -45,7 +46,7 @@ class PatientHome extends StatelessWidget {
       decoration: BoxDecoration(color: background,
         borderRadius: BorderRadius.circular(12)),
       alignment: Alignment.center,
-      child: Icon(icon, color: foreground, size: 21),
+      child: DashboardMotionIcon(icon, color: foreground, size: 21),
     );
 
     Widget panel({required Widget child, Color? background, Color? border,
@@ -151,8 +152,8 @@ class PatientHome extends StatelessWidget {
               : 'Appointment updates, $unreadCount unread',
             onPressed: () => onAction(HomeAction.notifications),
             icon: unreadCount != null && unreadCount! > 0
-              ? Badge(label: Text('$unreadCount'), child: const Icon(Icons.notifications_outlined))
-              : const Icon(Icons.notifications_outlined),
+              ? Badge(label: Text('$unreadCount'), child: const DashboardMotionIcon(Icons.notifications_outlined))
+              : const DashboardMotionIcon(Icons.notifications_outlined),
           ),
           IconButton(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -165,7 +166,7 @@ class PatientHome extends StatelessWidget {
                 ? null : NetworkImage(photoUrl!),
               onForegroundImageError: photoUrl == null || photoUrl!.isEmpty
                 ? null : (_, __) {},
-              child: const Icon(Icons.person_outline),
+              child: const DashboardMotionIcon(Icons.person_outline),
             ),
           ),
         ]),
@@ -174,7 +175,7 @@ class PatientHome extends StatelessWidget {
           style: TextButton.styleFrom(minimumSize: const Size(48, 48),
             padding: const EdgeInsets.symmetric(horizontal: 4)),
           onPressed: locationBusy ? null : () => onAction(HomeAction.location),
-          icon: const Icon(Icons.location_on_outlined, size: 19),
+          icon: const DashboardMotionIcon(Icons.location_on_outlined, size: 19),
           label: Text(locationBusy ? 'Finding location…' : city ?? 'Choose location'),
         )),
         if (locationStatus != null)
@@ -189,7 +190,7 @@ class PatientHome extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
           onPressed: () => onAction(HomeAction.search),
           child: Row(children: [
-            Icon(Icons.search, color: c.onSurfaceVariant),
+            DashboardMotionIcon(Icons.search, color: c.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(child: Text('Search doctors, hospitals & services',
               style: type.bodyMedium?.copyWith(color: c.onSurfaceVariant))),
@@ -214,7 +215,7 @@ class PatientHome extends StatelessWidget {
                   style: type.bodySmall?.copyWith(color: c.onErrorContainer)),
               ])),
               const SizedBox(width: 6),
-              Icon(Icons.chevron_right, color: c.onErrorContainer, size: 20),
+              DashboardMotionIcon(Icons.chevron_right, color: c.onErrorContainer, size: 20),
             ]),
           )),
         const SizedBox(height: 12),
@@ -240,8 +241,8 @@ class PatientHome extends StatelessWidget {
                     child: Stack(alignment: Alignment.center, children: [
                       Container(width: 58, height: 58, decoration: BoxDecoration(
                         shape: BoxShape.circle, color: c.surface)),
-                      Icon(Icons.health_and_safety_outlined, size: 36, color: c.primary),
-                      Positioned(top: 0, right: 0, child: Icon(Icons.auto_awesome,
+                      DashboardMotionIcon(Icons.health_and_safety_outlined, size: 36, color: c.primary),
+                      Positioned(top: 0, right: 0, child: DashboardMotionIcon(Icons.auto_awesome,
                         color: c.primary, size: 17)),
                     ]))),
                 ],
@@ -254,7 +255,7 @@ class PatientHome extends StatelessWidget {
                 key: const ValueKey('home-ai'),
                 onPressed: () => onAction(HomeAction.ai),
                 style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                icon: const DashboardMotionIcon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Ask AI')),
             ]),
           )),
