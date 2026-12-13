@@ -38,6 +38,7 @@ import 'official_health_services.dart';
 import 'patient_home.dart';
 import 'aihc_brand.dart';
 import 'dashboard_motion_icon.dart';
+import 'dashboard_theme.dart';
 import 'location_field.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
@@ -352,18 +353,20 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = dashboardTheme(Theme.of(context));
     final colors = theme.colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Scaffold(
+      backgroundColor: page == 0 ? colors.surfaceContainerLowest : null,
       appBar: AppBar(
         backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         title: page == 0
           ? Row(children: [
               const AihcLogo(size: 34),
               const SizedBox(width: 9),
               Expanded(child: Text(titles[page], style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700))),
+                ?.copyWith(fontSize: 18, fontWeight: FontWeight.w600))),
             ])
           : Text(titles[page]),
         actions: [
@@ -380,7 +383,7 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(color: colors.surface,
           border: Border(top: BorderSide(color: colors.outlineVariant))),
-        child: NavigationBar(
+        child: NavigationBarTheme(data: theme.navigationBarTheme, child: NavigationBar(
           backgroundColor: colors.surface,
           elevation: 0,
           height: largeText ? 88 : 68,
@@ -395,7 +398,7 @@ class _ShellState extends State<Shell> {
             NavigationDestination(icon: DashboardMotionIcon(Icons.assignment_outlined), selectedIcon: DashboardMotionIcon(Icons.assignment, selected: page == 2), label: 'Activity'),
             NavigationDestination(icon: DashboardMotionIcon(Icons.person_outline), selectedIcon: DashboardMotionIcon(Icons.person, selected: page == 4), label: 'Profile'),
           ],
-        ),
+        )),
       ),
     );
   }
