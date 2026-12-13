@@ -97,7 +97,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
   late final HealthTrackerSource health=widget.source??HealthTrackerSource();
   // Serializes the native operation even if a user leaves and reopens this screen.
   static bool _nativeReadActive=false;
-  bool busy=false, ready=false;
+  bool busy=false, ready=false, consenting=false;
   int? steps;
   WellnessHeartReading? heart;
   DateTime? stepsReadAt,heartReadAt;
@@ -153,9 +153,9 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
   }
 
   Future<void> read(bool readSteps) async {
-    if(busy)return;
+    if(busy||consenting)return;
     final request=++requestEpoch;
-    setState(()=>busy=true);
+    setState(()=>consenting=true);
     var ownsNative=false;
     try {
       final agreed=await showDialog<bool>(context:context,useRootNavigator:false,builder:(context)=>AlertDialog(
@@ -172,6 +172,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
       }
       _nativeReadActive=true;ownsNative=true;
       setState((){
+        consenting=false;busy=true;
         if(readSteps){steps=null;stepsReadAt=null;}else{heart=null;heartReadAt=null;}
         if((stepsReadAt!=null&&!sameHealthDay(stepsReadAt!,DateTime.now())) ||
            (heartReadAt!=null&&!sameHealthDay(heartReadAt!,DateTime.now())))clearReadings();
@@ -238,7 +239,7 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
     } finally {
       slowTimer?.cancel();
       if(ownsNative)_nativeReadActive=false;
-      if(mounted)setState(()=>busy=false);
+      if(mounted)setState((){busy=false;consenting=false;});
     }
   }
 
@@ -296,11 +297,11 @@ class _HealthTrackerState extends State<HealthTracker> with WidgetsBindingObserv
           const SizedBox(height:20),
           const CareSectionTitle('Health data'),
           const SizedBox(height:10),
-          FilledButton(onPressed:busy?null:()=>read(true),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+          FilledButton(onPressed:busy||consenting?null:()=>read(true),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
             DashboardMotionIcon(Icons.directions_walk),SizedBox(width:10),Flexible(child:Text('Read today’s steps',textAlign:TextAlign.center)),
           ])),
           const SizedBox(height:10),
-          OutlinedButton(onPressed:busy?null:()=>read(false),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+          OutlinedButton(onPressed:busy||consenting?null:()=>read(false),child:const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
             DashboardMotionIcon(Icons.favorite_outline),SizedBox(width:10),Flexible(child:Text('Read latest heart rate',textAlign:TextAlign.center)),
           ])),
           if(busy)...[const SizedBox(height:10),const LinearProgressIndicator(semanticsLabel:'Reading Health Connect')],

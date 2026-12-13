@@ -10,6 +10,14 @@ ThemeData authTheme(ThemeData base) {
     OutlineInputBorder(borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color, width: width));
   return theme.copyWith(
+    appBarTheme: AppBarTheme(backgroundColor:c.surfaceContainerLowest,foregroundColor:c.onSurface,
+      elevation:0,centerTitle:false,titleTextStyle:t.titleMedium?.copyWith(fontSize:20,color:c.onSurface)),
+    cardTheme: CardThemeData(color:c.surface,elevation:0,margin:const EdgeInsets.symmetric(vertical:4),
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16),side:BorderSide(color:c.outlineVariant))),
+    listTileTheme: ListTileThemeData(iconColor:c.primary,textColor:c.onSurface,
+      contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:8),
+      titleTextStyle:t.titleSmall?.copyWith(color:c.onSurface),subtitleTextStyle:t.bodySmall?.copyWith(color:c.onSurfaceVariant)),
+    dialogTheme: DialogThemeData(backgroundColor:c.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true, fillColor: c.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

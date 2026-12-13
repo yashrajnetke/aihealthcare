@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 
 enum GuideDestination { donors, requests, facilities, history, doctors, appointments, beds, prescriptions, carePlanner, reminders, ai, government, tracker }
 
@@ -77,8 +79,10 @@ class _AppGuideState extends State<AppGuide> {
         'हिन्दी' => 'उपयोग गाइड',
         _ => 'App guide',
       })),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, children: [
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        CareBanner(eyebrow: 'AI HEALTH CARE', title: switch(language){'मराठी'=>'सेवा मार्गदर्शक','हिन्दी'=>'सेवा मार्गदर्शिका',_=>'Find your way'}, description: switch(language){'मराठी'=>'तुमच्या भाषेत सेवा शोधा.','हिन्दी'=>'अपनी भाषा में सेवाएँ खोजें।',_=>'Find healthcare features in your language.'}, icon:Icons.menu_book_outlined),
+        const SizedBox(height:16),
+        Wrap(spacing: 8, runSpacing: 8, children: [
           for (final name in guides.keys)
             ChoiceChip(label: Text(name), selected: language == name,
               onSelected: (_) => setState(() => language = name)),
@@ -88,7 +92,7 @@ class _AppGuideState extends State<AppGuide> {
           maxLength: 80,
           onChanged: (value) => setState(() => search = value),
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const DashboardMotionIcon(Icons.search),
             labelText: switch (language) {
               'मराठी' => 'सेवा शोधा',
               'हिन्दी' => 'सेवा खोजें',
@@ -103,6 +107,7 @@ class _AppGuideState extends State<AppGuide> {
         }),
         for (final destination in matches)
           Card(child: ListTile(
+            leading:const DashboardMotionIcon(Icons.arrow_circle_right_outlined),
             title: Text(entries[destination.index].$1),
             subtitle: Text(entries[destination.index].$2),
             trailing: const Icon(Icons.chevron_right),

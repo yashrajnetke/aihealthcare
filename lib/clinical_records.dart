@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 
 typedef ClinicalApi=Future<Map<String,dynamic>> Function(String name,Map<String,dynamic> args);
@@ -69,9 +71,12 @@ class _ClinicalRecordsState extends State<ClinicalRecords>{
     await run(()async{await call('issueClinicalRecordV1',{...result,'token':pendingToken});pendingToken=null;pendingKind=null;pendingTitle=null;pendingBody=null;try{await load();if(mounted)setState(()=>message='Record saved and available to the patient.');}catch(_){if(mounted)setState((){role='';enabled=false;canIssue=false;records=[];message='Record saved by server. Refresh failed; check the patient record list.';});}},notify:true);
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Clinical records'),actions:[IconButton(tooltip:'Refresh clinical records',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh))]),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Clinician-authored consultation documents. For medical decisions, consult your treating clinician. File attachments and legally validated e-prescribing are not supported in this version.'),
+    appBar:AppBar(title:const Text('Clinical records'),actions:[IconButton(tooltip:'Refresh clinical records',onPressed:busy?null:refresh,icon:const DashboardMotionIcon(Icons.refresh))]),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      const CareBanner(eyebrow:'CLINICIAN RECORDS',title:'Clinical documents',description:'Review authorized consultation documents.',icon:Icons.description_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Clinical record information',message:'Clinician-authored consultation documents. For medical decisions, consult your treating clinician. File attachments and legally validated e-prescribing are not supported in this version.'),
+        const SizedBox(height:14),
       if(role=='patient')SwitchListTile(value:enabled,onChanged:busy?null:consent,title:const Text('Allow assigned clinician records')),
       if(canIssue)Wrap(spacing:8,runSpacing:8,children:[
         FilledButton(onPressed:busy?null:()=>issue('report'),child:const Text('Add report')),

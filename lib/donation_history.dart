@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -161,27 +163,36 @@ class _DonationHistoryState extends State<DonationHistory> {
     }
     return Scaffold(appBar: AppBar(title: const Text('Donation history')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('Personal, self-reported records. These do not establish medical eligibility to donate.'),
+        const CareBanner(eyebrow:'BLOOD DONATION',title:'Your donation history',description:'Manage your personal donation records.',icon:Icons.bloodtype_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Personal records',message:'Personal, self-reported records. These do not establish medical eligibility to donate.',urgent:false),
+        const SizedBox(height:14),
         Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextFormField(controller: hospital, enabled: !busy, maxLength: 150,
-            decoration: const InputDecoration(labelText: 'Hospital or blood bank'),
+            decoration: const InputDecoration(labelText: 'Hospital or blood bank',prefixIcon:DashboardMotionIcon(Icons.local_hospital_outlined)),
             validator: (v) => v == null || v.trim().isEmpty || v.trim().length > 150 ? 'Enter a donation location of 1–150 characters' : null),
-          DropdownButtonFormField<String>(key: ValueKey(group), initialValue: group,
+          const SizedBox(height:12),
+          DropdownButtonFormField<String>(isExpanded:true,key: ValueKey(group), initialValue: group,
             decoration: const InputDecoration(labelText: 'Blood group'),
             items: groups.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
             onChanged: busy ? null : (v) => setState(() => group = v),
             validator: (v) => !groups.contains(v) ? 'Select blood group' : null),
+          const SizedBox(height:12),
           OutlinedButton(onPressed: busy ? null : () async {
             final picked = await showDatePicker(context: context, useRootNavigator: false, initialDate: date,
               firstDate: DateTime(1900), lastDate: DateTime.now());
             if (picked != null && mounted) setState(() => date = picked);
           }, child: Text(MaterialLocalizations.of(context).formatMediumDate(date))),
+          const SizedBox(height:12),
           FilledButton(onPressed: busy ? null : save, child: Text(editing == null ? 'Add donation' : 'Save changes')),
           if (editing != null) TextButton(onPressed: busy ? null : () { clearForm(); setState(() => message = ''); }, child: const Text('Cancel editing')),
           if (busy) const LinearProgressIndicator(),
           if (message.isNotEmpty) Text(message),
         ])),
+        const SizedBox(height:20),
         const Divider(),
+        const CareSectionTitle('My donation records'),
+        const SizedBox(height:10),
         StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
           if (snapshot.hasError) return const Text('Unable to load donation history.');
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());

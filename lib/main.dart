@@ -76,13 +76,8 @@ class _HealthAppState extends State<HealthApp> {
         ? Banner(message: 'STAGING', location: BannerLocation.topEnd,
             child: child ?? const SizedBox.shrink())
         : child ?? const SizedBox.shrink(),
-    theme: ThemeData(
-      colorSchemeSeed: const Color(0xffd93259),
-      useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-    ),
-    darkTheme: ThemeData(colorSchemeSeed: const Color(0xffd93259), brightness: Brightness.dark, useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder())),
+    theme: authTheme(ThemeData(colorSchemeSeed: const Color(0xffd93259), useMaterial3: true)),
+    darkTheme: authTheme(ThemeData(colorSchemeSeed: const Color(0xffd93259), brightness: Brightness.dark, useMaterial3: true)),
     themeMode: controller.mode,
     home: AuthGate(child: BloodPushSession(destination:(inbox)=>CommunityBlood(inbox:inbox),child:const Shell())),
   )));
@@ -142,16 +137,16 @@ class _ShellState extends State<Shell> {
   }
 
   void homeUnavailable(String title, String explanation, {VoidCallback? alternative}) {
-    open(Scaffold(appBar: AppBar(title: Text(title)),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
-        const Icon(Icons.info_outline, size: 40),
+    open(CareScreen(title: title, children: [
+        CareBanner(eyebrow: 'YOUR HEALTHCARE', title: title, description: 'Service availability', icon: Icons.info_outline),
+        const SizedBox(height: 14),
+        CareNotice(title: 'Service unavailable', message: explanation),
         const SizedBox(height: 12),
-        Text(explanation),
         if (alternative != null) OutlinedButton(onPressed: () {
           Navigator.of(context).pop();
           alternative();
         }, child: const Text('Find doctors')),
-      ]))));
+      ]));
   }
 
   // Spark must not be treated as proof that callable services are deployed.
@@ -203,7 +198,10 @@ class _ShellState extends State<Shell> {
   }
 
   Widget activity() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text('Your healthcare activity', style: Theme.of(context).textTheme.headlineSmall),
+    const CareBanner(eyebrow:'YOUR HEALTHCARE',title:'Your healthcare activity',description:'Review appointments, private records and reminders.',icon:Icons.assignment_outlined),
+    const SizedBox(height:16),
+    const CareSectionTitle('Your services'),
+    const SizedBox(height:10),
     action(Icons.event_available_outlined, 'Appointments', 'Check appointment access',
       () => homeAction(HomeAction.appointments)),
     action(Icons.notifications_outlined, 'Appointment updates', 'Review private updates',
@@ -257,11 +255,11 @@ class _ShellState extends State<Shell> {
   }
 
   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap) =>
-      Card(child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      Padding(padding:const EdgeInsets.only(bottom:8),child: Card(child: ListTile(
+        leading: Container(width:44,height:44,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(12)),child:Center(child:DashboardMotionIcon(icon,color:Theme.of(context).colorScheme.primary))),
         title: Text(title), subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right), onTap: onTap,
-      ));
+      )));
 
   Widget dashboard() => ExploreDashboard(
     onEmergency: () => open(const EmergencyAssistance()),
@@ -345,7 +343,7 @@ class _ShellState extends State<Shell> {
     final colors = theme.colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Scaffold(
-      backgroundColor: page == 0 || page == 1 || page == 4 ? colors.surfaceContainerLowest : null,
+      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 class HealthChat extends StatefulWidget {
@@ -59,15 +61,21 @@ class _HealthChatState extends State<HealthChat> {
 
   @override Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('AI Health Assistant', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-      const Text('General education only. AI may make mistakes. For urgent symptoms or blood needs contact emergency services or your treating hospital. Do not rely on this chat for diagnosis or treatment.'),
+      const CareBanner(eyebrow:'AI HEALTH ASSISTANT',title:'Understand your health',description:'Ask general health education questions.',icon:Icons.auto_awesome),
+      const SizedBox(height:14),
+      const CareNotice(title: 'Important health information', urgent: false, message: 'General education only. AI may make mistakes. For urgent symptoms or blood needs contact emergency services or your treating hospital. Do not rely on this chat for diagnosis or treatment.'),
+      const SizedBox(height: 12),
       for (final message in messages) ...[
-        Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(message.question))),
-        Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(message.answer))),
+        Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareSectionTitle('You'),const SizedBox(height:6),Text(message.question)]))),
+        Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareSectionTitle('AI health assistant'),const SizedBox(height:8),SelectableText(message.answer)]))),
+        const SizedBox(height:8),
       ],
       if (messages.isNotEmpty) TextButton(onPressed: busy ? null : () => setState((){messages.clear();includePrevious=false;consent=false;}), child: const Text('Clear conversation')),
+      const SizedBox(height:16),
+      const CareSectionTitle('Ask a question'),
+      const SizedBox(height:10),
       DropdownButtonFormField<String>(
-        initialValue: language,
+        isExpanded:true, initialValue: language,
         decoration: const InputDecoration(labelText: 'AI reply language'),
         items: const [
           DropdownMenuItem(value: 'en', child: Text('English')),
@@ -80,7 +88,7 @@ class _HealthChatState extends State<HealthChat> {
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
-        initialValue: mode,
+        isExpanded:true,itemHeight:null,initialValue: mode,
         decoration: const InputDecoration(labelText: 'Education topic'),
         items: modes.entries.map((entry) =>
           DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
@@ -96,13 +104,14 @@ class _HealthChatState extends State<HealthChat> {
       TextField(controller: question, enabled: !busy, maxLength: 1500, minLines: 2, maxLines: 5,
         onChanged: (_) { if (consent) setState(() => consent = false); },
         decoration: const InputDecoration(labelText: 'Ask a general question')),
-      if(messages.isNotEmpty&&messages.last.answer.length<=4000)CheckboxListTile(value:includePrevious,
+      if(messages.isNotEmpty&&messages.last.answer.length<=4000)CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,value:includePrevious,
         title:const Text('Include my previous question and answer for this follow-up'),
         onChanged:busy?null:(v)=>setState((){includePrevious=v==true;consent=false;})),
       CheckboxListTile(value: consent, onChanged: busy ? null : (v) => setState(() => consent = v ?? false),
         title: const Text('Send this question to Google Gemini through the app server. Do not include names, contact information or personal medical records.')),
-      FilledButton(onPressed: busy || !consent ? null : send, child: const Text('Send question')),
+      const SizedBox(height:12),
+      FilledButton.icon(onPressed:busy||!consent?null:send,icon:const DashboardMotionIcon(Icons.send_outlined),label:const Text('Send question')),
       if (busy) const LinearProgressIndicator(),
-      if (error.isNotEmpty) Text(error),
+      if (error.isNotEmpty) Semantics(liveRegion:true,child:Text(error)),
     ]);
 }

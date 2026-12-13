@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -232,9 +234,12 @@ class _SafetyShareState extends State<SafetyShare> with WidgetsBindingObserver {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'This does not alert emergency services. Exchange sharing IDs privately with someone you trust.',
-          ),
+          const CareBanner(eyebrow:'TRUSTED CONTACTS',title:'Share your location',description:'Share a time-limited location with someone you trust.',icon:Icons.share_location),
+        const SizedBox(height:14),
+        const CareNotice(title:'Private sharing',message:'This does not alert emergency services. Exchange sharing IDs privately with someone you trust.'),
+        const SizedBox(height:14),
+          const CareSectionTitle('Your sharing ID'),
+          const SizedBox(height:8),
           SelectableText('My sharing ID: ${uid ?? 'Sign in required'}'),
           TextButton(
             onPressed: uid == null
@@ -249,14 +254,16 @@ class _SafetyShareState extends State<SafetyShare> with WidgetsBindingObserver {
             controller: input,
             enabled: !busy && !sending && viewerQuery == null,
             decoration: const InputDecoration(
-              labelText: 'Trusted contact’s sharing ID',
+              labelText: 'Trusted contact’s sharing ID',prefixIcon:DashboardMotionIcon(Icons.person_outline),
             ),
           ),
+          const SizedBox(height:12),
           if (!sending && viewerQuery == null) ...[
             FilledButton(
               onPressed: busy ? null : start,
               child: const Text('Share my location for 15 minutes'),
             ),
+            const SizedBox(height:10),
             OutlinedButton(
               onPressed: busy ? null : view,
               child: const Text('View location shared with me'),

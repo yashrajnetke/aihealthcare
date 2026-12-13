@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'hospital_booking_ticket.dart';
@@ -157,16 +159,23 @@ class _HospitalBedBookingState extends State<HospitalBedBooking> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar:AppBar(title:const Text('Hospital bed booking')),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Emergency? Call emergency services immediately. Do not wait for a booking or travel based only on an app status.'),
-      FilledButton.icon(onPressed:()=>dial('112'),icon:const Icon(Icons.phone),label:const Text('Open 112 dialer (India)')),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      const CareBanner(eyebrow:'HOSPITAL CARE',title:'Request a bed review',description:'Check reported availability and request staff review.',icon:Icons.bed_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Urgent care',message:'Emergency? Call emergency services immediately. Do not wait for a booking or travel based only on an app status.',urgent:true),
+        const SizedBox(height:14),
+      FilledButton.icon(onPressed:()=>dial('112'),icon:const DashboardMotionIcon(Icons.phone),style:FilledButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.error,foregroundColor:Theme.of(context).colorScheme.onError),label:const Text('Open 112 dialer (India)')),
       if(!authorized) const Text('Sign in with a verified account to request a bed.'),
+      const SizedBox(height:12),
+      const CareSectionTitle('Search hospitals'),
+      const SizedBox(height:10),
       TextField(controller:city,enabled:!busy&&authorized,decoration:const InputDecoration(labelText:'City'),
         onChanged:(_)=>setState(()=>hospitals=[])),
       const SizedBox(height:12),
-      Wrap(spacing:8,children:categories.entries.map((entry)=>ChoiceChip(
+      Wrap(spacing:8,runSpacing:8,children:categories.entries.map((entry)=>ChoiceChip(
         label:Text(entry.value),selected:category==entry.key,
         onSelected:busy||!authorized?null:(_)=>setState((){category=entry.key;hospitals=[];}))).toList()),
+      const SizedBox(height:12),
       FilledButton(onPressed:busy||!authorized?null:search,child:const Text('Check hospital availability')),
       for(final row in hospitals) Card(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         ListTile(title:Text(row['hospitalName'] as String),

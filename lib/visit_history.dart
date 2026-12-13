@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'location_field.dart';
 
 bool validVisitDate(DateTime date, DateTime now) =>
@@ -158,23 +160,29 @@ class _VisitHistoryState extends State<VisitHistory> {
     final enabled = !busy;
     return Scaffold(appBar: AppBar(title: const Text('Hospital visit history')),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('Keep your own private record of past visits. These are self-reported, not verified medical records or appointment bookings. Do not include diagnoses, prescriptions or patient identifiers.'),
+        const CareBanner(eyebrow:'PERSONAL HEALTH RECORDS',title:'Your hospital visits',description:'Keep your own record of past visits.',icon:Icons.calendar_month_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Private records',message:'Keep your own private record of past visits. These are self-reported, not verified medical records or appointment bookings. Do not include diagnoses, prescriptions or patient identifiers.'),
+        const SizedBox(height:14),
         Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextFormField(controller: hospital, enabled: enabled, maxLength: 150,
-            decoration: const InputDecoration(labelText: 'Hospital or clinic'),
+            decoration: const InputDecoration(labelText: 'Hospital or clinic',prefixIcon:DashboardMotionIcon(Icons.local_hospital_outlined)),
             validator: (v) => validVisitText(v ?? '',150) ? null : 'Enter a facility name'),
-          LocationField(controller: city, enabled: enabled, label: 'City',
+          const SizedBox(height:12),
+          LocationField(controller: city, enabled: enabled,premium:true, label: 'City',
             validator: (v) => validVisitText(v ?? '',100) ? null : 'Enter the facility city'),
-          DropdownButtonFormField<String>(key: ValueKey(type), initialValue: type,
+          const SizedBox(height:12),
+          DropdownButtonFormField<String>(isExpanded:true,itemHeight:null,key: ValueKey(type), initialValue: type,
             decoration: const InputDecoration(labelText: 'Visit type'),
             items: visitTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
             onChanged: enabled ? (v) { if (v != null) setState(() { type = v; approvedVisit = null; }); } : null),
+          const SizedBox(height:12),
           OutlinedButton(onPressed: enabled ? () async {
             final picked = await showDatePicker(context: context, useRootNavigator: false,
               initialDate: date, firstDate: DateTime(1900), lastDate: DateTime.now());
             if (picked != null && mounted) setState(() { date = picked; approvedVisit = null; });
           } : null, child: Text('Visit date: ${MaterialLocalizations.of(context).formatMediumDate(date)}')),
-          CheckboxListTile(value: consent, onChanged: enabled ? (v) => setState(() => approvedVisit = v == true ? visitSnapshot : null) : null,
+          CheckboxListTile(contentPadding:EdgeInsets.zero,controlAffinity:ListTileControlAffinity.leading,value: consent, onChanged: enabled ? (v) => setState(() => approvedVisit = v == true ? visitSnapshot : null) : null,
             title: const Text('Save this self-reported visit privately in my account.')),
           FilledButton(onPressed: enabled && consent ? save : null,
             child: Text(editing == null ? 'Save visit' : 'Save visit changes')),
@@ -184,7 +192,8 @@ class _VisitHistoryState extends State<VisitHistory> {
         if (busy) const LinearProgressIndicator(),
         if (message.isNotEmpty) Semantics(liveRegion: true, child: Text(message)),
         const Divider(),
-        const Text('Past visits', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const CareSectionTitle('Past visits'),
+        const SizedBox(height:10),
         StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream: stream, builder: (context, snapshot) {
           if (snapshot.hasError) return const Text('Visit history unavailable. The server may not yet permit this feature.');
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());

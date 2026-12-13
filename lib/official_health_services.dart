@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 enum OfficialHealthService { bloodStock, pmjay, abha }
@@ -45,7 +47,7 @@ class _OfficialHealthServicesState extends State<OfficialHealthServices> {
   Widget service(OfficialHealthService service, IconData icon, String title, String description) =>
     Card(child: ListTile(
       enabled: !busy,
-      leading: Icon(icon),
+      leading: DashboardMotionIcon(icon),
       title: Text(title),
       subtitle: Text(description),
       trailing: const Icon(Icons.open_in_new),
@@ -55,10 +57,11 @@ class _OfficialHealthServicesState extends State<OfficialHealthServices> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Government healthcare services')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Official services in India', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      const Text('These links open government websites outside AI Health Care. Internet access is required. No profile details are sent by this app.'),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+      const CareBanner(eyebrow:'OFFICIAL HEALTHCARE',title:'Official services in India',description:'Explore public healthcare resources.',icon:Icons.health_and_safety_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'External services',message:'These links open government websites outside AI Health Care. Internet access is required. No profile details are sent by this app.',urgent:false),
+        const SizedBox(height:14),
       if (busy) const LinearProgressIndicator(semanticsLabel: 'Opening official website'),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       const SizedBox(height: 16),

@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 import 'package:flutter/services.dart';
 
@@ -199,13 +201,16 @@ class _BloodCoordinationState extends State<BloodCoordination> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar:AppBar(title:Text(widget.providerView?'Manage hospital blood requests':'Hospital blood requests')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('For urgent blood needs, contact the treating hospital or blood bank immediately. This feature does not reserve blood, confirm compatibility, or dispatch emergency help.'),
+      const CareBanner(eyebrow: 'HOSPITAL BLOOD CARE', title: 'Hospital requirements', description: 'Review hospital-approved blood requirements.', icon: Icons.volunteer_activism_outlined),
+      const SizedBox(height: 14),
+      const CareNotice(title: 'Urgent blood needs', urgent: true, message: 'For urgent blood needs, contact the treating hospital or blood bank immediately. This feature does not reserve blood, confirm compatibility, or dispatch emergency help.'),
+      const SizedBox(height: 12),
       const SizedBox(height:12),
-      FilledButton.icon(onPressed:busy?null:refresh,icon:const Icon(Icons.refresh),label:Text(widget.providerView?'Load authorized hospital':'Find matching requests')),
+      FilledButton.icon(onPressed:busy?null:refresh,icon:const DashboardMotionIcon(Icons.refresh),label:Text(widget.providerView?'Load authorized hospital':'Find matching requests')),
       if (widget.providerView && facilityId != null) ...[
         Text(facilityName??'',style:Theme.of(context).textTheme.titleLarge),
         const Text('Publish only a hospital-approved blood component requirement. Do not enter patient details.'),
-        DropdownButtonFormField<String>(key:ValueKey(group),initialValue:group,decoration:const InputDecoration(labelText:'Blood group'),
+        DropdownButtonFormField<String>(key:ValueKey(group),initialValue:group,isExpanded:true,decoration:const InputDecoration(labelText:'Blood group'),
           items:bloodGroups.map((g)=>DropdownMenuItem(value:g,child:Text(g))).toList(),
           onChanged:busy||pendingId!=null?null:(v)=>setState((){group=v;attest=false;})),
         DropdownButtonFormField<String>(key:ValueKey(component),initialValue:component,decoration:const InputDecoration(labelText:'Blood component'),

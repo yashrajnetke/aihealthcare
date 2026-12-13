@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'action_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,10 +102,14 @@ class _PushSettingsState extends State<PushSettings>{
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Push notifications')),
-    body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      const Text('Optional generic update alerts. No patient name, diagnosis, prescription or booking detail appears in the alert. Tap the app notification to open the app and check your authorized dashboard. Delivery is best effort, never emergency dispatch.'),
+    body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
+      const CareBanner(eyebrow:'ACCOUNT SETTINGS',title:'Stay informed',description:'Manage generic update notifications.',icon:Icons.notifications_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Notification privacy',message:'Optional generic update alerts. No patient name, diagnosis, prescription or booking detail appears in the alert. Tap the app notification to open the app and check your authorized dashboard. Delivery is best effort, never emergency dispatch.'),
+        const SizedBox(height:14),
       const SizedBox(height:16),
-      FilledButton(onPressed:busy?null:()=>apply(true),child:const Text('Enable or renew notifications')),
+      FilledButton.icon(onPressed:busy?null:()=>apply(true),icon:const DashboardMotionIcon(Icons.notifications_outlined),label:const Text('Enable or renew notifications')),
+      const SizedBox(height:12),
       OutlinedButton(onPressed:busy?null:()=>apply(false),child:const Text('Disable notifications on this device')),
       if(busy)const LinearProgressIndicator(),
       if(message.isNotEmpty)Semantics(liveRegion:true,child:Text(message)),

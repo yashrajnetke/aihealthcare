@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -84,7 +86,8 @@ class _DonorAreaMapState extends State<DonorAreaMap> {
             onPressed: () => Navigator.pop(c, false),
             child: const Text('Back'),
           ),
-          FilledButton(
+          const SizedBox(height:12),
+        FilledButton(
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Share area'),
           ),
@@ -124,16 +127,18 @@ class _DonorAreaMapState extends State<DonorAreaMap> {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Markers represent approximate, voluntarily shared areas. Contact the treating blood bank to confirm any requirement.',
-        ),
+        const CareBanner(eyebrow:'DONOR DIRECTORY',title:'Explore donor areas',description:'See approximate areas shared by volunteers.',icon:Icons.map_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Location information',message:'Markers represent approximate, voluntarily shared areas. Contact the treating blood bank to confirm any requirement.',urgent:false),
+        const SizedBox(height:14),
         TextField(
           controller: city,
           enabled: !busy,
           onChanged: (_) => setState(() => areas = []),
-          decoration: const InputDecoration(labelText: 'Donor city'),
+          decoration: const InputDecoration(labelText: 'Donor city',prefixIcon:DashboardMotionIcon(Icons.location_on_outlined)),
         ),
-        DropdownButtonFormField<String>(
+        const SizedBox(height:12),
+        DropdownButtonFormField<String>(isExpanded:true,
           decoration: const InputDecoration(labelText: 'Blood group'),
           items: [
             for (final g in bloodGroups)
@@ -191,7 +196,10 @@ class _DonorAreaMapState extends State<DonorAreaMap> {
             ),
           ),
         if (msg.isNotEmpty) Semantics(liveRegion: true, child: Text(msg)),
+        const SizedBox(height:16),
         const Divider(),
+        const CareSectionTitle('Your shared area'),
+        const SizedBox(height:8),
         const Text(
           'After publishing a donor directory listing, you can separately opt in to the map.',
         ),

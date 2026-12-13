@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'care_screen_components.dart';
+import 'dashboard_motion_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class ThemePreferenceStore {
@@ -77,8 +79,9 @@ class AppearanceSettings extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Appearance')),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('App theme', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-        const Text('Saved on this device only. No account or health information is stored.'),
+        const CareBanner(eyebrow:'ACCOUNT SETTINGS',title:'App theme',description:'Choose a comfortable appearance.',icon:Icons.palette_outlined),
+        const SizedBox(height:14),
+        const CareNotice(title:'Device preference',message:'Saved on this device only. No account or health information is stored.'),
         const SizedBox(height: 16),
         if (controller == null) const Text('Appearance settings unavailable.')
         else ...[
@@ -86,7 +89,7 @@ class AppearanceSettings extends StatelessWidget {
             Card(child: ListTile(
               enabled: !controller.busy,
               selected: controller.mode == choice,
-              leading: Icon(switch (choice) {
+              leading: DashboardMotionIcon(switch (choice) {
                 ThemeMode.system => Icons.brightness_auto_outlined,
                 ThemeMode.light => Icons.light_mode_outlined,
                 ThemeMode.dark => Icons.dark_mode_outlined,
