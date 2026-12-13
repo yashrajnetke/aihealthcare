@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Login reveal plays once with a fixed logo size and settles', (t) async {
+  testWidgets('Login reveal repeats with a fixed logo size', (t) async {
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpWidget(const MaterialApp(home: LoginScreen()));
     final logo = find.descendant(of: find.byType(LoginAihcLogo), matching: find.byType(AihcLogo));
     expect(logo, findsOneWidget);
@@ -17,8 +18,17 @@ void main() {
     expect(t.widget<AihcLogo>(logo).loginReveal, 1);
     expect(t.getSize(logo), size);
     await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(t.widget<AihcLogo>(logo).loginReveal, inExclusiveRange(0, 1));
+    expect(t.getSize(logo), size);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(t.widget<AihcLogo>(logo).loginReveal, 1);
+    await t.pump(const Duration(seconds: 4));
     expect(t.widget<AihcLogo>(logo).loginReveal, 1);
     expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
   testWidgets('Reduced motion displays the completed white-hand login mark', (t) async {
     await t.pumpWidget(MaterialApp(

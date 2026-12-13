@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 /// Vector trace of the supplied AIHC circular logo, not a substitute icon.
@@ -77,23 +78,78 @@ class AnimatedAihcLogo extends StatelessWidget {
   }
 }
 
-/// Native vector implementation of the approved login animation:
-/// stationary pink disc, white illustrated hand, drawn heart, then lettering.
-/// Finite animation; no startup delay, glow, GIF assets or network access.
-class LoginAihcLogo extends StatelessWidget {
+/// Native vector implementation of the approved login animation.
+/// Repeat while visible: stationary pink disc, white hand, heart, lettering.
+/// A brief hold preserves recognition; no startup delay or new assets.
+class LoginAihcLogo extends StatefulWidget {
   const LoginAihcLogo({super.key, this.size = 76});
   final double size;
+
   @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return AihcLogo(size: size, loginReveal: 1);
+  State<LoginAihcLogo> createState() => _LoginAihcLogoState();
+}
+
+class _LoginAihcLogoState extends State<LoginAihcLogo>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _reveal;
+  Timer? _cycle;
+  bool _visible = false;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    _reveal = AnimationController(vsync: this,
+      duration: const Duration(milliseconds: 1800));
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.of(context) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    _syncMotion();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    if (!_visible || !_foreground) {
+      _cycle?.cancel();
+      _cycle = null;
+      _reveal.stop();
+      _reveal.value = 1;
+      return;
     }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1800),
-      builder: (context, progress, _) =>
-        AihcLogo(size: size, loginReveal: progress),
-    );
+    if (_cycle != null) return;
+    _reveal.forward(from: 0);
+    // Hold the completed logo between replays instead of a busy endless ticker.
+    _cycle = Timer.periodic(const Duration(milliseconds: 3200), (_) {
+      if (mounted && _visible && _foreground) _reveal.forward(from: 0);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(animation: _reveal,
+      builder: (context, _) =>
+        AihcLogo(size: widget.size, loginReveal: _reveal.value)),
+  );
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cycle?.cancel();
+    _reveal.dispose();
+    super.dispose();
   }
 }
 
