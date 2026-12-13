@@ -1,4 +1,5 @@
 import 'blood_push.dart';
+import 'auth_single_flight.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'push_settings.dart';
 import 'staging_firebase.dart';
@@ -12,20 +13,19 @@ class HealthBackend {
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue: '859147327696-4gp2a2m8cm4npsl01nb4gbp5nfm6n1av.apps.googleusercontent.com',
   );
-  static Future<void>? _googleInitialization;
+  static final _googleInitialization = AuthInitialization();
+  static final _firebaseInitialization = AuthSingleFlight<void>();
+  static final _googleSignIn = AuthSingleFlight<bool>();
+  static final _signOut = AuthSingleFlight<void>();
 
-  static Future<void> _initializeGoogle() async {
-    try {
-      await (_googleInitialization ??= GoogleSignIn.instance.initialize(
-        serverClientId: googleServerClientId,
-      ));
-    } catch (_) {
-      _googleInitialization = null;
-      rethrow;
-    }
-  }
+  static Future<void> _initializeGoogle() =>
+    _googleInitialization.ensure(() => GoogleSignIn.instance.initialize(
+      serverClientId: googleServerClientId,
+    ));
 
-  Future<bool> loginWithGoogle() async {
+  Future<bool> loginWithGoogle() => _googleSignIn.run(_loginWithGoogle);
+
+  Future<bool> _loginWithGoogle() async {
     if (aihcStaging) {
       throw FirebaseAuthException(code: 'staging-email-password-only');
     }
@@ -49,7 +49,9 @@ class HealthBackend {
     }
   }
 
-  static Future<void> initialize() async {
+  static Future<void> initialize() => _firebaseInitialization.run(_initializeFirebase);
+
+  static Future<void> _initializeFirebase() async {
     if (aihcStaging) {
       final staging = stagingFirebaseOptions();
       if (Firebase.apps.any((app) => app.name == '[DEFAULT]')) {
@@ -90,22 +92,26 @@ class HealthBackend {
     FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);
   Future<void> reset(String email) =>
     FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
-  Future<void> logout() async {
+  Future<void> logout() => _signOut.run(_logout);
+
+  Future<void> _logout() async {
     final auth = FirebaseAuth.instance;
     final owner=auth.currentUser?.uid;
     if(owner!=null){try{await BloodPush.detach(owner);}catch(_){/* Continue sign-out. */}}
-    await PushPreferences.logoutCleanup();
+    try { await PushPreferences.logoutCleanup(); } catch (_) { /* Never block Firebase sign-out on optional notification cleanup. */ }
+    // An external account/session change must not sign out the new owner.
+    if (auth.currentUser?.uid != owner) return;
     final googleUser = auth.currentUser?.providerData.any(
       (provider) => provider.providerId == 'google.com',
     ) ?? false;
     try {
-      if (googleUser || _googleInitialization != null) {
+      if (googleUser || _googleInitialization.ready) {
         await _initializeGoogle();
         await GoogleSignIn.instance.signOut();
       }
     } finally {
       // Always end the Firebase session, even if Google sign-out fails.
-      await auth.signOut();
+      if (auth.currentUser?.uid == owner) await auth.signOut();
     }
   }
 }

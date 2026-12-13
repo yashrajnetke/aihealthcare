@@ -43,33 +43,56 @@ Widget authStatusScreen(BuildContext context, Widget content) => Theme(data: aut
 ));
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key, required this.child, this.initializeBackend});
+  const AuthGate({super.key, required this.child, this.initializeBackend, this.sessionStream});
   final Widget child;
   final Future<void> Function()? initializeBackend;
+  /// Optional injection for isolated session failure/retry tests.
+  final Stream<User?> Function()? sessionStream;
   @override State<AuthGate> createState() => _AuthGateState();
 }
 class _AuthGateState extends State<AuthGate> {
-  Future<void> initialize() => (widget.initializeBackend ?? HealthBackend.initialize)();
-  late Future<void> initialization = initialize();
-  late final Stream<User?> authSession = HealthBackend().session;
-  @override Widget build(BuildContext context) => FutureBuilder<void>(
+  Future<Stream<User?>> initialize() async {
+    // Both synchronous and asynchronous startup errors reach the retry UI.
+    await (widget.initializeBackend ?? HealthBackend.initialize)();
+    return (widget.sessionStream ?? () => HealthBackend().session)();
+  }
+  late Future<Stream<User?>> initialization = initialize();
+
+  void retry() => setState(() { initialization = initialize(); });
+
+  Widget unavailable(BuildContext context, String message) =>
+    authStatusScreen(context, Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(message, textAlign: TextAlign.center),
+      const SizedBox(height: 12),
+      FilledButton(onPressed: retry, child: const Text('Retry')),
+    ]));
+
+  @override Widget build(BuildContext context) => FutureBuilder<Stream<User?>>(
     future: initialization,
     builder: (context, snapshot) {
-      if (snapshot.hasError) return authStatusScreen(context, Column(
-        mainAxisSize: MainAxisSize.min, children: [
-          const Text('Unable to connect to Firebase. Check configuration and connection.', textAlign: TextAlign.center),
-          FilledButton(onPressed: () => setState(() { initialization = initialize(); }), child: const Text('Retry')),
-        ]));
-      if (snapshot.connectionState != ConnectionState.done) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Connecting'));
-      return StreamBuilder<User?>(stream: authSession, builder: (context, session) {
-        if (session.hasError) return authStatusScreen(context, const Text('Authentication unavailable'));
-        if (session.connectionState == ConnectionState.waiting) return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Checking session'));
-        final uid = session.data?.uid;
-        if (uid == null) return const LoginScreen();
-        return SignedInNavigation(key: ValueKey(uid), child: widget.child);
-      });
+      if (snapshot.connectionState != ConnectionState.done) {
+        return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Connecting'));
+      }
+      if (snapshot.hasError || !snapshot.hasData) {
+        return unavailable(context, 'Unable to connect to Firebase. Check configuration and connection.');
+      }
+      return StreamBuilder<User?>(key: ObjectKey(snapshot.data), stream: snapshot.data,
+        builder: (context, session) {
+          if (session.hasError ||
+              session.connectionState == ConnectionState.done) {
+            return unavailable(context, 'Authentication unavailable. Check your connection and retry.');
+          }
+          if (session.connectionState == ConnectionState.waiting ||
+              session.connectionState == ConnectionState.none) {
+            return authStatusScreen(context, const CircularProgressIndicator(semanticsLabel: 'Checking session'));
+          }
+          final uid = session.data?.uid;
+          if (uid == null) return const LoginScreen();
+          return SignedInNavigation(key: ValueKey(uid), child: widget.child);
+        });
     });
 }
+
 // Every signed-in route and its state belong to exactly one Firebase session.
 class SignedInNavigation extends StatefulWidget {
   const SignedInNavigation({super.key, required this.child});
@@ -104,6 +127,9 @@ String authFailureMessage(String code) => switch (code) {
   'user-not-found' || 'wrong-password' || 'invalid-login-credentials' ||
   'invalid-credential' || 'user-disabled' => 'Check your email and password.',
   'too-many-requests' => 'Too many attempts. Try again later.',
+  'invalid-email' => 'Enter a valid email address.',
+  'staging-email-password-only' => 'Google sign-in is unavailable in this staging build. Use email sign-in.',
+  'missing-firebase-user' => 'Sign-in could not establish a session. Please retry.',
   _ => 'Firebase rejected the request.',
 };
 
@@ -230,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Widget heading(String label) => Text(label, style: t.labelLarge?.copyWith(
       color: c.onSurface, fontWeight: FontWeight.w600));
     return Theme(data: theme, child: PopScope(
-      canPop: login,
+      canPop: login && !busy,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !login && !busy) changePage(_AuthPage.login);
       },
