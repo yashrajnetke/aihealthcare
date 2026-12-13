@@ -13,7 +13,6 @@ import 'phone_access.dart';
 import 'blood_push.dart';
 import 'staging_firebase.dart';
 import 'profile.dart';
-import 'account_verification.dart';
 import 'donation_history.dart';
 import 'donors.dart';
 import 'blood_requests.dart';
@@ -334,14 +333,24 @@ class _ShellState extends State<Shell> {
     ]);
   }
 
-  Widget account() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Icon(Icons.person, size: 64),
-    const AccountVerification(),
+  Widget profileSetting(IconData icon,String title,String subtitle,VoidCallback onTap) =>
+    ListTile(leading:DashboardMotionIcon(icon),title:Text(title),subtitle:Text(subtitle),
+      trailing:const Icon(Icons.chevron_right),onTap:onTap);
+
+  Widget account() => Theme(data: authTheme(Theme.of(context)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const ProfileEditor(),
-    action(Icons.phone_android, 'Link verified phone', 'Add SMS sign-in to this account', () => open(const PhoneAccess(link:true))),
-    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)action(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
+    const SizedBox(height:24),
+    const CareSectionTitle('Account settings'),
+    const SizedBox(height:10),
+    Card(child: Column(children:[
+    profileSetting(Icons.phone_android, 'Link verified phone', 'Add SMS sign-in to this account', () => open(const PhoneAccess(link:true))),
+    if(Firebase.apps.isNotEmpty&&FirebaseAuth.instance.currentUser?.uid!=null)profileSetting(Icons.notifications_outlined,'Push notifications','Manage generic update alerts',()=>open(PushSettings(uid:FirebaseAuth.instance.currentUser!.uid))),
     if (ThemeScope.maybeOf(context) != null)
-      action(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+      profileSetting(Icons.palette_outlined, 'Appearance', 'System, light or dark theme', () => open(const AppearanceSettings())),
+    ])),
+    const SizedBox(height:20),
+    const CareSectionTitle('Healthcare services'),
+    const SizedBox(height:10),
     action(Icons.event_available, 'Manage donation sessions', 'Publish slots and verify completed donations', () => open(const Appointments(providerView:true,donation:true))),
     action(Icons.bloodtype_outlined, 'Manage hospital blood requests', 'Authorized hospital staff only', () => open(const BloodCoordination(providerView: true))),
     action(Icons.local_hospital_outlined, 'Report hospital resources', 'Authorized hospital staff only', () => open(const HospitalResources(providerView: true))),
@@ -354,7 +363,7 @@ class _ShellState extends State<Shell> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign out failed. Try again.')));
       }
     }, icon: const Icon(Icons.logout), label: const Text('Sign out')),
-  ]);
+  ]));
 
   Widget screen(int index) => switch (index) {
     0 => home(),
@@ -370,7 +379,7 @@ class _ShellState extends State<Shell> {
     final colors = theme.colorScheme;
     final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Scaffold(
-      backgroundColor: page == 0 ? colors.surfaceContainerLowest : null,
+      backgroundColor: page == 0 || page == 4 ? colors.surfaceContainerLowest : null,
       appBar: AppBar(
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,

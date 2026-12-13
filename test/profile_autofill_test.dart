@@ -12,5 +12,7 @@ void main() {
     expect(fillBlankProfileText('', 123), '');
     expect(fillBlankProfileText('', List.filled(101, 'a').join()), '');
     expect(validProfileText('  '), isNull);
+    expect(validProfileText('Name\nOther'), isNull);
+    expect(validProfileText('पुणे'), 'पुणे');
   });
 }

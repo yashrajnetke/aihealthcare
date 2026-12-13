@@ -18,8 +18,8 @@ void main() {
         addTearDown(() => t.binding.setSurfaceSize(null));
         final cases = <(Widget, String)>[
           (const MedicalReportsUnavailable(), 'Reports unavailable'),
-          (PrivateCarePlanner(callOverride: (_, _) async => {'plans': []}), 'Load my care plans'),
-          (PrescriptionRecords(callOverride: (_, _) async => {'records': []}), 'Load my records'),
+          (PrivateCarePlanner(callOverride: (name, args) async => {'plans': []}), 'Load my care plans'),
+          (PrescriptionRecords(callOverride: (name, args) async => {'records': []}), 'Load my records'),
           (HealthReminders(service: TestReminder()), 'Refresh reminders'),
           (BloodBankFinder(cityLoader: (_) async => [], openExternal: (_) async => false), 'Nearby facilities map'),
         ];

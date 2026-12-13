@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 String? validProfileText(Object? value, {int maxLength = 100}) {
   if (value is! String) return null;
   final text = value.trim();
-  return text.isNotEmpty && text.length <= maxLength ? text : null;
+  return text.isNotEmpty && text.length <= maxLength &&
+      !RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]').hasMatch(value) ? text : null;
 }
 
 // Existing edits take precedence over account suggestions.

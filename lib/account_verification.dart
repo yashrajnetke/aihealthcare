@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AccountVerification extends StatefulWidget {
-  const AccountVerification({super.key});
+  const AccountVerification({super.key,this.showEmail=true});
+  final bool showEmail;
   @override State<AccountVerification> createState() => _AccountVerificationState();
 }
 class _AccountVerificationState extends State<AccountVerification> {
@@ -23,11 +24,11 @@ class _AccountVerificationState extends State<AccountVerification> {
             ? 'Email already verified.' : 'Verification email requested. Check your inbox.');
         }
       } else {
-        await user.reload();
+        await user.reload().timeout(const Duration(seconds:20));
         final refreshed = auth.currentUser;
         if (!mounted || refreshed == null || refreshed.uid != user.uid) return;
         if (refreshed.emailVerified) {
-          final token = await refreshed.getIdTokenResult(true);
+          final token = await refreshed.getIdTokenResult(true).timeout(const Duration(seconds:20));
           if (!mounted || auth.currentUser?.uid != user.uid) return;
           if (token.claims?['email_verified'] != true) {
             setState(() {
@@ -65,8 +66,10 @@ class _AccountVerificationState extends State<AccountVerification> {
     if (user == null || user.email == null) return const SizedBox.shrink();
     return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(user.emailVerified ? 'Email verified' : 'Email not verified'),
-        Text(user.email!),
+        Row(children:[Icon(user.emailVerified ? Icons.verified_outlined : Icons.info_outline,
+          color:Theme.of(context).colorScheme.primary),const SizedBox(width:8),
+          Expanded(child:Text(user.emailVerified ? 'Email verified' : 'Email not verified',style:Theme.of(context).textTheme.titleSmall))]),
+        if(widget.showEmail) Text(user.email!),
         if (!user.emailVerified)
           OutlinedButton(onPressed: busy ? null : () => run(true),
             child: const Text('Send verification email')),
@@ -74,7 +77,7 @@ class _AccountVerificationState extends State<AccountVerification> {
           child: const Text('Refresh verification status')),
         if (tokenRefreshNeeded) const Text('Service access may be out of date. Refresh again when connected.'),
         if (busy) const LinearProgressIndicator(),
-        if (message.isNotEmpty) Text(message),
+        if (message.isNotEmpty) Semantics(liveRegion:true,child:Text(message)),
       ],
     )));
   }
