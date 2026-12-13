@@ -249,6 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
         body: SafeArea(child: LayoutBuilder(builder: (context, limits) {
           final compact = limits.maxHeight < 540;
           return AutofillGroup(child: SingleChildScrollView(
+            key: ValueKey(page),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
             child: Center(child: ConstrainedBox(

@@ -14,11 +14,15 @@ void main() {
   testWidgets('Google cancellation leaves login visible and permits retry', (t) async {
     var calls = 0;
     await open(t, () async { calls++; return false; });
+    await t.ensureVisible(find.text('Continue with Google'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('Google sign-in did not complete. Retry; if it fails again, check your Google account and registered APK signing certificate.'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
+    await t.ensureVisible(find.text('Continue with Google'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();
     expect(calls, 2);
@@ -26,6 +30,8 @@ void main() {
 
   testWidgets('Google provider disabled displays configuration error', (t) async {
     await open(t, () async => throw FirebaseAuthException(code: 'operation-not-allowed'));
+    await t.ensureVisible(find.text('Continue with Google'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();
     expect(find.text('Google sign-in is not enabled in Firebase.'), findsOneWidget);
@@ -34,6 +40,8 @@ void main() {
 
   testWidgets('Google account conflict does not bypass existing authentication', (t) async {
     await open(t, () async => throw FirebaseAuthException(code: 'account-exists-with-different-credential'));
+    await t.ensureVisible(find.text('Continue with Google'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Continue with Google'));
     await t.pumpAndSettle();
     expect(find.text('Use your existing sign-in method. Contact support if you need to link accounts.'), findsOneWidget);
@@ -44,6 +52,8 @@ void main() {
     var calls = 0;
     final pending = Completer<bool>();
     await open(t, () { calls++; return pending.future; });
+    await t.ensureVisible(find.text('Continue with Google'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Continue with Google'));
     await t.pump();
     final google = find.widgetWithText(OutlinedButton, 'Continue with Google');
@@ -57,10 +67,16 @@ void main() {
 
   testWidgets('Google action also exists on registration but not password reset', (t) async {
     await open(t, () async => false);
+    await t.ensureVisible(find.text('Create account'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Create account'));
     await t.pumpAndSettle();
     expect(find.text('Continue with Google'), findsOneWidget);
+    await t.ensureVisible(find.text('Return to sign in'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Return to sign in'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Forgot password?'));
     await t.pumpAndSettle();
     await t.tap(find.text('Forgot password?'));
     await t.pumpAndSettle();
