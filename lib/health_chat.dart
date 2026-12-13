@@ -183,7 +183,7 @@ class _HealthChatState extends State<HealthChat> {
     ],
     if(pendingQuestion!=null)...[
       bubble(context,'You',pendingQuestion!,user:true),
-      const Padding(padding:EdgeInsets.all(10),child:Semantics(liveRegion:true,child:Text('Waiting for AI response…'))),
+      Padding(padding:const EdgeInsets.all(10),child:Semantics(liveRegion:true,child:const Text('Waiting for AI response…'))),
       const LinearProgressIndicator(),
     ],
     if(messages.isNotEmpty)Align(alignment:Alignment.centerRight,child:TextButton(
