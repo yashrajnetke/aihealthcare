@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 /// Vector trace of the supplied AIHC circular logo, not a substitute icon.
 class AihcLogo extends StatelessWidget {
-  const AihcLogo({super.key, this.size = 96});
+  const AihcLogo({super.key, this.size = 96, this.loginReveal});
   final double size;
+  /// Null preserves the original static mark everywhere outside login.
+  final double? loginReveal;
   @override
   Widget build(BuildContext context) => Semantics(
     image: true, label: 'AIHC logo',
     child: SizedBox.square(dimension: size,
-      child: const CustomPaint(painter: _AihcMark())),
+      child: CustomPaint(painter: loginReveal == null
+        ? const _AihcMark() : _LoginRevealMark(loginReveal!))),
   );
 }
 
@@ -72,6 +75,80 @@ class AnimatedAihcLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Native vector implementation of the approved login animation:
+/// stationary pink disc, white illustrated hand, drawn heart, then lettering.
+/// Finite animation; no startup delay, glow, GIF assets or network access.
+class LoginAihcLogo extends StatelessWidget {
+  const LoginAihcLogo({super.key, this.size = 76});
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return AihcLogo(size: size, loginReveal: 1);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1800),
+      builder: (context, progress, _) =>
+        AihcLogo(size: size, loginReveal: progress),
+    );
+  }
+}
+
+class _LoginRevealMark extends CustomPainter {
+  const _LoginRevealMark(this.progress);
+  final double progress;
+  static final _heart = _AihcMark._trace([_AihcMark.lettering.last]);
+  static final _letters = _AihcMark._trace(
+    _AihcMark.lettering.take(_AihcMark.lettering.length - 1).toList());
+  static final _heartGuide = Path()
+    ..moveTo(35.8, 51.8)
+    ..cubicTo(17, 36, 19, 24, 29.6, 22)
+    ..cubicTo(35, 21, 39, 23, 42.4, 29.5)
+    ..cubicTo(49, 17, 63, 20, 62, 34)
+    ..cubicTo(61, 39, 57, 45, 55, 46.3);
+  static final _guideMetric = _heartGuide.computeMetrics().first;
+
+  double phase(double start, double end) =>
+    Curves.easeInOutCubic.transform(
+      ((progress - start) / (end - start)).clamp(0.0, 1.0).toDouble());
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    // Identical disc position, diameter and opacity for every frame.
+    canvas.drawCircle(const Offset(50, 50), 50, Paint()..color = _AihcMark.pink);
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 50)));
+    final hand = phase(0.06, 0.42);
+    if (hand > 0) {
+      canvas.save();
+      canvas.translate(0, 22 * (1 - hand));
+      canvas.drawPath(_AihcMark._hand, Paint()..color = Colors.white.withValues(alpha: hand));
+      canvas.restore();
+    }
+    final heart = phase(0.42, 0.78);
+    if (heart >= 1) {
+      canvas.drawPath(_heart, Paint()..color = Colors.white);
+    } else if (heart > 0) {
+      canvas.save();
+      canvas.clipPath(_heart);
+      canvas.drawPath(_guideMetric.extractPath(0, _guideMetric.length * heart),
+        Paint()..color = Colors.white..style = PaintingStyle.stroke
+          ..strokeWidth = 9..strokeCap = StrokeCap.round);
+      canvas.restore();
+    }
+    final letters = phase(0.78, 0.96);
+    if (letters > 0) {
+      canvas.drawPath(_letters, Paint()..color = Colors.white.withValues(alpha: letters));
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _LoginRevealMark oldDelegate) =>
+    oldDelegate.progress != progress;
 }
 
 class BrandSplash extends StatelessWidget {

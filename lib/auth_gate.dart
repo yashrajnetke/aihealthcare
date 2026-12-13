@@ -258,7 +258,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Center(child: DecoratedBox(
                   decoration: BoxDecoration(color: c.primaryContainer, shape: BoxShape.circle),
                   child: Padding(padding: const EdgeInsets.all(8),
-                    child: AnimatedAihcLogo(size: compact ? 54 : 76)),
+                    child: login ? LoginAihcLogo(size: compact ? 54 : 76)
+                      : AnimatedAihcLogo(size: compact ? 54 : 76)),
                 )),
                 const SizedBox(height: 10),
                 if (login) ...[
@@ -345,8 +346,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   Row(children: [
                     Expanded(child: Divider(color: c.outlineVariant)),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('Or continue with', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant))),
+                    Flexible(flex: 3, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text('Or continue with', textAlign: TextAlign.center,
+                        style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)))),
                     Expanded(child: Divider(color: c.outlineVariant)),
                   ]),
                   const SizedBox(height: 10),
@@ -359,10 +361,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ]),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PhoneAccess())),
-                    icon: const DashboardMotionIcon(Icons.phone_android, size: 21),
-                    label: const Text('Continue with phone')),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      DashboardMotionIcon(Icons.phone_android, size: 21),
+                      SizedBox(width: 10),
+                      Flexible(child: Text('Continue with phone', textAlign: TextAlign.center)),
+                    ])),
                 ],
                 const SizedBox(height: 10),
                 if (login)
