@@ -36,6 +36,7 @@ import 'hospital_bed_booking.dart';
 import 'app_preferences.dart';
 import 'official_health_services.dart';
 import 'patient_home.dart';
+import 'aihc_brand.dart';
 import 'location_field.dart';
 
 // Keep the new Firestore path out of ordinary APKs until its rules have been
@@ -349,22 +350,52 @@ class _ShellState extends State<Shell> {
   };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(titles[page]), actions: [
-      IconButton(tooltip: 'Find a feature', icon: const Icon(Icons.search), onPressed: openGuide),
-    ]),
-    body: SafeArea(child: IndexedStack(index: page, children: [
-      for (var index = 0; index < titles.length; index++)
-        visited.contains(index)
-          ? ListView(key: PageStorageKey<int>(index), padding: const EdgeInsets.all(20), children: [screen(index)])
-          : const SizedBox.shrink(),
-    ])),
-    bottomNavigationBar: NavigationBar(selectedIndex: navPages.indexOf(page), onDestinationSelected: (index) => select(navPages[index]), destinations: const [
-      NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-      NavigationDestination(icon: Icon(Icons.explore_outlined), label: 'Explore'),
-      NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'AI Assistant'),
-      NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Activity'),
-      NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: colors.surface,
+        title: page == 0
+          ? Row(children: [
+              const AihcLogo(size: 34),
+              const SizedBox(width: 9),
+              Expanded(child: Text(titles[page], style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700))),
+            ])
+          : Text(titles[page]),
+        actions: [
+          IconButton(tooltip: 'Find a feature', icon: const Icon(Icons.search), onPressed: openGuide),
+        ],
+      ),
+      body: SafeArea(child: IndexedStack(index: page, children: [
+        for (var index = 0; index < titles.length; index++)
+          visited.contains(index)
+            ? ListView(key: PageStorageKey<int>(index), padding: EdgeInsets.fromLTRB(
+                20, index == 0 ? 8 : 20, 20, 20), children: [screen(index)])
+            : const SizedBox.shrink(),
+      ])),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(color: colors.surface,
+          border: Border(top: BorderSide(color: colors.outlineVariant))),
+        child: NavigationBar(
+          backgroundColor: colors.surface,
+          elevation: 0,
+          height: largeText ? 88 : 68,
+          indicatorColor: colors.primaryContainer,
+          indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          selectedIndex: navPages.indexOf(page),
+          onDestinationSelected: (index) => select(navPages[index]),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explore'),
+            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'AI Assistant'),
+            NavigationDestination(icon: Icon(Icons.assignment_outlined), selectedIcon: Icon(Icons.assignment), label: 'Activity'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+          ],
+        ),
+      ),
+    );
+  }
 }
